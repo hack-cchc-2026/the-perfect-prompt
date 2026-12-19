@@ -48,14 +48,18 @@ Al marcar un adicional como aprobado se piden el número y la fecha del document
 
 ## Caso ficticio de la demo
 
-Contrato de pintura en Excel y petición en texto pegado, con un trabajo por clase:
+Subcontrato de pintura en Excel ([contrato-pintura.xlsx](../../data/sample/contrato-pintura.xlsx)), por $18.001.500 netos, y petición en texto pegado ([peticion-cambio.txt](../../data/sample/peticion-cambio.txt)), con un trabajo por clase:
 
-1. Cantidad extra: la pintura contratada por 50 m² pasa a un total de 100 m².
-2. Partida nueva: un muro en lugar de una reja, sin precio en el contrato.
-3. Ya cubierto: un trabajo contratado, pedido con otro nombre.
-4. Requiere revisión: repintar una zona que se demolió.
+| Trabajo pedido | Clase esperada | Monto neto |
+|---|---|---|
+| Esmalte sintético: de 120 m² contratados a un total de 240 m² | Cantidad extra: 120 m² | $660.000 |
+| Revestimiento texturado en el muro que reemplaza a la reja, 36 m² | Partida nueva | Falta precio |
+| Látex en los muros que dan a los vecinos, 140 m². El contrato los llama "muros medianeros" | Ya cubierto | $0 |
+| Repintar el sector de un tabique demolido | Requiere revisión | Sin monto |
 
-Se reemplaza o complementa si se consiguen documentos de obra utilizables.
+En la demo, la persona ingresa $14.000 por m² para la partida nueva: $504.000. Con los dos primeros trabajos aprobados, la solicitud suma $1.164.000 netos, el 6,5 % del contrato.
+
+Las partidas y cantidades vienen de una licitación pública; todo lo demás es ficticio. Ver [Elegir los documentos de obra para la demo](../plan-adicionales/issues/03-elegir-documentos-de-obra.md).
 
 ## Orden de trabajo propuesto
 

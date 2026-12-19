@@ -2,7 +2,7 @@
 
 Type: grilling
 Label: wayfinder:grilling
-Status: open
+Status: closed
 
 ## Question
 
@@ -28,3 +28,30 @@ R: Se acepta la propuesta. El modelo deberá distinguir si la cantidad solicitad
 R: Sí. Todos los montos serán netos, sin IVA, expresados en pesos chilenos (CLP) enteros. Se deberá indicar explícitamente la palabra «neto» tanto en el frontend como en la solicitud generada.
 4. ¿El porcentaje se calcula sobre el total del contrato? Propuesta: sí, solo con trabajos aprobados.
 5. Sí. El porcentaje se calculará sobre el monto neto del contrato original, considerando exclusivamente el monto adicional de los trabajos aprobados. Los trabajos pendientes y descartados quedarán excluidos. El cálculo será responsabilidad del backend.
+
+## Resolución
+
+Quedan los endpoints y los campos de la propuesta, con estos ajustes según las respuestas de arriba:
+
+- **Análisis asíncrono:** `POST /analisis` devuelve un ID, no el análisis completo. El frontend consulta `GET /analisis/{id}` cada dos segundos hasta que termine.
+- **Cantidad pedida:** el modelo indica si es el total o lo que se agrega, con cita. Si es ambigua, el trabajo queda en `requiere_revision`.
+- **Montos:** netos, sin IVA, en pesos enteros y con la palabra "neto" en pantalla y en la solicitud.
+- **Porcentaje:** lo calcula el backend sobre el monto neto del contrato original, solo con trabajos aprobados.
+
+`GET /analisis/{id}` devuelve:
+
+```json
+{
+  "id": "a1",
+  "estado": "procesando | listo | error",
+  "error": null,
+  "total_contrato": 5000000,
+  "total_adicionales": 750000,
+  "porcentaje": 15.0,
+  "trabajos": []
+}
+```
+
+- En `procesando`, `trabajos` va vacío y los totales y el porcentaje van nulos.
+- En `error`, el campo `error` trae el mensaje que se muestra en pantalla.
+- El `estado` del análisis es distinto del `estado` de cada trabajo, que es el seguimiento de P1.

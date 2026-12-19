@@ -21,6 +21,7 @@ Un plan de construcción sin decisiones pendientes, ordenado por prioridad y rep
 
 - [Acordar el contrato de la API](issues/01-acordar-el-contrato-de-la-api.md): análisis asíncrono con consulta cada dos segundos; montos netos en pesos enteros y porcentaje solo con trabajos aprobados.
 - [Repartir el backend entre dos](issues/04-repartir-el-backend.md): Ángel toma lectura y modelo; uteau, frontend, reglas y solicitud, sin traspasos si hay demora. SQLite en P0 y base en la nube en P1.
+- [Definir el formato de la solicitud de modificación](issues/05-formato-de-la-solicitud.md): Word con una tabla de presupuesto, citas al final y espacio para la respuesta de la constructora.
 
 ## Not yet specified
 

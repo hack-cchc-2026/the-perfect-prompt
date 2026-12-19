@@ -21,11 +21,12 @@ Un plan de construcción sin decisiones pendientes, ordenado por prioridad y rep
 
 - [Acordar el contrato de la API](issues/01-acordar-el-contrato-de-la-api.md): análisis asíncrono con consulta cada dos segundos; montos netos en pesos enteros y porcentaje solo con trabajos aprobados.
 - [Repartir el backend entre dos](issues/04-repartir-el-backend.md): Ángel toma lectura y modelo; uteau, frontend, reglas y solicitud, sin traspasos si hay demora. SQLite en P0 y base en la nube en P1.
+- [Elegir los documentos de obra para la demo](issues/03-elegir-documentos-de-obra.md): subcontrato simulado de pintura en Excel, con partidas y cantidades de una licitación pública y precios ficticios.
 - [Definir el formato de la solicitud de modificación](issues/05-formato-de-la-solicitud.md): Word con una tabla de presupuesto, citas al final y espacio para la respuesta de la constructora.
 
 ## Not yet specified
 
-- **Condiciones del contrato (RF16):** qué cláusulas leer y cómo mostrarlas. Depende de los documentos reales que se consigan.
+- **Condiciones del contrato (RF16):** qué cláusulas leer y cómo mostrarlas. Ya hay bases administrativas de referencia: tope de 20 %, valorización y aprobación de aumentos (puntos 29 y 30).
 - **Métrica de impacto y guion:** qué cifra se muestra y con qué fuente. Hoy no hay datos de cuánto dinero se pierde.
 - **Dónde corre la demo:** un computador del equipo o un servicio publicado, y el plan B si falla la red.
 - **Entrega:** plataforma, formatos y horario. El Anexo 2 de las bases dice que están por confirmar.

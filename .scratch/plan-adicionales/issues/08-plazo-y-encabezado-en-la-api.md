@@ -3,6 +3,7 @@
 Type: grilling
 Label: wayfinder:grilling
 Status: open
+Assignee: uteau
 
 ## Question
 

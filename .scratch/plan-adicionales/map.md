@@ -1,0 +1,32 @@
+# Mapa: plan del agente de adicionales
+
+Label: wayfinder:map
+
+## Destination
+
+Un plan de construcción sin decisiones pendientes, ordenado por prioridad y repartido entre dos desarrolladores, que llegue a la demo del domingo 20 de diciembre de 2026 a las 10:00.
+
+## Notes
+
+- Qué se construye: [spec](../adicionales/spec.md). Los tickets de código están en `../adicionales/issues/`; este mapa solo tiene decisiones.
+- Sesiones de decisión: usar las skills `grilling` y `domain-modeling`.
+- **Todo se construye desde cero en este repo.** No copiar, adaptar ni consultar código anterior al evento: las bases dejan fuera de competencia a quien trabaje sobre un desarrollo previo no declarado.
+- Repo público de forma permanente: nada de claves, datos personales ni documentos de empresas sin autorización.
+- Prioridad estricta: P1 parte cuando P0 corre completo; P2, cuando corre P1.
+- Hoy sábado hay un control de avance obligatorio al cierre de la jornada. La hora no aparece en las bases.
+
+## Decisions so far
+
+<!-- Una línea por ticket resuelto. Lo acordado al trazar el mapa está en la spec. -->
+
+## Not yet specified
+
+- **Condiciones del contrato (RF16):** qué cláusulas leer y cómo mostrarlas. Depende de los documentos reales que se consigan.
+- **Métrica de impacto y guion:** qué cifra se muestra y con qué fuente. Hoy no hay datos de cuánto dinero se pierde.
+- **Dónde corre la demo:** un computador del equipo o un servicio publicado, y el plan B si falla la red.
+- **Entrega:** plataforma, formatos y horario. El Anexo 2 de las bases dice que están por confirmar.
+
+## Out of scope
+
+- Borrador del estado de pago (RF15): no prioritario y no cabe antes de la demo.
+- Comparar planos, recibir correos, enviar documentos, conversar con un agente de la constructora y dar asesoría legal.

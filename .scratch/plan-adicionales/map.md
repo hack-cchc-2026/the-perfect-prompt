@@ -19,6 +19,8 @@ Un plan de construcción sin decisiones pendientes, ordenado por prioridad y rep
 
 <!-- Una línea por ticket resuelto. Lo acordado al trazar el mapa está en la spec. -->
 
+- [Repartir el backend entre dos](issues/04-repartir-el-backend.md): Ángel toma lectura y modelo; uteau, frontend, reglas y solicitud, sin traspasos si hay demora. SQLite en P0 y base en la nube en P1.
+
 ## Not yet specified
 
 - **Condiciones del contrato (RF16):** qué cláusulas leer y cómo mostrarlas. Depende de los documentos reales que se consigan.

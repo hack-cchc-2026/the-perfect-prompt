@@ -21,6 +21,10 @@ Cada trabajo lleva: `id`, `descripcion`, `clase` (`ya_cubierto`, `cantidad_extra
 Por cerrar:
 
 1. ¿El análisis responde en la misma llamada o se consulta hasta que termine?
+R: El análisis será asíncrono. El endpoint POST /analisis devolverá un ID y el frontend consultará GET /analisis/{id} cada dos segundos hasta que finalice el procesamiento. Esto evita bloquear la interfaz mientras trabajan los agentes de IA.
 2. "Se piden 100 m²" puede ser el total o lo que se agrega. Propuesta: el modelo indica cuál es, con la cita, y si no está claro el trabajo queda en `requiere_revision`.
+R: Se acepta la propuesta. El modelo deberá distinguir si la cantidad solicitada corresponde al total o a una cantidad adicional, respaldando su interpretación con una cita documental. Si existe ambigüedad, el trabajo quedará clasificado como requiere_revision y requerirá validación humana antes de su aprobación.
 3. ¿Los montos son netos, sin IVA? Propuesta: sí, en pesos enteros y con la palabra "neto" en pantalla y en la solicitud.
+R: Sí. Todos los montos serán netos, sin IVA, expresados en pesos chilenos (CLP) enteros. Se deberá indicar explícitamente la palabra «neto» tanto en el frontend como en la solicitud generada.
 4. ¿El porcentaje se calcula sobre el total del contrato? Propuesta: sí, solo con trabajos aprobados.
+5. Sí. El porcentaje se calculará sobre el monto neto del contrato original, considerando exclusivamente el monto adicional de los trabajos aprobados. Los trabajos pendientes y descartados quedarán excluidos. El cálculo será responsabilidad del backend.

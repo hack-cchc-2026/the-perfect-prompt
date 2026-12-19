@@ -9,4 +9,5 @@ Entra un `.xlsx` y salen partidas con código, descripción, unidad, cantidad, p
 
 - [ ] Tests primero, con el contrato ficticio de la spec, que se crea aquí en `data/sample/`.
 - [ ] Lee números con formato chileno (`1.250,5`).
+- [ ] Un archivo que no es `.xlsx` se rechaza con el mensaje "Por ahora solo leemos contratos en Excel (.xlsx). Si lo tienes en PDF, copia las partidas a una planilla".
 - [ ] Si falta una columna obligatoria, muestra un error claro y no inventa valores.

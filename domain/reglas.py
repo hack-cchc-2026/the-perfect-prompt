@@ -1,0 +1,189 @@
+"""Reglas de clasificación y cálculo. Código puro: sin modelo, sin red y sin guardado.
+
+`calcular` deriva el trabajo completo desde lo extraído y lo que corrigió la persona,
+así que nunca hay montos guardados que puedan quedar desactualizados.
+"""
+
+from collections.abc import Iterable
+from decimal import ROUND_HALF_UP, Decimal
+from typing import Literal
+
+from pydantic import BaseModel
+
+from domain.modelos_provisorios import Cita, Partida, TrabajoExtraido
+
+Clase = Literal["ya_cubierto", "cantidad_extra", "partida_nueva", "requiere_revision"]
+Decision = Literal["pendiente", "aprobada", "descartada"]
+
+
+class CambioInvalido(ValueError):
+    """El mensaje se muestra a la persona."""
+
+
+class Cambio(BaseModel):
+    """Cuerpo del PATCH. `cantidad` es la adicional; `partida` nula es partida nueva."""
+
+    decision: Decision | None = None
+    partida: str | None = None
+    cantidad: float | None = None
+    precio_unitario: int | None = None
+
+
+class Correccion(BaseModel):
+    """Lo que ingresó la persona; manda sobre lo extraído."""
+
+    cambia_partida: bool = False
+    partida: str | None = None
+    cantidad: float | None = None
+    # Unidad que se mostraba al ingresar la cantidad.
+    unidad: str | None = None
+    precio_unitario: int | None = None
+
+
+class Registro(BaseModel):
+    """Lo que se guarda de cada trabajo."""
+
+    extraido: TrabajoExtraido
+    correccion: Correccion = Correccion()
+    decision: Decision = "pendiente"
+
+
+class Trabajo(BaseModel):
+    """Trabajo como lo entrega la API."""
+
+    id: str
+    descripcion: str
+    clase: Clase
+    motivo: str
+    partida: str | None
+    cantidad_pedida: float | None
+    cantidad_extra: float | None
+    unidad: str | None
+    precio_unitario: int | None
+    monto: int | None
+    citas: list[Cita]
+    faltantes: list[str]
+    decision: Decision
+
+
+class Resumen(BaseModel):
+    total_contrato: int
+    total_adicionales: int
+    porcentaje: float | None
+
+
+def calcular(registro: Registro, partidas: Iterable[Partida]) -> Trabajo:
+    e, c = registro.extraido, registro.correccion
+    codigo = c.partida if c.cambia_partida else e.partida
+    partida = _buscar(codigo, partidas)
+    cantidad = c.cantidad if c.cantidad is not None else e.cantidad
+
+    revisar: list[str] = []
+    if codigo is not None and partida is None:
+        revisar.append(f"El contrato no tiene el ítem {codigo}.")
+    if c.cantidad is None:
+        revisar += e.dudas
+        if not e.citas:
+            revisar.append("No hay una cita que respalde el trabajo.")
+        if cantidad is None or cantidad <= 0:
+            revisar.append("La petición no indica una cantidad válida.")
+        elif e.tipo_cantidad == "ambigua":
+            revisar.append("No está claro si la cantidad es el total o lo que se agrega.")
+
+    # Sin unidad a la vista, la persona escribe la cantidad en la unidad de la partida.
+    unidad = e.unidad if c.cantidad is None else c.unidad or (partida.unidad if partida else None)
+    if partida and _normalizar(unidad) != _normalizar(partida.unidad):
+        revisar.append(f"La cantidad está en {unidad or 'una unidad sin indicar'} y el contrato usa {partida.unidad}.")
+
+    trabajo = Trabajo(
+        id=e.id,
+        descripcion=e.descripcion,
+        clase="requiere_revision",
+        motivo=" ".join([e.motivo, *revisar]),
+        partida=partida.codigo if partida else None,
+        cantidad_pedida=e.cantidad,
+        cantidad_extra=None,
+        unidad=partida.unidad if partida else unidad,
+        precio_unitario=partida.precio_unitario if partida else c.precio_unitario,
+        monto=None,
+        citas=e.citas,
+        faltantes=[],
+        decision=registro.decision,
+    )
+    if trabajo.precio_unitario is None:
+        trabajo.faltantes.append("precio_unitario")
+    if revisar:
+        if c.cantidad is None and (not cantidad or cantidad <= 0 or e.tipo_cantidad == "ambigua"):
+            trabajo.faltantes.insert(0, "cantidad")
+        return trabajo
+
+    extra = Decimal(str(cantidad))
+    if partida and c.cantidad is None and e.tipo_cantidad == "total":
+        extra = max(extra - Decimal(str(partida.cantidad)), Decimal(0))
+    trabajo.cantidad_extra = float(extra)
+    if trabajo.precio_unitario is not None:
+        trabajo.monto = _pesos(extra * trabajo.precio_unitario)
+    if partida is None:
+        trabajo.clase = "partida_nueva"
+    else:
+        trabajo.clase = "cantidad_extra" if extra > 0 else "ya_cubierto"
+    return trabajo
+
+
+def aplicar_cambio(registro: Registro, cambio: Cambio, partidas: Iterable[Partida]) -> Registro:
+    """Devuelve un registro nuevo. Corregir datos deja el trabajo pendiente."""
+    partidas = list(partidas)
+    nuevo = registro.model_copy(deep=True)
+    c = nuevo.correccion
+    cambia_partida = "partida" in cambio.model_fields_set
+
+    if cambia_partida:
+        if cambio.partida is not None and _buscar(cambio.partida, partidas) is None:
+            raise CambioInvalido(f"El contrato no tiene el ítem {cambio.partida}.")
+        c.cambia_partida, c.partida = True, cambio.partida
+    codigo = c.partida if c.cambia_partida else nuevo.extraido.partida
+
+    if cambio.cantidad is not None:
+        if cambio.cantidad < 0 or (cambio.cantidad == 0 and codigo is None):
+            raise CambioInvalido("La cantidad debe ser mayor que cero.")
+        c.cantidad = cambio.cantidad
+        c.unidad = calcular(registro, partidas).unidad
+
+    if cambio.precio_unitario is not None:
+        if codigo is not None:
+            raise CambioInvalido("El precio de un ítem del contrato no se puede cambiar.")
+        if cambio.precio_unitario <= 0:
+            raise CambioInvalido("El precio debe ser mayor que cero.")
+        c.precio_unitario = cambio.precio_unitario
+
+    if cambia_partida or cambio.cantidad is not None or cambio.precio_unitario is not None:
+        nuevo.decision = "pendiente"
+    if cambio.decision is not None:
+        nuevo.decision = cambio.decision
+        if cambio.decision == "aprobada" and not calcular(nuevo, partidas).monto:
+            raise CambioInvalido("No se puede aprobar un trabajo sin monto. Completa sus datos primero.")
+    return nuevo
+
+
+def resumir(registros: Iterable[Registro], partidas: Iterable[Partida]) -> Resumen:
+    partidas = list(partidas)
+    contrato = sum(_pesos(Decimal(str(p.cantidad)) * p.precio_unitario) for p in partidas)
+    adicionales = sum(calcular(r, partidas).monto or 0 for r in registros if r.decision == "aprobada")
+    return Resumen(
+        total_contrato=contrato,
+        total_adicionales=adicionales,
+        porcentaje=round(adicionales / contrato * 100, 2) if contrato else None,
+    )
+
+
+def _buscar(codigo: str | None, partidas: Iterable[Partida]) -> Partida | None:
+    return next((p for p in partidas if p.codigo == codigo), None)
+
+
+def _pesos(monto: Decimal) -> int:
+    return int(monto.quantize(Decimal(1), rounding=ROUND_HALF_UP))
+
+
+def _normalizar(unidad: str | None) -> str:
+    u = (unidad or "").strip().lower().rstrip(".").replace("²", "2").replace("³", "3")
+    return {"mt2": "m2", "mts2": "m2", "mt3": "m3", "mts3": "m3", "m": "ml", "mt": "ml", "un": "u", "und": "u"}.get(u, u)

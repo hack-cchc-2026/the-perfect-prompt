@@ -9,18 +9,18 @@ from docx.oxml import OxmlElement
 # --- Caso ficticio ---
 SUB, CONS, OBRA = "Pinturas Quillay SpA", "Constructora Los Litres Ltda.", "Edificio Los Aromos, Ñuñoa"
 ATT, FIRMA, NUM, FECHA = "Marcela Soto, administradora de obra", "Héctor Pino, representante legal", "SM-001", "19 de diciembre de 2026"
-CONTRATO = 3_118_000
+CONTRATO = 18_001_500
 DOC_C, DOC_P = "contrato-pintura.xlsx", "Correo de la constructora, 15-12-2026"
 T = [
-    dict(n="1", partida="1.1", desc="Pintura látex en muros interiores", clase="Cantidad extra", un="m²",
-         cant=50, precio=8_500, origen="Precio unitario del contrato", dias=2,
-         motivo="El contrato cubre 50 m² y la petición sube el total a 100 m². Se cobran los 50 m² adicionales.",
-         cp="Ampliar la pintura de muros interiores a un total de 100 m².",
-         cc="1.1 | Pintura látex en muros interiores | m² | 50 | $8.500"),
-    dict(n="2", partida="Nueva", desc="Pintura de fachada en muro perimetral nuevo", clase="Partida nueva", un="m²",
-         cant=36, precio=10_500, origen="Precio propuesto por el subcontratista", dias=2,
-         motivo="El muro reemplaza a la reja y no figura en el contrato. El precio es una propuesta por acordar.",
-         cp="En el frente, la reja se reemplaza por un muro de 36 m², con terminación de pintura.",
+    dict(n="1", partida="3.12.2.4", desc="Esmalte sintético en puertas y protecciones metálicas", clase="Cantidad extra", un="m²",
+         cant=120, precio=5_500, origen="Precio unitario del contrato", dias=3,
+         motivo="El contrato cubre 120 m² y la petición sube el total a 240 m². Se cobran los 120 m² adicionales.",
+         cp="Con eso, el esmalte sintético queda en un total de 240 m².",
+         cc="3.12.2.4 | Esmalte sintético en puertas y protecciones metálicas | m² | 120 | $5.500"),
+    dict(n="2", partida="Nueva", desc="Revestimiento texturado de grano grueso en muro nuevo del frente", clase="Partida nueva", un="m²",
+         cant=36, precio=14_000, origen="Precio propuesto por el subcontratista", dias=2,
+         motivo="El muro reemplaza a la reja y su revestimiento no figura en el contrato. El precio es una propuesta por acordar.",
+         cp="Ese muro va con revestimiento texturado de grano grueso, no con látex. Son 36 m².",
          cc=None),
 ]
 for t in T: t["monto"] = t["cant"] * t["precio"]
@@ -109,7 +109,7 @@ def presupuesto():
     f = [["Ítem", "Partida", "Descripción", "Un.", "Cant.", "Precio unit. neto", "Total neto", "Plazo"]]
     for t in T: f.append([t["n"], t["partida"], t["desc"] + f" [{t['n']}]", t["un"], str(t["cant"]), clp(t["precio"]), clp(t["monto"]), f"+{t['dias']} días"])
     f.append(["Total neto, sin IVA", "", "", "", "", "", clp(TOTAL), f"+{DIAS} días"])
-    t = tabla(d, [1.1, 1.7, 5.0, 1.0, 1.3, 2.6, 2.5, 2.0], f, der=(4, 5, 6, 7), total=True, tam=9.5); unir(t, 3, 0, 5)
+    t = tabla(d, [1.1, 1.9, 4.8, 1.0, 1.3, 2.6, 2.5, 2.0], f, der=(4, 5, 6, 7), total=True, tam=9.5); unir(t, 3, 0, 5)
     aire(d)
     par(d, f"Equivale al {PCT} del monto neto del contrato original ({clp(CONTRATO)}). Plazo en días hábiles. El precio del ítem 2 es una propuesta del subcontratista.", tam=10, color=GRIS)
     par(d, PEDIDO)

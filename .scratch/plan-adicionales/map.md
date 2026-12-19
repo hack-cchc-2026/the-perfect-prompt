@@ -19,6 +19,7 @@ Un plan de construcción sin decisiones pendientes, ordenado por prioridad y rep
 
 <!-- Una línea por ticket resuelto. Lo acordado al trazar el mapa está en la spec. -->
 
+- [Acordar el contrato de la API](issues/01-acordar-el-contrato-de-la-api.md): análisis asíncrono con consulta cada dos segundos; montos netos en pesos enteros y porcentaje solo con trabajos aprobados.
 - [Repartir el backend entre dos](issues/04-repartir-el-backend.md): Ángel toma lectura y modelo; uteau, frontend, reglas y solicitud, sin traspasos si hay demora. SQLite en P0 y base en la nube en P1.
 
 ## Not yet specified

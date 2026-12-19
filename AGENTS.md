@@ -32,6 +32,8 @@ Si un `TODO` afecta la tarea, pregunta antes de asumir. Cuando el equipo lo defi
 
 ## Git
 
-- Este es el repo oficial de la competencia: lo que se sube queda a la vista de la organización. Muestra la lista de archivos y espera confirmación antes de cada push.
-- `main` siempre desplegable: trabaja en ramas cortas con commits pequeños y, antes de integrar, corre los tests y la demo completa.
-- Las claves viven en `.env`. Confirma que `.gitignore` lo cubre antes de crearlo, y registra cada variable, sin su valor, en `.env.example`.
+- Repo oficial de la competencia y **público**: todo lo que subas, en cualquier rama, queda a la vista.
+- Trabaja en una rama nueva y corta, con commits pequeños, y súbelos con push.
+- Antes de cada push, trae lo último de `main` con merge y revisa la lista de archivos y el diff. Nunca uses `push --force`.
+- Nunca subas claves ni archivos `.env`. Las claves viven solo en `.env`: confirma que `.gitignore` lo cubre antes de crearlo, y registra cada variable, sin su valor, en `.env.example`.
+- `main` siempre desplegable: se integra por PR, con los tests y la demo completa corridos y la confirmación del usuario.

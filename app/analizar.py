@@ -5,13 +5,14 @@ import os
 import shutil
 from pathlib import Path
 
+from agent.bases import leer_reglas
 from agent.extractor import AgenteExtractor
 from agent.gemini_provider import GeminiProvider
 from agent.grabado import ProveedorGrabado
 from agent.provider import ErrorProveedor
 from app.persistencia import guardar
 from domain.reglas import Registro
-from domain.recomendacion import DatosPlazo, parametros_multa_del_caso
+from domain.recomendacion import DatosPlazo
 from ingest.excel_reader import leer_presupuesto
 from ingest.pdf_reader import leer_pdf
 
@@ -31,7 +32,10 @@ def limpiar_texto(texto: str) -> str:
 
 
 def procesar(identificador: str, carpeta: Path, peticion: str | None) -> None:
-    """`carpeta` trae `contrato.xlsx` y, si se cargaron, `peticion.pdf` y `especificaciones.pdf`. Se borra al final."""
+    """`carpeta` trae `contrato.xlsx` y, si se cargaron, `peticion.pdf`, `especificaciones.pdf` y `bases.pdf`.
+
+    Se borra al final.
+    """
     datos = {
         "id": identificador,
         "estado": "error",
@@ -40,25 +44,30 @@ def procesar(identificador: str, carpeta: Path, peticion: str | None) -> None:
         "registros": [],
         "grabada": False,
         "plazo": DatosPlazo().model_dump(mode="json"),
-        "reglas_multa": parametros_multa_del_caso().model_dump(mode="json"),
+        "bases": None,
     }
     try:
         contrato = leer_presupuesto(carpeta / "contrato.xlsx")
-        texto = limpiar_texto(peticion or "") or _leer("La solicitud", carpeta / "peticion.pdf")
+        texto = limpiar_texto(peticion or "") or leer_documento("La solicitud", carpeta / "peticion.pdf")
         ruta_especificaciones = carpeta / "especificaciones.pdf"
         especificaciones = (
-            _leer("Las especificaciones", ruta_especificaciones) if ruta_especificaciones.exists() else None
+            leer_documento("Las especificaciones", ruta_especificaciones) if ruta_especificaciones.exists() else None
         )
+        ruta_bases = carpeta / "bases.pdf"
+        paginas_bases = leer_documento("Las bases", ruta_bases) if ruta_bases.exists() else None
         proveedor = crear_proveedor()
         datos["grabada"] = isinstance(proveedor, ProveedorGrabado)
         trabajos = AgenteExtractor(proveedor).extraer(contrato.partidas, texto, especificaciones)
+        # Si falla la lectura de las bases, los trabajos igual sirven.
+        bases = leer_reglas(proveedor, paginas_bases) if paginas_bases else None
         datos |= {
             "estado": "listo",
+            "bases": bases.model_dump(mode="json") if bases else None,
             "contrato": contrato.model_dump(mode="json"),
             "registros": [Registro(extraido=t).model_dump(mode="json") for t in trabajos],
         }
     except (ValueError, ErrorProveedor) as error:
-        datos["error"] = _cerrar(str(error))
+        datos["error"] = cerrar(str(error))
     except Exception:
         registro_errores.exception("Falló el análisis %s", identificador)
         datos["error"] = "No se pudo completar el análisis. Vuelve a intentar."
@@ -67,12 +76,12 @@ def procesar(identificador: str, carpeta: Path, peticion: str | None) -> None:
     guardar(datos)
 
 
-def _leer(documento: str, ruta: Path) -> list[str]:
+def leer_documento(documento: str, ruta: Path) -> list[str]:
     try:
         return leer_pdf(ruta)
     except ValueError as error:
         raise ValueError(f"{documento}: {error}") from error
 
 
-def _cerrar(mensaje: str) -> str:
+def cerrar(mensaje: str) -> str:
     return mensaje if mensaje.endswith(".") else f"{mensaje}."

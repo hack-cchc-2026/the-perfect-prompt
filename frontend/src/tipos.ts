@@ -28,6 +28,8 @@ export interface Trabajo {
   citas: Cita[]
   faltantes: string[]
   decision: Decision
+  /** Lo ejecuta un tercero. No cambia la decisión, los montos ni la recomendación. */
+  subcontratado: boolean
 }
 
 /** Respuesta del mandante. Número y fecha son de su documento; nulos si no está aprobado. */
@@ -58,7 +60,11 @@ export interface Analisis {
   /** Nulo si el análisis no está listo. */
   anexo: Anexo | null
   plazo: Plazo
+  /** Nulas si no se cargaron. */
+  bases: Bases | null
   recomendacion: Recomendacion | null
+  /** Nula si no hay trabajos aprobados con monto. */
+  ejecucion: Ejecucion | null
   trabajos: Trabajo[]
 }
 
@@ -69,6 +75,29 @@ export interface ResultadoPrecioWeb {
   precio_mencionado: string | null
   monto_detectado: number | null
   moneda_detectada: string | null
+}
+
+export type NombreRegla =
+  | 'dias_tramo_inicial'
+  | 'tasa_tramo_inicial_por_mil'
+  | 'tasa_desde_sexto_porcentaje'
+  | 'tope_porcentaje'
+  | 'tope_aumento_porcentaje'
+  | 'garantia_porcentaje'
+
+/** Regla leída de las bases. Sin `valor` no se encontró, y `detalle` dice por qué. */
+export interface ReglaBases {
+  nombre: NombreRegla
+  unidad: 'días' | '‰' | '%'
+  valor: number | null
+  cita: Cita | null
+  detalle: string | null
+}
+
+export interface Bases {
+  /** Por qué no se pudieron leer. */
+  error: string | null
+  reglas: ReglaBases[]
 }
 
 export interface Plazo {
@@ -97,13 +126,35 @@ export interface Recomendacion {
   tope_aumento: Metrica
 }
 
+/** Porcentajes del costo directo de los trabajos aprobados; suman 100. */
+export interface Ejecucion {
+  propio_porcentaje: number
+  subcontratado_porcentaje: number
+  /** Nulo si no hay trabajos subcontratados aprobados. */
+  aviso: string | null
+}
+
+export type TipoDocumento = 'contrato' | 'especificaciones' | 'bases'
+
+/** Obra guardada con sus documentos: sirve para varias solicitudes. */
+export interface Obra {
+  id: string
+  nombre: string
+  /** Fecha y hora ISO en UTC. */
+  creada_en: string
+  documentos: { tipo: TipoDocumento; nombre: string }[]
+}
+
 /** Lo que carga la persona. La solicitud va en PDF o pegada, nunca las dos. */
 export interface Documentos {
+  /** Con una obra guardada no se usan `contrato`, `especificaciones` ni `bases`. */
+  obra: Obra | null
   contrato: File | null
   formaPeticion: 'pdf' | 'texto'
   peticionArchivo: File | null
   peticionTexto: string
   especificaciones: File | null
+  bases: File | null
 }
 
 /** Cuerpo del PATCH del anexo. Aprobar exige número y fecha. */
@@ -119,4 +170,5 @@ export interface CambioTrabajo {
   partida?: string | null
   cantidad?: number
   precio_unitario?: number
+  subcontratado?: boolean
 }

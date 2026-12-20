@@ -28,7 +28,7 @@ class AgenteExtractor:
         if not partidas:
             raise ValueError("El contrato no tiene partidas.")
         if not "".join(peticion).strip():
-            raise ValueError("La petición está vacía.")
+            raise ValueError("La solicitud está vacía.")
 
         prompt = construir_prompt(partidas, peticion, especificaciones)
         puede_corregir = True
@@ -38,7 +38,7 @@ class AgenteExtractor:
             puede_corregir = False
             resultado = self.proveedor.generar(prompt, ResultadoExtraccion)
         if not resultado.trabajos:
-            raise ValueError("No se encontraron trabajos en la petición.")
+            raise ValueError("No se encontraron trabajos en la solicitud.")
 
         documentos = Documentos(partidas, peticion, especificaciones)
         revisados = {t.id: revisar(t, documentos) for t in _con_id_unico(resultado.trabajos)}

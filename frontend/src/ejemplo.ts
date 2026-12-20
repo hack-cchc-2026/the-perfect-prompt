@@ -1,6 +1,8 @@
 // Backend simulado con el caso ficticio de la spec. Solo se usa sin VITE_API_URL.
 // Repite las reglas que el caso necesita; las reales viven en domain/reglas.py.
 import type {
+  Bases,
+  NombreRegla,
   Analisis,
   Anexo,
   CambioAnexo,
@@ -8,8 +10,10 @@ import type {
   CambioTrabajo,
   Cita,
   Decision,
+  Ejecucion,
   Plazo,
   Recomendacion,
+  ReglaBases,
   Trabajo,
 } from './tipos'
 
@@ -56,6 +60,7 @@ interface Registro {
   unidad?: string
   precio?: number
   decision: Decision
+  subcontratado: boolean
 }
 
 const peticion = (fragmento: string): Cita => ({ documento: 'peticion', fragmento, pagina: 1 })
@@ -211,7 +216,26 @@ function calcular(r: Registro): Trabajo {
     citas: e.citas,
     faltantes,
     decision: r.decision,
+    subcontratado: r.subcontratado,
   }
+}
+
+function regla(
+  nombre: NombreRegla, valor: number, unidad: ReglaBases['unidad'], fragmento: string, pagina: number,
+): ReglaBases {
+  return { nombre, valor, unidad, cita: { documento: 'bases', fragmento, pagina }, detalle: null }
+}
+
+const BASES: Bases = {
+  error: null,
+  reglas: [
+    regla('dias_tramo_inicial', 5, 'días', 'por cada día corrido de atraso durante los primeros 5 días', 2),
+    regla('tasa_tramo_inicial_por_mil', 1, '‰', 'se aplicará una multa de 1 ‰ del valor neto del contrato', 2),
+    regla('tasa_desde_sexto_porcentaje', 1, '%', 'la multa será de 1 % del valor neto del contrato', 2),
+    regla('tope_porcentaje', 30, '%', 'El total de las multas no podrá superar el 30 % del valor neto del contrato', 2),
+    regla('tope_aumento_porcentaje', 20, '%', 'no podrán superar el 20 % del valor neto del contrato original', 2),
+    regla('garantia_porcentaje', 5, '%', 'La garantía de fiel cumplimiento será de 5 % del valor del contrato', 1),
+  ],
 }
 
 function analisis(): Analisis {
@@ -240,8 +264,27 @@ function analisis(): Analisis {
     porcentaje: Math.round((neto / TOTAL_CONTRATO) * 10_000) / 100,
     anexo,
     plazo,
+    bases: BASES,
     recomendacion: recomendarEjemplo(trabajos, utilidades, neto),
+    ejecucion: repartirEjecucion(trabajos),
     trabajos,
+  }
+}
+
+function repartirEjecucion(trabajos: Trabajo[]): Ejecucion | null {
+  const sumar = (lista: Trabajo[]) => lista.reduce((suma, t) => suma + (t.monto ?? 0), 0)
+  const aprobados = trabajos.filter((t) => t.decision === 'aprobada')
+  const total = sumar(aprobados)
+  const subcontratado = sumar(aprobados.filter((t) => t.subcontratado))
+  if (total === 0) return null
+  let centesimas = Math.round((subcontratado * 10_000) / total)
+  if (subcontratado > 0 && subcontratado < total) centesimas = Math.min(Math.max(centesimas, 1), 9_999)
+  return {
+    propio_porcentaje: (10_000 - centesimas) / 100,
+    subcontratado_porcentaje: centesimas / 100,
+    aviso: subcontratado
+      ? 'Hay trabajos subcontratados aprobados: confirma su precio y plazo con quien los ejecutará antes de comprometerte.'
+      : null,
   }
 }
 
@@ -261,14 +304,14 @@ function recomendarEjemplo(trabajos: Trabajo[], utilidad: number, neto: number):
       : null
   const ampliacion = plazo.ampliacion ?? 0
   const reglasOrigen =
-    'Contrato neto × parámetros del caso: 1 ‰ diario los primeros 5 días, 1 % diario desde el día 6 y tope de 30 % del contrato neto.'
+    'Contrato neto × las bases: 1 ‰ diario los primeros 5 días, 1 % diario desde el día 6 y tope de 30 % del contrato neto.'
   const comun = {
     utilidad: { valor: utilidad, origen: 'Presupuesto: 20 % del costo directo aprobado.' },
     porcentaje_contrato: {
       valor: Math.round((neto / TOTAL_CONTRATO) * 10_000) / 100,
       origen: 'Total neto del presupuesto aprobado dividido por el total neto del contrato.',
     },
-    tope_aumento: { valor: 20, origen: 'Parámetro del caso: máximo 20 % del contrato neto.' },
+    tope_aumento: { valor: 20, origen: 'Según las bases: máximo 20 % del contrato neto.' },
     dias_atraso: atraso,
     dias_ampliacion_adicional: atraso || null,
   }
@@ -318,7 +361,7 @@ function recomendarEjemplo(trabajos: Trabajo[], utilidad: number, neto: number):
 }
 
 export async function crear(): Promise<string> {
-  registros = EXTRAIDOS.map((extraido, i) => ({ id: `T${i + 1}`, extraido, decision: 'pendiente' }))
+  registros = EXTRAIDOS.map((extraido, i) => ({ id: `T${i + 1}`, extraido, decision: 'pendiente', subcontratado: false }))
   anexo = ANEXO_PENDIENTE
   plazo = { dias_agregados: null, holgura: null, ampliacion: null }
   listoDesde = Date.now() + 1500
@@ -344,7 +387,9 @@ export async function consultar(): Promise<Analisis> {
     porcentaje: null,
     anexo: null,
     plazo,
+    bases: null,
     recomendacion: null,
+    ejecucion: null,
     trabajos: [],
   }
 }
@@ -420,8 +465,9 @@ export async function cambiar(trabajoId: string, cambio: CambioTrabajo): Promise
     }
   }
 
-  // Cambiar un anexo rechazado lo deja pendiente otra vez.
+  // Cambiar un presupuesto rechazado lo deja pendiente otra vez, salvo que solo cambie quién ejecuta.
   if (anexo.estado === 'rechazado' && JSON.stringify(nuevo) !== JSON.stringify(actual)) anexo = ANEXO_PENDIENTE
+  if (cambio.subcontratado !== undefined) nuevo.subcontratado = cambio.subcontratado
   registros[i] = nuevo
   return analisis()
 }

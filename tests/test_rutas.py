@@ -9,8 +9,15 @@ from ejemplo_demo import crear_contrato_demo, crear_trabajos_demo
 from app.esquemas import AnalisisRespuesta
 from app.main import app
 from domain.reglas import Registro
-from domain.recomendacion import DatosPlazo, parametros_multa_del_caso
+from domain.recomendacion import DatosPlazo
 
+# Los guardaban los análisis anteriores a la lectura de las bases.
+PARAMETROS_DEL_CASO = {
+    "dias_tramo_inicial": 5,
+    "tasa_tramo_inicial_por_mil": 1,
+    "tasa_desde_sexto_porcentaje": 1,
+    "tope_porcentaje": 30,
+}
 EXCEL = ("contrato.xlsx", b"contenido")
 PDF = ("peticion.pdf", b"contenido")
 
@@ -34,7 +41,7 @@ def analisis_de_ejemplo(monkeypatch):
             "contrato": crear_contrato_demo().model_dump(mode="json"),
             "registros": [Registro(extraido=t).model_dump(mode="json") for t in crear_trabajos_demo()],
             "plazo": DatosPlazo().model_dump(mode="json"),
-            "reglas_multa": parametros_multa_del_caso().model_dump(mode="json"),
+            "reglas_multa": PARAMETROS_DEL_CASO,
         })
 
     monkeypatch.setattr(rutas, "procesar", procesar)
@@ -107,7 +114,7 @@ def test_el_ejemplo_cumple_el_esquema(cliente, analisis):
     assert set(cuerpo) == {
         "id", "estado", "error", "grabada", "total_contrato", "costo_directo", "gastos_generales", "utilidades",
         "gastos_generales_porcentaje", "utilidades_porcentaje", "total_adicionales", "iva", "total", "porcentaje",
-        "anexo", "plazo", "recomendacion", "trabajos",
+        "anexo", "plazo", "bases", "recomendacion", "ejecucion", "trabajos",
     }  # fmt: skip
     assert (cuerpo["id"], cuerpo["estado"], cuerpo["error"]) == (analisis, "listo", None)
     assert (cuerpo["total_contrato"], cuerpo["total"], cuerpo["porcentaje"]) == (1_880_613_260, 0, 0)
@@ -201,6 +208,7 @@ def test_no_se_cambia_un_analisis_que_no_esta_listo(cliente, estado):
         ('{"decision": "quizás"}', "La decisión debe ser pendiente, aprobada o descartada."),
         ('{"cantidad": "mucho"}', "La cantidad debe ser un número."),
         ('{"cantidad": NaN}', "La cantidad debe ser un número."),
+        ('{"subcontratado": "quizás"}', "Indica si el trabajo es propio o subcontratado."),
         ('{"precio_unitario": 10.5}', "El precio debe ser un número entero de pesos."),
         ("{", "Los datos enviados no son válidos."),
         ("", "Los datos enviados no son válidos."),
@@ -250,7 +258,10 @@ def test_caso_de_la_demo_por_http(cliente, analisis):
     assert {
         k: v
         for k, v in cuerpo.items()
-        if k not in ("id", "estado", "error", "grabada", "anexo", "plazo", "recomendacion", "trabajos")
+        if k
+        not in (
+            "id", "estado", "error", "grabada", "anexo", "plazo", "bases", "recomendacion", "ejecucion", "trabajos",
+        )  # fmt: skip
     } == {
         "total_contrato": 1_880_613_260,
         "costo_directo": 10_259_100,
@@ -328,7 +339,7 @@ def test_analisis_antiguos_abren_con_faltan_datos(cliente):
     assert respuesta.status_code == 200
     assert respuesta.json()["plazo"] == {"dias_agregados": None, "holgura": None, "ampliacion": None}
     assert respuesta.json()["recomendacion"]["estado"] == "faltan_datos"
-    assert "reglas de multa" in respuesta.json()["recomendacion"]["faltantes"]
+    assert "reglas de multa" in " ".join(respuesta.json()["recomendacion"]["faltantes"])
     assert (
         respuesta.json()["gastos_generales_porcentaje"],
         respuesta.json()["utilidades_porcentaje"],

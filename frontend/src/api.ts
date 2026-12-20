@@ -5,6 +5,7 @@ import type {
   CambioPlazo,
   CambioTrabajo,
   Documentos,
+  Obra,
   ResultadoPrecioWeb,
 } from './tipos'
 
@@ -17,10 +18,12 @@ const CAMPOS: Record<string, string> = {
   peticion: 'la solicitud',
   peticion_archivo: 'la solicitud en PDF',
   especificaciones: 'las especificaciones',
+  bases: 'las bases',
   partida: 'el ítem del presupuesto del contrato',
   cantidad: 'la cantidad',
   precio_unitario: 'el precio',
   decision: 'la decisión',
+  subcontratado: 'si el trabajo es propio o subcontratado',
   estado: 'el estado del presupuesto',
   documento_numero: 'el número del documento',
   documento_fecha: 'la fecha del documento',
@@ -59,13 +62,30 @@ async function pedir<T>(ruta: string, opciones?: RequestInit): Promise<T> {
   }
 }
 
+function agregarDocumentosDeObra(datos: FormData, d: Documentos) {
+  if (d.contrato) datos.append('contrato', d.contrato)
+  if (d.especificaciones) datos.append('especificaciones', d.especificaciones)
+  if (d.bases) datos.append('bases', d.bases)
+}
+
+/** La última guardada va primero. El modo ejemplo no guarda obras. */
+export async function listarObras(): Promise<Obra[]> {
+  return modoEjemplo ? [] : pedir('/obras')
+}
+
+export function guardarObra(d: Documentos): Promise<Obra> {
+  const datos = new FormData()
+  agregarDocumentosDeObra(datos, d)
+  return pedir('/obras', { method: 'POST', body: datos })
+}
+
 export async function crearAnalisis(d: Documentos): Promise<string> {
   if (modoEjemplo) return ejemplo.crear()
   const datos = new FormData()
-  if (d.contrato) datos.append('contrato', d.contrato)
+  if (d.obra) datos.append('obra_id', d.obra.id)
+  else agregarDocumentosDeObra(datos, d)
   if (d.formaPeticion === 'texto') datos.append('peticion', d.peticionTexto)
   else if (d.peticionArchivo) datos.append('peticion_archivo', d.peticionArchivo)
-  if (d.especificaciones) datos.append('especificaciones', d.especificaciones)
   const { id } = await pedir<{ id: string }>('/analisis', { method: 'POST', body: datos })
   return id
 }
@@ -111,13 +131,21 @@ export async function buscarPrecios(query: string): Promise<ResultadoPrecioWeb[]
   return respuesta.resultados
 }
 
+export function descargarAnexo(id: string): Promise<void> {
+  return descargar(`/analisis/${id}/solicitud`, 'presupuesto.xlsx')
+}
+
+export function descargarCarta(id: string): Promise<void> {
+  return descargar(`/analisis/${id}/carta`, 'carta-al-mandante.docx')
+}
+
 /** Se baja con `fetch` para mostrar un error en la pantalla en vez de salir de ella. */
-export async function descargarAnexo(id: string): Promise<void> {
-  const archivo = await (await solicitar(`/analisis/${id}/solicitud`)).blob()
+async function descargar(ruta: string, nombre: string): Promise<void> {
+  const archivo = await (await solicitar(ruta)).blob()
   const url = URL.createObjectURL(archivo)
   const enlace = document.createElement('a')
   enlace.href = url
-  enlace.download = 'presupuesto.xlsx'
+  enlace.download = nombre
   enlace.click()
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }

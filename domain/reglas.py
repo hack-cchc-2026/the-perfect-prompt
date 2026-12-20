@@ -15,7 +15,7 @@ from domain.modelos import Cita, Duda, Partida, TrabajoExtraido
 Clase = Literal["ya_cubierto", "cantidad_extra", "partida_nueva", "requiere_revision"]
 Decision = Literal["pendiente", "aprobada", "descartada"]
 
-# Porcentajes del presupuesto y de las bases (puntos 15.2, 29 y 30); fijos en P0.
+# Porcentajes del presupuesto y de las bases (puntos 15.2, 29 y 30), si no se leen de los documentos.
 GASTOS_GENERALES = 10
 UTILIDADES = 20
 IVA = 19
@@ -28,7 +28,10 @@ class CambioInvalido(ValueError):
 
 
 class Cambio(BaseModel):
-    """Cuerpo del PATCH. `cantidad` es la adicional; `partida` nula es partida nueva."""
+    """Cuerpo del PATCH. `cantidad` es la adicional; `partida` nula es partida nueva.
+
+    `subcontratado` dice quién ejecuta: no toca la decisión ni los montos.
+    """
 
     model_config = ConfigDict(allow_inf_nan=False)
 
@@ -36,6 +39,7 @@ class Cambio(BaseModel):
     partida: str | None = None
     cantidad: float | None = None
     precio_unitario: int | None = None
+    subcontratado: bool | None = None
 
 
 class Correccion(BaseModel):
@@ -55,6 +59,8 @@ class Registro(BaseModel):
     extraido: TrabajoExtraido
     correccion: Correccion = Correccion()
     decision: Decision = "pendiente"
+    # Los análisis antiguos no traen la clave y quedan como trabajo propio.
+    subcontratado: bool = False
 
 
 class Trabajo(BaseModel):
@@ -74,6 +80,7 @@ class Trabajo(BaseModel):
     citas: list[Cita]
     faltantes: list[str]
     decision: Decision
+    subcontratado: bool
 
 
 class Resumen(BaseModel):
@@ -90,7 +97,7 @@ class Resumen(BaseModel):
     total: int
     porcentaje: float | None
     supera_tope: bool | None
-    garantia_complementaria: int
+    garantia_complementaria: int | None
 
 
 def calcular(registro: Registro, partidas: Iterable[Partida]) -> Trabajo:
@@ -131,6 +138,7 @@ def calcular(registro: Registro, partidas: Iterable[Partida]) -> Trabajo:
         citas=e.citas,
         faltantes=[],
         decision=registro.decision,
+        subcontratado=registro.subcontratado,
     )
     if trabajo.precio_unitario is None:
         trabajo.faltantes.append("precio_unitario")
@@ -153,7 +161,7 @@ def calcular(registro: Registro, partidas: Iterable[Partida]) -> Trabajo:
 
 
 def aplicar_cambio(registro: Registro, cambio: Cambio, partidas: Iterable[Partida]) -> Registro:
-    """Devuelve un registro nuevo. Corregir datos deja el trabajo pendiente."""
+    """Devuelve un registro nuevo. Corregir datos deja el trabajo pendiente; marcar quién ejecuta, no."""
     partidas = list(partidas)
     nuevo = registro.model_copy(deep=True)
     c = nuevo.correccion
@@ -180,6 +188,8 @@ def aplicar_cambio(registro: Registro, cambio: Cambio, partidas: Iterable[Partid
 
     if cambia_partida or cambio.cantidad is not None or cambio.precio_unitario is not None:
         nuevo.decision = "pendiente"
+    if cambio.subcontratado is not None:
+        nuevo.subcontratado = cambio.subcontratado
     if cambio.decision is not None:
         nuevo.decision = cambio.decision
         if cambio.decision == "aprobada" and not calcular(nuevo, partidas).monto:
@@ -193,8 +203,13 @@ def resumir(
     total_contrato: int,
     gastos_generales_porcentaje: Decimal | int | float = GASTOS_GENERALES,
     utilidades_porcentaje: Decimal | int | float = UTILIDADES,
+    tope: Decimal | int | None = TOPE_AUMENTO,
+    garantia: Decimal | int | None = GARANTIA,
 ) -> Resumen:
-    """Suma solo lo aprobado. `total_contrato` es el total neto leído de la planilla."""
+    """Suma solo lo aprobado. `total_contrato` es el total neto leído de la planilla.
+
+    Un `tope` o una `garantia` nulos no se encontraron en las bases: lo que depende de ellos queda nulo.
+    """
     partidas = list(partidas)
     costo_directo = sum(calcular(r, partidas).monto or 0 for r in registros if r.decision == "aprobada")
     gastos_generales_porcentaje = Decimal(str(gastos_generales_porcentaje))
@@ -216,8 +231,8 @@ def resumir(
         total=total,
         porcentaje=round(neto / total_contrato * 100, 2) if total_contrato else None,
         # Con enteros: el porcentaje redondeado puede decir 20 y estar sobre el tope.
-        supera_tope=neto * 100 > total_contrato * TOPE_AUMENTO if total_contrato else None,
-        garantia_complementaria=_porcentaje_de(total, GARANTIA),
+        supera_tope=neto * 100 > total_contrato * tope if total_contrato and tope is not None else None,
+        garantia_complementaria=None if garantia is None else _porcentaje_de(total, garantia),
     )
 
 

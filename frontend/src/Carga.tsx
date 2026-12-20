@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import type { Documentos } from './tipos'
+import { fecha } from './formato'
+import type { Documentos, Obra, TipoDocumento } from './tipos'
 
 interface CampoArchivoProps {
   id: string
@@ -16,6 +17,7 @@ interface CampoArchivoProps {
 
 function CampoArchivo(p: CampoArchivoProps) {
   const [error, setError] = useState(false)
+  const [encima, setEncima] = useState(false)
 
   function elegir(archivo: File | undefined) {
     if (!archivo) return
@@ -38,9 +40,22 @@ function CampoArchivo(p: CampoArchivoProps) {
           e.target.value = ''
         }}
       />
-      <label htmlFor={p.id} className="zona-archivo">
+      <label
+        htmlFor={p.id}
+        className={`zona-archivo ${encima ? 'encima' : ''} ${p.archivo ? 'con-archivo' : ''}`}
+        onDragOver={(e) => {
+          e.preventDefault()
+          setEncima(true)
+        }}
+        onDragLeave={() => setEncima(false)}
+        onDrop={(e) => {
+          e.preventDefault()
+          setEncima(false)
+          if (!e.currentTarget.closest('fieldset:disabled')) elegir(e.dataTransfer.files[0])
+        }}
+      >
         <span className="boton">{p.archivo ? 'Cambiar archivo' : 'Elegir archivo'}</span>
-        <span className="nombre-archivo">{p.archivo?.name ?? 'Ningún archivo elegido'}</span>
+        <span className="nombre-archivo">{p.archivo?.name ?? 'o arrástralo aquí'}</span>
       </label>
       {p.opcional && p.archivo && (
         <button type="button" className="texto" onClick={() => p.onElegir(null)}>Quitar archivo</button>
@@ -54,7 +69,15 @@ function CampoArchivo(p: CampoArchivoProps) {
   )
 }
 
+const TIPOS: Record<TipoDocumento, string> = {
+  contrato: 'presupuesto del contrato',
+  especificaciones: 'especificaciones',
+  bases: 'bases',
+}
+
 interface Props {
+  /** Las guardadas; la última va primero. */
+  obras: Obra[]
   documentos: Documentos
   analizando: boolean
   error: string | null
@@ -62,10 +85,11 @@ interface Props {
   onAnalizar: () => void
 }
 
-export function Carga({ documentos: d, analizando, error, onCambiar, onAnalizar }: Props) {
+export function Carga({ obras, documentos: d, analizando, error, onCambiar, onAnalizar }: Props) {
   const enPdf = d.formaPeticion === 'pdf'
   const hayPeticion = enPdf ? d.peticionArchivo !== null : d.peticionTexto.trim() !== ''
-  const listo = d.contrato !== null && hayPeticion
+  const hayObra = d.obra !== null || d.contrato !== null
+  const listo = hayObra && hayPeticion
 
   function enviar(e: FormEvent) {
     e.preventDefault()
@@ -73,64 +97,104 @@ export function Carga({ documentos: d, analizando, error, onCambiar, onAnalizar 
   }
 
   return (
-    <>
-      <header className="cabecera">
-        <div>
-          <h1>¿Lo que te piden ya está en el presupuesto del contrato?</h1>
-          <p>
-            Carga el presupuesto del contrato y la solicitud del mandante. Verás qué precios ya están en el presupuesto del contrato,
-            cuáles debes convenir y cuánto suma el presupuesto.
-          </p>
-        </div>
-      </header>
-      <main>
-      <form className="carga" onSubmit={enviar}>
-        <fieldset disabled={analizando}>
-          <div className="campo">
-            <CampoArchivo
-              id="contrato"
-              titulo="Presupuesto del contrato"
-              nombre="Presupuesto del contrato"
-              extension=".xlsx"
-              archivo={d.contrato}
-              ayuda="Excel (.xlsx) con unidad, cantidad y precio unitario."
-              noAdmitido="El presupuesto del contrato debe estar en Excel (.xlsx). Si lo tienes en PDF, copia las partidas a una planilla."
-              onElegir={(contrato) => onCambiar({ contrato })}
-            />
-          </div>
+    <form className="carga" onSubmit={enviar}>
+      <fieldset disabled={analizando}>
+        <div className="columnas">
+          <section className="tarjeta" aria-labelledby="obra-titulo">
+            <div>
+              <h2 id="obra-titulo">Obra</h2>
+              <p className="nota">Sus documentos quedan guardados para las próximas solicitudes.</p>
+            </div>
+            {obras.length > 0 && (
+              <div className="obras" role="radiogroup" aria-labelledby="obra-titulo">
+                {obras.map((o) => (
+                  <label key={o.id} className="obra">
+                    <input type="radio" name="obra" checked={d.obra?.id === o.id} onChange={() => onCambiar({ obra: o })} />
+                    <span>
+                      <b>{o.nombre}</b>
+                      <small>
+                        Guardada el {fechaLocal(o.creada_en)}: {o.documentos.map((x) => TIPOS[x.tipo]).join(', ')}
+                      </small>
+                    </span>
+                  </label>
+                ))}
+                <label className="obra">
+                  <input type="radio" name="obra" checked={d.obra === null} onChange={() => onCambiar({ obra: null })} />
+                  <span><b>Cargar otra obra</b></span>
+                </label>
+              </div>
+            )}
+            {d.obra === null && (
+              <>
+                <div className="campo">
+                  <CampoArchivo
+                    id="contrato"
+                    titulo="Presupuesto del contrato"
+                    nombre="Presupuesto del contrato"
+                    extension=".xlsx"
+                    archivo={d.contrato}
+                    ayuda="Excel (.xlsx) con unidad, cantidad y precio unitario."
+                    noAdmitido="El presupuesto del contrato debe estar en Excel (.xlsx). Si lo tienes en PDF, copia las partidas a una planilla."
+                    onElegir={(contrato) => onCambiar({ contrato })}
+                  />
+                </div>
+                <div className="campo">
+                  <CampoArchivo
+                    id="especificaciones"
+                    titulo="Especificaciones técnicas (opcional)"
+                    nombre="Especificaciones técnicas (opcional)"
+                    extension=".pdf"
+                    archivo={d.especificaciones}
+                    ayuda="PDF con texto. Ayuda a reconocer ítems que el presupuesto del contrato nombra solo por su marca."
+                    noAdmitido="Las especificaciones deben estar en PDF."
+                    opcional
+                    onElegir={(especificaciones) => onCambiar({ especificaciones })}
+                  />
+                </div>
+                <div className="campo">
+                  <CampoArchivo
+                    id="bases"
+                    titulo="Bases administrativas (opcional)"
+                    nombre="Bases administrativas (opcional)"
+                    extension=".pdf"
+                    archivo={d.bases}
+                    ayuda="PDF con texto. De aquí salen las multas y topes; sin las bases no hay recomendación."
+                    noAdmitido="Las bases deben estar en PDF."
+                    opcional
+                    onElegir={(bases) => onCambiar({ bases })}
+                  />
+                </div>
+              </>
+            )}
+          </section>
 
-          <fieldset className="campo">
-            <legend>Solicitud del mandante</legend>
-            <div className="opciones">
+          <section className="tarjeta" aria-labelledby="solicitud-titulo">
+            <div>
+              <h2 id="solicitud-titulo">Solicitud del mandante</h2>
+              <p className="nota">El documento o correo en que pide el cambio.</p>
+            </div>
+            <div className="opciones" role="radiogroup" aria-labelledby="solicitud-titulo">
               <label>
-                <input
-                  type="radio"
-                  name="forma-peticion"
-                  checked={enPdf}
-                  onChange={() => onCambiar({ formaPeticion: 'pdf' })}
-                />
+                <input type="radio" name="forma-peticion" checked={enPdf} onChange={() => onCambiar({ formaPeticion: 'pdf' })} />
                 Cargar un PDF
               </label>
               <label>
-                <input
-                  type="radio"
-                  name="forma-peticion"
-                  checked={!enPdf}
-                  onChange={() => onCambiar({ formaPeticion: 'texto' })}
-                />
+                <input type="radio" name="forma-peticion" checked={!enPdf} onChange={() => onCambiar({ formaPeticion: 'texto' })} />
                 Pegar el texto
               </label>
             </div>
             {enPdf ? (
-              <CampoArchivo
-                id="peticion-archivo"
-                nombre="Solicitud en PDF"
-                extension=".pdf"
-                archivo={d.peticionArchivo}
-                ayuda="PDF con texto, no escaneado."
-                noAdmitido="La solicitud debe estar en PDF. Si la tienes en otro formato, pega el texto."
-                onElegir={(peticionArchivo) => onCambiar({ peticionArchivo })}
-              />
+              <div className="campo">
+                <CampoArchivo
+                  id="peticion-archivo"
+                  nombre="Solicitud en PDF"
+                  extension=".pdf"
+                  archivo={d.peticionArchivo}
+                  ayuda="PDF con texto, no escaneado."
+                  noAdmitido="La solicitud debe estar en PDF. Si la tienes en otro formato, pega el texto."
+                  onElegir={(peticionArchivo) => onCambiar({ peticionArchivo })}
+                />
+              </div>
             ) : (
               <textarea
                 aria-label="Texto de la solicitud"
@@ -140,37 +204,33 @@ export function Carga({ documentos: d, analizando, error, onCambiar, onAnalizar 
                 onChange={(e) => onCambiar({ peticionTexto: e.target.value })}
               />
             )}
-          </fieldset>
+          </section>
+        </div>
 
-          <div className="campo">
-            <CampoArchivo
-              id="especificaciones"
-              titulo="Especificaciones técnicas (opcional)"
-              nombre="Especificaciones técnicas (opcional)"
-              extension=".pdf"
-              archivo={d.especificaciones}
-              ayuda="PDF con texto. Ayuda a reconocer ítems que el presupuesto del contrato nombra solo por su marca."
-              noAdmitido="Las especificaciones deben estar en PDF."
-              opcional
-              onElegir={(especificaciones) => onCambiar({ especificaciones })}
-            />
-          </div>
+        {error && <p className="error" role="alert">{error}</p>}
 
-          {error && <p className="error" role="alert">{error}</p>}
-
-          <button className="principal" type="submit" disabled={!listo}>
-            {analizando ? 'Analizando…' : 'Analizar solicitud'}
-          </button>
+        <div className="pie">
           <p className="nota" role="status">
             {analizando
               ? 'Comparando cada trabajo pedido con las partidas del presupuesto del contrato.'
-              : !listo
-                ? `Falta ${[!d.contrato && 'el presupuesto del contrato', !hayPeticion && 'la solicitud'].filter(Boolean).join(' y ')}.`
-                : ''}
+              : listo
+                ? 'Nada se envía al mandante en este paso.'
+                : `Falta ${[!hayObra && 'el presupuesto del contrato', !hayPeticion && 'la solicitud'].filter(Boolean).join(' y ')}.`}
           </p>
-        </fieldset>
-      </form>
-      </main>
-    </>
+          <div>
+            <button className="principal" type="submit" disabled={!listo}>
+              {analizando ? 'Analizando…' : 'Analizar solicitud'}
+            </button>
+          </div>
+        </div>
+      </fieldset>
+    </form>
   )
+}
+
+/** `creada_en` viene en UTC: se muestra el día de quien mira. */
+function fechaLocal(iso: string): string {
+  const d = new Date(iso)
+  const dos = (n: number) => String(n).padStart(2, '0')
+  return fecha(`${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`)
 }

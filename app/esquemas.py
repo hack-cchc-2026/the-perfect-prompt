@@ -2,6 +2,8 @@
 
 from pydantic import Field, field_validator
 
+from domain.bases import Bases
+from domain.ejecucion import Ejecucion
 from domain.modelos import Modelo
 from domain.reglas import Trabajo
 from domain.recomendacion import DatosPlazo, Recomendacion
@@ -13,6 +15,18 @@ EstadoAnalisis = Literal[
     "listo",
     "error"
 ]
+
+
+class DocumentoObra(Modelo):
+    tipo: Literal["contrato", "especificaciones", "bases"]
+    nombre: str
+
+
+class Obra(Modelo):
+    id: str
+    nombre: str
+    creada_en: str
+    documentos: list[DocumentoObra]
 
 
 class AnalisisCreado(Modelo):
@@ -39,7 +53,11 @@ class AnalisisRespuesta(Modelo):
 
     anexo: Anexo | None = None
     plazo: DatosPlazo = Field(default_factory=DatosPlazo)
+    # Nulo si no se cargaron las bases.
+    bases: Bases | None = None
     recomendacion: Recomendacion | None = None
+    # Nulo si no hay trabajos aprobados con monto. No interviene en la recomendación.
+    ejecucion: Ejecucion | None = None
 
     trabajos: list[Trabajo] = Field(
         default_factory=list

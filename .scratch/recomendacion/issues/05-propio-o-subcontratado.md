@@ -11,11 +11,11 @@ El contratista marca cada trabajo como propio o subcontratado. Junto a la recome
 
 ## Criterios de aceptación
 
-- [ ] Todo trabajo parte como propio y se cambia con un clic.
-- [ ] El sustento muestra ambos porcentajes sobre el costo directo de los trabajos aprobados, y suman 100 %.
-- [ ] Sin trabajos aprobados no muestra porcentajes.
-- [ ] Si hay trabajos subcontratados aprobados, avisa que hay que confirmar precio y plazo antes de comprometerse.
-- [ ] Marcar un trabajo no cambia la recomendación, los montos ni la decisión ya tomada sobre él.
-- [ ] La marca se guarda y sigue ahí al recargar. Los análisis anteriores abren con todo propio.
-- [ ] No se muestra como incertidumbre ni como probabilidad de falla.
-- [ ] TDD para el cálculo de los porcentajes.
+- [x] Todo trabajo parte como propio y se cambia con un clic.
+- [x] El sustento muestra ambos porcentajes sobre el costo directo de los trabajos aprobados, y suman 100 %.
+- [x] Sin trabajos aprobados no muestra porcentajes.
+- [x] Si hay trabajos subcontratados aprobados, avisa que hay que confirmar precio y plazo antes de comprometerse.
+- [x] Marcar un trabajo no cambia la recomendación, los montos ni la decisión ya tomada sobre él.
+- [x] La marca se guarda y sigue ahí al recargar. Los análisis anteriores abren con todo propio.
+- [x] No se muestra como incertidumbre ni como probabilidad de falla.
+- [x] TDD para el cálculo de los porcentajes.

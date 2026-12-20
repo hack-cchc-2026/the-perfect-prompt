@@ -1,12 +1,21 @@
 import { useRef, useState } from 'react'
 import { cantidad, monto, porcentaje } from './formato'
-import type { Analisis, CambioPlazo, Plazo, Recomendacion } from './tipos'
+import type { Analisis, Bases, CambioPlazo, NombreRegla, Plazo, Recomendacion } from './tipos'
 
 const TITULOS: Record<Recomendacion['estado'], string> = {
   faltan_datos: 'Faltan datos',
   no_conviene: 'No conviene',
   conviene_condiciones: 'Conviene con condiciones',
   conviene: 'Conviene',
+}
+
+const REGLAS: Record<NombreRegla, string> = {
+  dias_tramo_inicial: 'Primer tramo de la multa por atraso',
+  tasa_tramo_inicial_por_mil: 'Multa diaria en el primer tramo',
+  tasa_desde_sexto_porcentaje: 'Multa diaria después del primer tramo',
+  tope_porcentaje: 'Tope de las multas',
+  tope_aumento_porcentaje: 'Tope de aumento del contrato',
+  garantia_porcentaje: 'Garantía de fiel cumplimiento',
 }
 
 type Campo = keyof Plazo
@@ -31,7 +40,7 @@ export function RecomendacionPlazo({ analisis, bloqueado, onCambiar }: Props) {
   })
   const [error, setError] = useState<string | null>(null)
   const cola = useRef<Promise<void>>(Promise.resolve())
-  const recomendacion = analisis.recomendacion
+  const { recomendacion, ejecucion } = analisis
 
   function cambiar(campo: Campo, texto: string) {
     setValores((actuales) => ({ ...actuales, [campo]: texto }))
@@ -48,11 +57,11 @@ export function RecomendacionPlazo({ analisis, bloqueado, onCambiar }: Props) {
   }
 
   return (
-    <section className="recomendacion" aria-labelledby="recomendacion-titulo">
+    <section className="tarjeta recomendacion" aria-labelledby="recomendacion-titulo">
       <h2 id="recomendacion-titulo">Recomendación según el plazo</h2>
       <p className="nota">
-        La multa se calcula sobre el total neto del contrato. Las reglas son parámetros del caso; esta estimación orienta,
-        pero la decisión final es de la persona.
+        La multa se calcula sobre el total neto del contrato. El sustento indica de dónde sale cada regla; esta estimación
+        orienta, pero la decisión final es de la persona.
       </p>
       {bloqueado && <p className="nota">El presupuesto está aprobado; los datos de plazo no se pueden cambiar.</p>}
       <div className="plazo-campos">
@@ -122,7 +131,45 @@ export function RecomendacionPlazo({ analisis, bloqueado, onCambiar }: Props) {
               </div>
             )}
           </dl>
+          {ejecucion && (
+            <dl className="sustento">
+              <div>
+                <dt>Trabajo propio</dt>
+                <dd>{porcentaje(ejecucion.propio_porcentaje)}</dd>
+                <small>Del costo directo de los trabajos aprobados.</small>
+              </div>
+              <div>
+                <dt>Trabajo subcontratado</dt>
+                <dd>{porcentaje(ejecucion.subcontratado_porcentaje)}</dd>
+                <small>Del costo directo de los trabajos aprobados. No cambia la recomendación.</small>
+              </div>
+            </dl>
+          )}
+          {ejecucion?.aviso && <p className="aviso-subcontratado">{ejecucion.aviso}</p>}
         </div>
+      )}
+    </section>
+  )
+}
+
+export function ReglasBases({ bases }: { bases: Bases }) {
+  return (
+    <section className="tarjeta">
+      <h2>Reglas leídas de las bases</h2>
+      {bases.error ? (
+        <p className="error">No se pudieron leer las bases. {bases.error}</p>
+      ) : (
+        <dl className="sustento">
+          {bases.reglas.map((r) => (
+            <div key={r.nombre}>
+              <dt>{REGLAS[r.nombre]}</dt>
+              <dd>{r.valor === null ? 'No encontrada' : `${cantidad(r.valor)} ${r.unidad}`}</dd>
+              <small>
+                {r.cita ? `Bases, página ${r.cita.pagina}: “${r.cita.fragmento}”` : r.detalle}
+              </small>
+            </div>
+          ))}
+        </dl>
       )}
     </section>
   )

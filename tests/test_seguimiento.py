@@ -5,7 +5,7 @@ from datetime import date, datetime, timezone
 import pytest
 
 from domain.modelos import Cita, Duda, Partida, TrabajoExtraido
-from domain.reglas import Cambio, CambioInvalido, Registro
+from domain.reglas import Cambio, CambioInvalido, Registro, calcular
 from domain.seguimiento import (
     Anexo,
     AnexoAprobado,
@@ -132,6 +132,39 @@ def test_confirmar_el_calce_de_un_anexo_rechazado_tambien_cuenta():
 def test_un_cambio_sin_efecto_no_saca_al_anexo_de_rechazado():
     _, seg = corregir(registro(), seguimiento("rechazado"), decision="pendiente")
     assert seg == seguimiento("rechazado")
+
+
+# Trabajo propio o subcontratado
+
+
+def test_marcar_subcontratado_se_registra_y_no_cambia_la_decision_ni_los_montos():
+    antes = registro("aprobada")
+    despues, seg = corregir(antes, subcontratado=True)
+    assert despues.subcontratado is True
+    assert calcular(despues, PARTIDAS).model_dump(exclude={"subcontratado"}) == calcular(antes, PARTIDAS).model_dump(
+        exclude={"subcontratado"}
+    )
+    assert entradas(seg) == [("T1", "subcontratado", False, True)]
+    assert Seguimiento.model_validate_json(seg.model_dump_json()).historial[0].valor_nuevo is True
+
+
+def test_otro_cambio_conserva_la_marca():
+    r, _ = corregir(registro(), subcontratado=True)
+    r, seg = corregir(r, cantidad=12)
+    assert r.subcontratado is True
+    assert entradas(seg) == [("T1", "cantidad", 10, 12)]
+
+
+def test_marcar_no_saca_al_presupuesto_de_rechazado():
+    """Quién ejecuta es un dato interno: el presupuesto que vio el mandante no cambia."""
+    r, seg = corregir(registro(), seguimiento("rechazado"), subcontratado=True)
+    assert r.subcontratado is True
+    assert seg.anexo == seguimiento("rechazado").anexo
+
+
+def test_con_el_presupuesto_aprobado_no_se_marca():
+    with pytest.raises(AnexoAprobado):
+        corregir(registro(), seguimiento("aprobado"), subcontratado=True)
 
 
 # Estado del anexo

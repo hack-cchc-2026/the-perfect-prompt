@@ -2,6 +2,7 @@
 import sqlite3
 
 from pathlib import Path
+from uuid import uuid4
 from datetime import datetime, timezone
 from contextlib import contextmanager
 
@@ -71,6 +72,24 @@ class AlmacenAnalisis:
                     datos TEXT NOT NULL,
                     creado_en TEXT NOT NULL,
                     actualizado_en TEXT NOT NULL
+                )
+            """)
+
+            conexion.execute("""
+                CREATE TABLE IF NOT EXISTS obras (
+                    id TEXT PRIMARY KEY,
+                    nombre TEXT NOT NULL,
+                    creada_en TEXT NOT NULL
+                )
+            """)
+
+            conexion.execute("""
+                CREATE TABLE IF NOT EXISTS documentos_obra (
+                    obra_id TEXT NOT NULL REFERENCES obras(id),
+                    tipo TEXT NOT NULL,
+                    nombre TEXT NOT NULL,
+                    contenido BLOB NOT NULL,
+                    PRIMARY KEY (obra_id, tipo)
                 )
             """)
 
@@ -185,6 +204,101 @@ class AlmacenAnalisis:
             )
 
         return datos
+
+
+    def guardar_obra(self, nombre, archivos):
+        """`archivos` trae (tipo, nombre del archivo, contenido).
+
+        Con los mismos documentos de una obra guardada, devuelve esa y no la repite.
+        """
+
+        contenidos = {tipo: contenido for tipo, _, contenido in archivos}
+
+        for guardada in self.listar_obras():
+
+            if self.cargar_documentos(guardada["id"]) == contenidos:
+
+                return guardada
+
+        obra = {
+            "id": str(uuid4()),
+            "nombre": nombre,
+            "creada_en": datetime.now(timezone.utc).isoformat(),
+            "documentos": [
+                {"tipo": tipo, "nombre": archivo}
+                for tipo, archivo, _ in archivos
+            ]
+        }
+
+        with self._conexion() as conexion:
+
+            conexion.execute(
+                "INSERT INTO obras (id, nombre, creada_en) VALUES (?, ?, ?)",
+                (obra["id"], nombre, obra["creada_en"])
+            )
+
+            conexion.executemany(
+                """
+                INSERT INTO documentos_obra (obra_id, tipo, nombre, contenido)
+                VALUES (?, ?, ?, ?)
+                """,
+                [(obra["id"], *archivo) for archivo in archivos]
+            )
+
+        return obra
+
+
+    def listar_obras(self):
+        """Primero la última que se guardó. No lee el contenido de los documentos."""
+
+        with self._conexion() as conexion:
+
+            obras = [
+                {"id": i, "nombre": n, "creada_en": c, "documentos": []}
+                for i, n, c in conexion.execute(
+                    "SELECT id, nombre, creada_en FROM obras ORDER BY rowid DESC"
+                )
+            ]
+
+            por_id = {obra["id"]: obra for obra in obras}
+
+            for obra_id, tipo, nombre in conexion.execute(
+                "SELECT obra_id, tipo, nombre FROM documentos_obra ORDER BY rowid"
+            ):
+
+                por_id[obra_id]["documentos"].append(
+                    {"tipo": tipo, "nombre": nombre}
+                )
+
+        return obras
+
+
+    def cargar_documentos(self, obra_id):
+        """Contenido de cada documento por tipo, o None si la obra no existe."""
+
+        with self._conexion() as conexion:
+
+            documentos = dict(conexion.execute(
+                "SELECT tipo, contenido FROM documentos_obra WHERE obra_id = ?",
+                (obra_id,)
+            ).fetchall())
+
+        return documentos or None
+
+
+def guardar_obra(nombre, archivos):
+
+    return AlmacenAnalisis().guardar_obra(nombre, archivos)
+
+
+def listar_obras():
+
+    return AlmacenAnalisis().listar_obras()
+
+
+def cargar_documentos(obra_id):
+
+    return AlmacenAnalisis().cargar_documentos(obra_id)
 
 
 def guardar(datos):

@@ -16,13 +16,24 @@ from app.esquemas import (
     AnalisisRespuesta
 )
 
-from app.persistencia import guardar, cargar
+from app.carga import exigir_excel, exigir_pdf
+
+from app.errores import MENSAJES
+
+from app.persistencia import guardar, cargar, cargar_documentos
 
 from app.analizar import procesar
 
 from app.respuesta import armar_respuesta
 
 router = APIRouter()
+
+# Nombres que espera `procesar`.
+NOMBRES = {
+    "contrato": "contrato.xlsx",
+    "especificaciones": "especificaciones.pdf",
+    "bases": "bases.pdf"
+}
 
 
 @router.post(
@@ -32,25 +43,33 @@ router = APIRouter()
 )
 async def crear_analisis(
     background_tasks: BackgroundTasks,
-    contrato: UploadFile = File(...),
+    contrato: UploadFile | None = File(None),
+    obra_id: str | None = Form(None),
     peticion: str | None = Form(None),
     peticion_archivo: UploadFile | None = File(None),
-    especificaciones: UploadFile | None = File(None)
+    especificaciones: UploadFile | None = File(None),
+    bases: UploadFile | None = File(None)
 ):
 
-    extension = Path(
-        contrato.filename or ""
-    ).suffix.lower()
+    if obra_id:
 
-    if extension != ".xlsx":
+        if contrato or especificaciones or bases:
+
+            raise HTTPException(
+                status_code=400,
+                detail="Con una obra guardada solo se carga la solicitud."
+            )
+
+    elif contrato is None:
 
         raise HTTPException(
-            status_code=400,
-            detail=(
-                "El presupuesto del contrato debe estar en Excel (.xlsx). "
-                "Si lo tienes en PDF, copia las partidas a una planilla"
-            )
+            status_code=422,
+            detail=MENSAJES["contrato"]
         )
+
+    else:
+
+        exigir_excel(contrato)
 
     tiene_texto = bool(
         peticion and peticion.strip()
@@ -68,23 +87,16 @@ async def crear_analisis(
             )
         )
 
-    for archivo in (
-        peticion_archivo,
-        especificaciones
-    ):
+    exigir_pdf(peticion_archivo, especificaciones, bases)
 
-        if archivo is not None:
+    documentos_obra = cargar_documentos(obra_id) if obra_id else {}
 
-            extension = Path(
-                archivo.filename or ""
-            ).suffix.lower()
+    if documentos_obra is None:
 
-            if extension != ".pdf":
-
-                raise HTTPException(
-                    status_code=400,
-                    detail="La solicitud y las especificaciones deben estar en PDF."
-                )
+        raise HTTPException(
+            status_code=404,
+            detail="La obra no existe. Vuelve a cargar sus documentos."
+        )
 
     identificador = str(uuid4())
 
@@ -95,12 +107,17 @@ async def crear_analisis(
     for nombre, archivo in (
         ("contrato.xlsx", contrato),
         ("peticion.pdf", peticion_archivo),
-        ("especificaciones.pdf", especificaciones)
+        ("especificaciones.pdf", especificaciones),
+        ("bases.pdf", bases)
     ):
 
         if archivo is not None:
 
             (carpeta / nombre).write_bytes(await archivo.read())
+
+    for tipo, contenido in documentos_obra.items():
+
+        (carpeta / NOMBRES[tipo]).write_bytes(contenido)
 
     guardar({
         "id": identificador,

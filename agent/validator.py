@@ -22,8 +22,8 @@ class Documentos:
         self.partidas = {p.codigo: p for p in partidas}
         self._items = {p.codigo: compactar(f"{p.codigo} {p.descripcion} {p.unidad}") for p in partidas}
         self._textos = {
-            "peticion": _paginas(peticion),
-            "especificaciones": _paginas(especificaciones or []),
+            "peticion": paginas_compactas(peticion),
+            "especificaciones": paginas_compactas(especificaciones or []),
         }
 
     def items_con(self, fragmento: str) -> set[str]:
@@ -39,25 +39,11 @@ class Documentos:
                 if self.items_con(cita.fragmento):
                     return Cita(documento=documento, fragmento=cita.fragmento)
                 continue
-            paginas = [numero for numero, texto in self._textos[documento] if buscado in texto]
-            if not paginas:
-                paginas = self._entre_paginas(documento, buscado)
+            paginas = buscar_paginas(self._textos[documento], buscado)
             if paginas:
                 pagina = cita.pagina if cita.pagina in paginas else paginas[0]
                 return Cita(documento=documento, fragmento=cita.fragmento, pagina=pagina)
         return None
-
-    def _entre_paginas(self, documento: str, buscado: str) -> list[int]:
-        """Página donde empieza un fragmento que sigue en la siguiente."""
-        textos = self._textos[documento]
-        inicio = "".join(texto for _, texto in textos).find(buscado)
-        if inicio < 0:
-            return []
-        for numero, texto in textos:
-            if inicio < len(texto):
-                return [numero]
-            inicio -= len(texto)
-        return []
 
 
 def revisar(trabajo: TrabajoExtraido, documentos: Documentos) -> tuple[TrabajoExtraido, list[Duda]]:
@@ -103,7 +89,7 @@ def revisar(trabajo: TrabajoExtraido, documentos: Documentos) -> tuple[TrabajoEx
             citas.append(Cita(documento="contrato", fragmento=documentos.partidas[codigo].descripcion))
 
     if not any(c.documento == "peticion" for c in citas) and not any(e.tipo == "cita" for e in errores):
-        errores.append(Duda(tipo="cita", texto="Falta una cita de la petición que respalde el trabajo."))
+        errores.append(Duda(tipo="cita", texto="Falta una cita de la solicitud que respalde el trabajo."))
 
     t.citas = citas
     t.dudas = _sin_repetir(t.dudas)
@@ -112,6 +98,21 @@ def revisar(trabajo: TrabajoExtraido, documentos: Documentos) -> tuple[TrabajoEx
 
 def marcar(trabajo: TrabajoExtraido, errores: list[Duda]) -> TrabajoExtraido:
     return trabajo.model_copy(update={"dudas": _sin_repetir(trabajo.dudas + errores)})
+
+
+def buscar_paginas(textos: list[tuple[int | None, str]], buscado: str) -> list[int | None]:
+    """Páginas con el fragmento, ya compactado. Si sigue en la siguiente, la página donde empieza."""
+    paginas = [numero for numero, texto in textos if buscado in texto]
+    if paginas:
+        return paginas
+    inicio = "".join(texto for _, texto in textos).find(buscado)
+    if inicio < 0:
+        return []
+    for numero, texto in textos:
+        if inicio < len(texto):
+            return [numero]
+        inicio -= len(texto)
+    return []
 
 
 def compactar(texto: str) -> str:
@@ -133,7 +134,7 @@ def _documento(nombre: str) -> str:
     return next((d for d in NOMBRES if limpio.startswith(d)), limpio)
 
 
-def _paginas(texto: str | list[str]) -> list[tuple[int | None, str]]:
+def paginas_compactas(texto: str | list[str]) -> list[tuple[int | None, str]]:
     if isinstance(texto, str):
         return [(None, compactar(texto))]
     return [(numero, compactar(pagina)) for numero, pagina in enumerate(texto, 1)]

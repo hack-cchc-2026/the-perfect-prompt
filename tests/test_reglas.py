@@ -1,6 +1,6 @@
 import pytest
 
-from domain.modelos_provisorios import Cita, Partida, TrabajoExtraido
+from domain.modelos_provisorios import Cita, Duda, Partida, TrabajoExtraido
 from domain.reglas import (
     Cambio,
     CambioInvalido,
@@ -13,6 +13,10 @@ from domain.reglas import (
 MUROS = Partida(codigo="1", descripcion="Pintura de muros", unidad="m²", cantidad=50, precio_unitario=4500)
 CORNISAS = Partida(codigo="2", descripcion="Cornisas", unidad="ml", cantidad=10, precio_unitario=2000)
 PARTIDAS = [MUROS, CORNISAS]
+
+CALCE = Duda(tipo="calce", texto="Calce dudoso.")
+CANTIDAD = Duda(tipo="cantidad", texto="Disminuye el trabajo.")
+CITA = Duda(tipo="cita", texto="La cita no está en el documento.")
 
 
 def registro(**datos) -> Registro:
@@ -67,8 +71,9 @@ def test_partida_nueva_pide_el_precio():
         {"unidad": None},
         {"partida": "no existe"},
         {"citas": []},
-        {"dudas": ["La cita no está en el documento."]},
-        {"cantidad": 30, "dudas": ["La petición disminuye el trabajo."]},
+        {"dudas": [CALCE]},
+        {"dudas": [CITA]},
+        {"cantidad": 30, "dudas": [CANTIDAD]},
         {"partida": None, "cantidad": None},
         {"partida": None, "tipo_cantidad": "ambigua"},
     ],
@@ -79,7 +84,7 @@ def test_requiere_revision_sin_monto(datos):
 
 
 def test_la_revision_explica_la_duda():
-    t = calcular(registro(dudas=["La cita no está en el documento."]), PARTIDAS)
+    t = calcular(registro(dudas=[CITA]), PARTIDAS)
     assert "La cita no está en el documento." in t.motivo
 
 
@@ -110,14 +115,36 @@ def test_cambiar_solo_la_partida_recalcula_la_cantidad_extra():
 
 
 def test_la_cantidad_ingresada_es_la_adicional_y_resuelve_la_duda():
-    r = cambiar(registro(tipo_cantidad="ambigua", dudas=["Calce dudoso."]), partida="1", cantidad=20)
+    r = cambiar(registro(tipo_cantidad="ambigua", dudas=[CANTIDAD, CITA]), cantidad=20)
     t = calcular(r, PARTIDAS)
     assert (t.clase, t.cantidad_extra, t.monto) == ("cantidad_extra", 20, 90_000)
 
 
-def test_cambiar_solo_la_partida_no_resuelve_la_duda():
-    r = cambiar(registro(dudas=["Disminuye el trabajo."]), partida="1")
+@pytest.mark.parametrize("duda", [CANTIDAD, CITA])
+def test_enviar_la_partida_no_resuelve_otras_dudas(duda):
+    t = calcular(cambiar(registro(dudas=[CALCE, duda]), partida="1"), PARTIDAS)
+    assert (t.clase, t.monto) == ("requiere_revision", None)
+    assert duda.texto in t.motivo
+    assert CALCE.texto not in t.motivo
+
+
+def test_confirmar_la_misma_partida_resuelve_el_calce():
+    t = calcular(cambiar(registro(dudas=[CALCE]), partida="1"), PARTIDAS)
+    assert (t.clase, t.cantidad_extra, t.monto) == ("cantidad_extra", 50, 225_000)
+
+
+def test_ingresar_solo_la_cantidad_no_resuelve_el_calce():
+    r = cambiar(registro(dudas=[CALCE]), cantidad=20)
     assert calcular(r, PARTIDAS).clase == "requiere_revision"
+    assert calcular(cambiar(r, partida="1"), PARTIDAS).monto == 90_000
+
+
+def test_hormigon_parecido_pasa_a_precio_convenido_sin_repetir_la_cantidad():
+    g30 = Partida(codigo="2.1.2", descripcion="Hormigón G-30", unidad="m3", cantidad=74, precio_unitario=165_000)
+    r = registro(partida="2.1.2", cantidad=9.3, unidad="m3", tipo_cantidad="adicional", dudas=[CALCE])
+    r = aplicar_cambio(r, Cambio(partida=None, precio_unitario=175_000), [g30])
+    t = calcular(r, [g30])
+    assert (t.clase, t.cantidad_extra, t.monto) == ("partida_nueva", 9.3, 1_627_500)
 
 
 def test_pasar_a_partida_nueva():

@@ -10,7 +10,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from domain.modelos_provisorios import Cita, Partida, TrabajoExtraido
+from domain.modelos_provisorios import Cita, Duda, Partida, TrabajoExtraido
 
 Clase = Literal["ya_cubierto", "cantidad_extra", "partida_nueva", "requiere_revision"]
 Decision = Literal["pendiente", "aprobada", "descartada"]
@@ -81,8 +81,8 @@ def calcular(registro: Registro, partidas: Iterable[Partida]) -> Trabajo:
     revisar: list[str] = []
     if codigo is not None and partida is None:
         revisar.append(f"El contrato no tiene el ítem {codigo}.")
+    revisar += [d.texto for d in e.dudas if _sigue_abierta(d, c)]
     if c.cantidad is None:
-        revisar += e.dudas
         if not e.citas:
             revisar.append("No hay una cita que respalde el trabajo.")
         if cantidad is None or cantidad <= 0:
@@ -174,6 +174,13 @@ def resumir(registros: Iterable[Registro], partidas: Iterable[Partida]) -> Resum
         total_adicionales=adicionales,
         porcentaje=round(adicionales / contrato * 100, 2) if contrato else None,
     )
+
+
+def _sigue_abierta(duda: Duda, correccion: Correccion) -> bool:
+    """El calce se resuelve al enviar la partida, aunque sea la misma; lo demás, con la cantidad."""
+    if duda.tipo == "calce":
+        return not correccion.cambia_partida
+    return correccion.cantidad is None
 
 
 def _buscar(codigo: str | None, partidas: Iterable[Partida]) -> Partida | None:

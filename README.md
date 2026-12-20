@@ -144,6 +144,20 @@ Interfaz disponible en http://localhost:5173.
 
 Sin VITE_API_URL, el frontend utiliza un ejemplo fijo.
 
+## Respaldo de la demo sin red
+
+Si no hay red o Gemini no responde, la demo puede usar una respuesta de Gemini grabada antes. Se activa a mano en el archivo .env de la raíz, y hay que reiniciar el backend:
+
+```env
+RESPUESTA_GRABADA=1
+```
+
+- Solo sirve para los documentos del centro cultural en data/sample, con la petición en PDF o pegada, y siempre con las especificaciones. Con otros documentos muestra un error.
+- La lectura de documentos, la validación y los cálculos siguen siendo reales. La pantalla avisa que es una respuesta grabada.
+- Una falla de Gemini no la activa. Para volver al modelo, dejar la variable vacía y reiniciar.
+
+Si cambian el prompt o esos documentos, volver a grabar con red y clave: `python grabar_respuesta.py`, con el Python de .venv.
+
 ## Motor financiero
 
 Los cálculos económicos se realizan mediante reglas deterministas, independientes del modelo de inteligencia artificial.

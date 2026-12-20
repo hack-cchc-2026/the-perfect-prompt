@@ -3,11 +3,17 @@
 from app.esquemas import AnalisisRespuesta
 from domain.modelos import ContratoLeido
 from domain.reglas import Registro, calcular, resumir
+from domain.seguimiento import Seguimiento
 
 
 def leer_registros(datos: dict) -> tuple[ContratoLeido, list[Registro]]:
     contrato = ContratoLeido.model_validate(datos["contrato"])
     return contrato, [Registro.model_validate(r) for r in datos["registros"]]
+
+
+def leer_seguimiento(datos: dict) -> Seguimiento:
+    """Los análisis guardados antes del seguimiento no traen estas claves."""
+    return Seguimiento.model_validate({c: datos[c] for c in ("anexo", "historial") if c in datos})
 
 
 def armar_respuesta(datos: dict) -> AnalisisRespuesta:
@@ -22,6 +28,7 @@ def armar_respuesta(datos: dict) -> AnalisisRespuesta:
     return AnalisisRespuesta(
         id=datos["id"],
         estado="listo",
+        anexo=leer_seguimiento(datos).anexo,
         trabajos=[calcular(r, contrato.partidas) for r in registros],
         **resumen,
     )

@@ -1,9 +1,12 @@
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, HTTPException
 
 from app.esquemas import AnalisisRespuesta
 from app.persistencia import modificar
-from app.respuesta import armar_respuesta, leer_registros
-from domain.reglas import Cambio, CambioInvalido, aplicar_cambio
+from app.respuesta import armar_respuesta, leer_registros, leer_seguimiento
+from domain.reglas import Cambio, CambioInvalido
+from domain.seguimiento import AnexoAprobado, corregir_trabajo
 
 router = APIRouter()
 
@@ -18,11 +21,15 @@ def cambiar_trabajo(identificador: str, trabajo_id: str, cambio: Cambio):
         if posicion is None:
             raise HTTPException(404, "Trabajo no encontrado.")
         try:
-            nuevo = aplicar_cambio(registros[posicion], cambio, contrato.partidas)
+            nuevo, seguimiento = corregir_trabajo(
+                leer_seguimiento(datos), registros[posicion], cambio, contrato.partidas, datetime.now(timezone.utc)
+            )
+        except AnexoAprobado as error:
+            raise HTTPException(409, str(error)) from error
         except CambioInvalido as error:
             raise HTTPException(400, str(error)) from error
         datos["registros"][posicion] = nuevo.model_dump(mode="json")
-        return datos
+        return datos | seguimiento.model_dump(mode="json")
 
     datos = modificar(identificador, aplicar)
     if datos is None:

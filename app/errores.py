@@ -13,6 +13,9 @@ MENSAJES = {
     "partida": "La partida debe ser el código de un ítem del contrato.",
     "cantidad": "La cantidad debe ser un número.",
     "precio_unitario": "El precio debe ser un número entero de pesos.",
+    "estado": "El estado del anexo debe ser pendiente, aprobado o rechazado.",
+    "documento_numero": "El número del documento debe ser un texto.",
+    "documento_fecha": "La fecha del documento no es válida.",
 }
 
 

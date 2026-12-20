@@ -4,6 +4,7 @@ from pydantic import Field
 
 from domain.modelos import Modelo
 from domain.reglas import Trabajo
+from domain.seguimiento import Anexo
 
 
 EstadoAnalisis = Literal[
@@ -30,6 +31,8 @@ class AnalisisRespuesta(Modelo):
     iva: int | None = None
     total: int | None = None
     porcentaje: float | None = None
+
+    anexo: Anexo | None = None
 
     trabajos: list[Trabajo] = Field(
         default_factory=list

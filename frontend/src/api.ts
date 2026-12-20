@@ -10,6 +10,7 @@ const CAMPOS: Record<string, string> = {
   peticion: 'la solicitud',
   peticion_archivo: 'la solicitud en PDF',
   especificaciones: 'las especificaciones',
+  bases: 'las bases',
   partida: 'el ítem del presupuesto del contrato',
   cantidad: 'la cantidad',
   precio_unitario: 'el precio',
@@ -59,6 +60,7 @@ export async function crearAnalisis(d: Documentos): Promise<string> {
   if (d.formaPeticion === 'texto') datos.append('peticion', d.peticionTexto)
   else if (d.peticionArchivo) datos.append('peticion_archivo', d.peticionArchivo)
   if (d.especificaciones) datos.append('especificaciones', d.especificaciones)
+  if (d.bases) datos.append('bases', d.bases)
   const { id } = await pedir<{ id: string }>('/analisis', { method: 'POST', body: datos })
   return id
 }

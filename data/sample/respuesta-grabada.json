@@ -528,5 +528,45 @@
         "dudas": []
       }
     ]
+  },
+  "c0fea86cf461ce97c997dbfabc7647376ada4ffcc637019c06765ec936761f02": {
+    "reglas": [
+      {
+        "nombre": "dias_tramo_inicial",
+        "valor": 5.0,
+        "fragmento": "durante los primeros 5 días",
+        "pagina": 2
+      },
+      {
+        "nombre": "tasa_tramo_inicial_por_mil",
+        "valor": 1.0,
+        "fragmento": "una multa de 1 ‰ del valor neto del contrato por cada día corrido de atraso durante los primeros 5 días.",
+        "pagina": 2
+      },
+      {
+        "nombre": "tasa_desde_sexto_porcentaje",
+        "valor": 1.0,
+        "fragmento": "la multa será de 1 % del valor neto del contrato por cada día corrido.",
+        "pagina": 2
+      },
+      {
+        "nombre": "tope_porcentaje",
+        "valor": 30.0,
+        "fragmento": "El total de las multas no podrá superar el 30 % del valor neto del contrato.",
+        "pagina": 2
+      },
+      {
+        "nombre": "tope_aumento_porcentaje",
+        "valor": 20.0,
+        "fragmento": "Los aumentos y obras extraordinarias, sumados, no podrán superar el 20 % del valor neto del contrato original.",
+        "pagina": 2
+      },
+      {
+        "nombre": "garantia_porcentaje",
+        "valor": 5.0,
+        "fragmento": "La garantía de fiel cumplimiento será de 5 % del valor del contrato",
+        "pagina": 1
+      }
+    ]
   }
 }

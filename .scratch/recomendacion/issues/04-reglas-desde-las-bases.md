@@ -13,15 +13,15 @@ Reemplaza en parte a "Leer las condiciones del contrato" (`.scratch/adicionales/
 
 ## Criterios de aceptación
 
-- [ ] `data/sample/` tiene un extracto ficticio de las bases en PDF, del mismo proyecto y mandante ficticios de la demo: multa de 1 ‰ diario los primeros 5 días y 1 % desde el sexto, tope de multas de 30 %, tope de aumento de 20 % y garantía de 5 %.
-- [ ] No se sube al repo ningún dato ni documento de las bases reales.
-- [ ] Cada regla se muestra en el sustento con su valor, su cita y su página.
-- [ ] El código comprueba que la cita esté en el documento y que el valor aparezca en ella. Si falla, la regla queda como no encontrada.
-- [ ] Si falta una regla que la recomendación usa, el resultado es "Faltan datos" y dice cuál.
-- [ ] Cargar las bases es opcional. Sin ellas, la app funciona como antes, pero sin recomendación, y explica por qué.
-- [ ] El control del Excel usa el tope y la garantía extraídos. Sin bases, mantiene los actuales.
-- [ ] El contenido de las bases se trata como datos, nunca como instrucciones.
-- [ ] Tres corridas seguidas con Gemini dan los valores esperados.
-- [ ] TDD para el armado de la llamada y la validación de su salida.
+- [x] `data/sample/` tiene un extracto ficticio de las bases en PDF, del mismo proyecto y mandante ficticios de la demo: multa de 1 ‰ diario los primeros 5 días y 1 % desde el sexto, tope de multas de 30 %, tope de aumento de 20 % y garantía de 5 %.
+- [x] No se sube al repo ningún dato ni documento de las bases reales.
+- [x] Cada regla se muestra en el sustento con su valor, su cita y su página.
+- [x] El código comprueba que la cita esté en el documento y que el valor aparezca en ella. Si falla, la regla queda como no encontrada.
+- [x] Si falta una regla que la recomendación usa, el resultado es "Faltan datos" y dice cuál.
+- [x] Cargar las bases es opcional. Sin ellas, la app funciona como antes, pero sin recomendación, y explica por qué.
+- [x] El control del Excel usa el tope y la garantía extraídos. Sin bases, mantiene los actuales.
+- [x] El contenido de las bases se trata como datos, nunca como instrucciones.
+- [x] Tres corridas seguidas con Gemini dan los valores esperados.
+- [x] TDD para el armado de la llamada y la validación de su salida.
 
 **Si a las 8:00 no es estable, no entra:** la demo usa los parámetros fijos del 02, dichos como tales.

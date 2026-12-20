@@ -108,6 +108,8 @@ legend { padding: 0; }
 .recomendacion-resultado h3 { font-size: 1.125rem; line-height: 1.3; }
 .recomendacion-resultado.faltan_datos h3 { color: var(--ambar); }
 .recomendacion-resultado.no_conviene h3 { color: var(--rojo); }
+.reglas-bases { display: grid; gap: .5rem; padding-top: .75rem; border-top: 1px solid var(--linea); }
+.reglas-bases h3 { font-size: 1.125rem; line-height: 1.3; }
 .sustento { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .875rem 1.25rem; margin: .25rem 0 0; }
 .sustento div { min-width: 0; padding-top: .5rem; border-top: 1px solid var(--linea); }
 .sustento dt { font-weight: 600; }

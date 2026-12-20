@@ -23,9 +23,9 @@ class CambioPlazo(Modelo):
 
 class ReglasMulta(Modelo):
     dias_tramo_inicial: int | None = Field(default=None, ge=1, strict=True)
-    tasa_tramo_inicial_por_mil: int | None = Field(default=None, ge=0, strict=True)
-    tasa_desde_sexto_porcentaje: int | None = Field(default=None, ge=0, strict=True)
-    tope_porcentaje: int | None = Field(default=None, ge=0, strict=True)
+    tasa_tramo_inicial_por_mil: Decimal | None = Field(default=None, ge=0)
+    tasa_desde_sexto_porcentaje: Decimal | None = Field(default=None, ge=0)
+    tope_porcentaje: Decimal | None = Field(default=None, ge=0)
 
 
 class Metrica(Modelo):
@@ -46,16 +46,6 @@ class Recomendacion(Modelo):
     tope_aumento: Metrica
 
 
-def parametros_multa_del_caso() -> ReglasMulta:
-    """Parámetros iniciales de la demo, reemplazables por reglas extraídas de las bases."""
-    return ReglasMulta(
-        dias_tramo_inicial=5,
-        tasa_tramo_inicial_por_mil=1,
-        tasa_desde_sexto_porcentaje=1,
-        tope_porcentaje=30,
-    )
-
-
 def actualizar_plazo(actual: DatosPlazo, cambio: CambioPlazo) -> DatosPlazo:
     """Aplica solo campos enviados; `null` limpia un dato ingresado."""
     return actual.model_copy(update={campo: getattr(cambio, campo) for campo in cambio.model_fields_set})
@@ -67,7 +57,15 @@ def recomendar(
     registros: list[Registro],
     partidas: list[Partida],
     resumen: Resumen,
+    tope: Decimal | int | None = TOPE_AUMENTO,
+    fuente: str = "parámetros del caso",
+    sin_reglas: str = "reglas de multa",
 ) -> Recomendacion:
+    """`fuente` dice de dónde salen las reglas y `sin_reglas`, qué falta si `reglas` es nulo.
+
+    `tope` debe ser el mismo con que se calculó `resumen`.
+    """
+    tope_texto = None if tope is None else _formatear_porcentaje(Decimal(tope))
     utilidad = Metrica(
         valor=resumen.utilidades,
         origen=f"Presupuesto: {_formatear_porcentaje(resumen.utilidades_porcentaje)} % del costo directo aprobado.",
@@ -77,10 +75,16 @@ def recomendar(
         origen="Total neto del presupuesto aprobado dividido por el total neto del contrato.",
     )
     tope_aumento = Metrica(
-        valor=TOPE_AUMENTO,
-        origen=f"Parámetro del caso: máximo {TOPE_AUMENTO} % del contrato neto.",
+        valor=None if tope is None else float(tope),
+        origen=(
+            f"Según {fuente}: máximo {tope_texto} % del contrato neto."
+            if tope is not None
+            else "No se encontró en las bases."
+        ),
     )
-    faltantes = _faltantes(plazo, reglas, registros, partidas, resumen.total_contrato)
+    faltantes = _faltantes(plazo, reglas, registros, partidas, resumen.total_contrato, sin_reglas)
+    if reglas is not None and tope is None:
+        faltantes.append("tope de aumento del contrato")
     dias_atraso = None
     dias_ampliacion_adicional = None
     if plazo.dias_agregados is not None and plazo.holgura is not None and plazo.ampliacion is not None:
@@ -93,7 +97,7 @@ def recomendar(
         multa_valor = _calcular_multa(resumen.total_contrato, dias_atraso, reglas)
         multa = Metrica(
             valor=multa_valor,
-            origen=_origen_multa(reglas),
+            origen=_origen_multa(reglas, fuente),
         )
         resultado_numero = resumen.utilidades - multa_valor
         resultado = Metrica(valor=resultado_numero, origen="Utilidad del presupuesto menos multa estimada.")
@@ -101,7 +105,7 @@ def recomendar(
         if resultado_numero <= 0:
             motivos.append("El resultado estimado es cero o negativo.")
         if resumen.supera_tope:
-            motivos.append(f"El presupuesto supera el tope de aumento de {TOPE_AUMENTO} % del contrato.")
+            motivos.append(f"El presupuesto supera el tope de aumento de {tope_texto} % del contrato.")
         if resultado_numero <= 0 and dias_atraso > 0:
             motivos.append(
                 f"El atraso estimado es de {dias_atraso} días; pide {dias_atraso} días adicionales de ampliación para eliminarlo."
@@ -152,6 +156,7 @@ def _faltantes(
     registros: list[Registro],
     partidas: list[Partida],
     total_contrato: int,
+    sin_reglas: str,
 ) -> list[str]:
     faltantes = [
         etiqueta
@@ -169,7 +174,7 @@ def _faltantes(
         ("tope_porcentaje", "tope de multa"),
     )
     if reglas is None:
-        faltantes.append("reglas de multa")
+        faltantes.append(sin_reglas)
     else:
         faltantes.extend(
             f"reglas de multa: falta {etiqueta}"
@@ -205,10 +210,11 @@ def _calcular_multa(total_contrato: int, dias_atraso: int, reglas: ReglasMulta) 
     return int(min(multa_sin_tope, tope).quantize(Decimal(1), rounding=ROUND_HALF_UP))
 
 
-def _origen_multa(reglas: ReglasMulta) -> str:
-    dias_tramo, tasa_inicial, tasa_siguiente, tope_porcentaje = _reglas_completas(reglas)
+def _origen_multa(reglas: ReglasMulta, fuente: str) -> str:
+    dias_tramo, *tasas = _reglas_completas(reglas)
+    tasa_inicial, tasa_siguiente, tope_porcentaje = map(_formatear_porcentaje, tasas)
     return (
-        "Contrato neto × parámetros del caso: "
+        f"Contrato neto × {fuente}: "
         f"{tasa_inicial} ‰ diario los primeros {dias_tramo} días, "
         f"{tasa_siguiente} % diario desde el día {dias_tramo + 1} y "
         f"tope de {tope_porcentaje} % del contrato neto."
@@ -219,7 +225,7 @@ def _formatear_porcentaje(porcentaje: Decimal) -> str:
     return format(porcentaje.normalize(), "f").replace(".", ",")
 
 
-def _reglas_completas(reglas: ReglasMulta) -> tuple[int, int, int, int]:
+def _reglas_completas(reglas: ReglasMulta) -> tuple[int, Decimal, Decimal, Decimal]:
     valores = (
         reglas.dias_tramo_inicial,
         reglas.tasa_tramo_inicial_por_mil,

@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, Response
 
 from app.persistencia import cargar
-from app.respuesta import leer_registros
+from app.respuesta import leer_registros, leer_topes
 from output.anexo import SinTrabajosAprobados, generar_anexo
 
 TIPO_EXCEL = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -21,7 +21,7 @@ def descargar_solicitud(identificador: str):
     if datos["estado"] != "listo":
         raise HTTPException(409, NO_LISTO.get(datos["estado"], "El análisis no está listo."))
     try:
-        contenido = generar_anexo(*leer_registros(datos))
+        contenido = generar_anexo(*leer_registros(datos), *leer_topes(datos))
     except SinTrabajosAprobados as error:
         raise HTTPException(409, str(error)) from error
     return Response(

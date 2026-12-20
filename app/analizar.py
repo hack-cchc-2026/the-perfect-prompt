@@ -5,13 +5,14 @@ import os
 import shutil
 from pathlib import Path
 
+from agent.bases import leer_reglas
 from agent.extractor import AgenteExtractor
 from agent.gemini_provider import GeminiProvider
 from agent.grabado import ProveedorGrabado
 from agent.provider import ErrorProveedor
 from app.persistencia import guardar
 from domain.reglas import Registro
-from domain.recomendacion import DatosPlazo, parametros_multa_del_caso
+from domain.recomendacion import DatosPlazo
 from ingest.excel_reader import leer_presupuesto
 from ingest.pdf_reader import leer_pdf
 
@@ -31,7 +32,10 @@ def limpiar_texto(texto: str) -> str:
 
 
 def procesar(identificador: str, carpeta: Path, peticion: str | None) -> None:
-    """`carpeta` trae `contrato.xlsx` y, si se cargaron, `peticion.pdf` y `especificaciones.pdf`. Se borra al final."""
+    """`carpeta` trae `contrato.xlsx` y, si se cargaron, `peticion.pdf`, `especificaciones.pdf` y `bases.pdf`.
+
+    Se borra al final.
+    """
     datos = {
         "id": identificador,
         "estado": "error",
@@ -40,7 +44,7 @@ def procesar(identificador: str, carpeta: Path, peticion: str | None) -> None:
         "registros": [],
         "grabada": False,
         "plazo": DatosPlazo().model_dump(mode="json"),
-        "reglas_multa": parametros_multa_del_caso().model_dump(mode="json"),
+        "bases": None,
     }
     try:
         contrato = leer_presupuesto(carpeta / "contrato.xlsx")
@@ -49,11 +53,16 @@ def procesar(identificador: str, carpeta: Path, peticion: str | None) -> None:
         especificaciones = (
             _leer("Las especificaciones", ruta_especificaciones) if ruta_especificaciones.exists() else None
         )
+        ruta_bases = carpeta / "bases.pdf"
+        paginas_bases = _leer("Las bases", ruta_bases) if ruta_bases.exists() else None
         proveedor = crear_proveedor()
         datos["grabada"] = isinstance(proveedor, ProveedorGrabado)
         trabajos = AgenteExtractor(proveedor).extraer(contrato.partidas, texto, especificaciones)
+        # Si falla la lectura de las bases, los trabajos igual sirven.
+        bases = leer_reglas(proveedor, paginas_bases) if paginas_bases else None
         datos |= {
             "estado": "listo",
+            "bases": bases.model_dump(mode="json") if bases else None,
             "contrato": contrato.model_dump(mode="json"),
             "registros": [Registro(extraido=t).model_dump(mode="json") for t in trabajos],
         }

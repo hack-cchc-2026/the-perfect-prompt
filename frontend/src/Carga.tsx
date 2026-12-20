@@ -156,6 +156,20 @@ export function Carga({ documentos: d, analizando, error, onCambiar, onAnalizar 
             />
           </div>
 
+          <div className="campo">
+            <CampoArchivo
+              id="bases"
+              titulo="Bases administrativas (opcional)"
+              nombre="Bases administrativas (opcional)"
+              extension=".pdf"
+              archivo={d.bases}
+              ayuda="PDF con texto. De aquí salen las multas y topes; sin las bases no hay recomendación."
+              noAdmitido="Las bases deben estar en PDF."
+              opcional
+              onElegir={(bases) => onCambiar({ bases })}
+            />
+          </div>
+
           {error && <p className="error" role="alert">{error}</p>}
 
           <button className="principal" type="submit" disabled={!listo}>

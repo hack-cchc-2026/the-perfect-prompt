@@ -17,12 +17,12 @@ AnexOS es un agente de inteligencia artificial que transforma las solicitudes de
 ## Flujo de trabajo del MVP
 
 1. Carga del presupuesto contractual en Excel.
-2. Carga de la petición del mandante y las especificaciones técnicas.
+2. Carga de la petición del mandante, las especificaciones técnicas y las bases administrativas (estas dos, opcionales).
 3. Extracción y desglose de los trabajos mediante Gemini.
 4. Identificación de partidas y precios contractuales.
 5. Clasificación de trabajos y detección de información faltante.
 6. Revisión, corrección y aprobación humana.
-7. Cálculo del impacto económico.
+7. Cálculo del impacto económico y recomendación según el plazo, con las reglas de multa y los topes citados de las bases.
 8. Generación del presupuesto del anexo en Excel.
 
 El alcance completo del producto se encuentra definido en la [especificación técnica](.scratch/adicionales/spec.md).

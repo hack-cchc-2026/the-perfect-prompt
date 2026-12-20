@@ -2,6 +2,7 @@
 
 from pydantic import Field
 
+from domain.bases import Bases
 from domain.modelos import Modelo
 from domain.reglas import Trabajo
 from domain.recomendacion import DatosPlazo, Recomendacion
@@ -39,6 +40,8 @@ class AnalisisRespuesta(Modelo):
 
     anexo: Anexo | None = None
     plazo: DatosPlazo = Field(default_factory=DatosPlazo)
+    # Nulo si no se cargaron las bases.
+    bases: Bases | None = None
     recomendacion: Recomendacion | None = None
 
     trabajos: list[Trabajo] = Field(

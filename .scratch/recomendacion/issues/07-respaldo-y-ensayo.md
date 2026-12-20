@@ -13,7 +13,7 @@ La demo completa, con la recomendación, funciona con y sin red, y el equipo la 
 
 ## Criterios de aceptación
 
-- [ ] La respuesta grabada cubre también la lectura de las bases, y los tests del respaldo pasan.
+- [x] La respuesta grabada cubre también la lectura de las bases, y los tests del respaldo pasan.
 - [ ] El recorrido completo funciona en `main`, una vez con Gemini y otra sin red.
 - [ ] Hay un análisis preparado con los trabajos casi todos decididos, para mostrar en vivo solo uno o dos.
 - [ ] En el recorrido, la ampliación pasa de 0 a 10 días y la recomendación cambia de "No conviene" a "Conviene con condiciones".

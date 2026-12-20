@@ -51,7 +51,8 @@ export function TrabajoFila({ trabajo: t, bloqueado, onCambiar }: Props) {
     setGuardando(true)
     try {
       await onCambiar(cambio)
-      setEditando(false)
+      // Marcar quién ejecuta no cierra una corrección a medio escribir.
+      if (cambio.subcontratado === undefined) setEditando(false)
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -78,6 +79,19 @@ export function TrabajoFila({ trabajo: t, bloqueado, onCambiar }: Props) {
             <Icono tipo="abajo" />
             <span>{t.descripcion}</span>
           </button>
+          <label className="ejecuta">
+            <input
+              type="checkbox"
+              checked={t.subcontratado}
+              disabled={bloqueado}
+              aria-label={`Subcontratado: ${t.descripcion}`}
+              onChange={(e) => {
+                // Sin deshabilitarla al guardar: perdería el foco del teclado.
+                if (!guardando) void guardar({ subcontratado: e.currentTarget.checked })
+              }}
+            />
+            Subcontratado
+          </label>
         </td>
         <td data-rotulo="Resultado"><span className={`clase ${t.clase}`}>{CLASES[t.clase]}</span></td>
         <td data-rotulo="Cantidad" className="num">

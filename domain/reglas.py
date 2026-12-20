@@ -28,7 +28,10 @@ class CambioInvalido(ValueError):
 
 
 class Cambio(BaseModel):
-    """Cuerpo del PATCH. `cantidad` es la adicional; `partida` nula es partida nueva."""
+    """Cuerpo del PATCH. `cantidad` es la adicional; `partida` nula es partida nueva.
+
+    `subcontratado` dice quién ejecuta: no toca la decisión ni los montos.
+    """
 
     model_config = ConfigDict(allow_inf_nan=False)
 
@@ -36,6 +39,7 @@ class Cambio(BaseModel):
     partida: str | None = None
     cantidad: float | None = None
     precio_unitario: int | None = None
+    subcontratado: bool | None = None
 
 
 class Correccion(BaseModel):
@@ -55,6 +59,8 @@ class Registro(BaseModel):
     extraido: TrabajoExtraido
     correccion: Correccion = Correccion()
     decision: Decision = "pendiente"
+    # Los análisis antiguos no traen la clave y quedan como trabajo propio.
+    subcontratado: bool = False
 
 
 class Trabajo(BaseModel):
@@ -74,6 +80,7 @@ class Trabajo(BaseModel):
     citas: list[Cita]
     faltantes: list[str]
     decision: Decision
+    subcontratado: bool
 
 
 class Resumen(BaseModel):
@@ -131,6 +138,7 @@ def calcular(registro: Registro, partidas: Iterable[Partida]) -> Trabajo:
         citas=e.citas,
         faltantes=[],
         decision=registro.decision,
+        subcontratado=registro.subcontratado,
     )
     if trabajo.precio_unitario is None:
         trabajo.faltantes.append("precio_unitario")
@@ -153,7 +161,7 @@ def calcular(registro: Registro, partidas: Iterable[Partida]) -> Trabajo:
 
 
 def aplicar_cambio(registro: Registro, cambio: Cambio, partidas: Iterable[Partida]) -> Registro:
-    """Devuelve un registro nuevo. Corregir datos deja el trabajo pendiente."""
+    """Devuelve un registro nuevo. Corregir datos deja el trabajo pendiente; marcar quién ejecuta, no."""
     partidas = list(partidas)
     nuevo = registro.model_copy(deep=True)
     c = nuevo.correccion
@@ -180,6 +188,8 @@ def aplicar_cambio(registro: Registro, cambio: Cambio, partidas: Iterable[Partid
 
     if cambia_partida or cambio.cantidad is not None or cambio.precio_unitario is not None:
         nuevo.decision = "pendiente"
+    if cambio.subcontratado is not None:
+        nuevo.subcontratado = cambio.subcontratado
     if cambio.decision is not None:
         nuevo.decision = cambio.decision
         if cambio.decision == "aprobada" and not calcular(nuevo, partidas).monto:

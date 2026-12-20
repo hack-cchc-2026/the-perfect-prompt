@@ -17,6 +17,7 @@ MENSAJES = {
     "holgura": "La holgura debe ser un entero igual o mayor que cero.",
     "ampliacion": "La ampliación debe ser un entero igual o mayor que cero.",
     "precio_unitario": "El precio debe ser un número entero de pesos.",
+    "subcontratado": "Indica si el trabajo es propio o subcontratado.",
     "estado": "El estado del presupuesto debe ser pendiente, aprobado o rechazado.",
     "documento_numero": "El número del documento debe ser un texto.",
     "documento_fecha": "La fecha del documento no es válida.",

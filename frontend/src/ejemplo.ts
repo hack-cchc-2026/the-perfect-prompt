@@ -10,6 +10,7 @@ import type {
   CambioTrabajo,
   Cita,
   Decision,
+  Ejecucion,
   Plazo,
   Recomendacion,
   ReglaBases,
@@ -59,6 +60,7 @@ interface Registro {
   unidad?: string
   precio?: number
   decision: Decision
+  subcontratado: boolean
 }
 
 const peticion = (fragmento: string): Cita => ({ documento: 'peticion', fragmento, pagina: 1 })
@@ -214,6 +216,7 @@ function calcular(r: Registro): Trabajo {
     citas: e.citas,
     faltantes,
     decision: r.decision,
+    subcontratado: r.subcontratado,
   }
 }
 
@@ -263,7 +266,25 @@ function analisis(): Analisis {
     plazo,
     bases: BASES,
     recomendacion: recomendarEjemplo(trabajos, utilidades, neto),
+    ejecucion: repartirEjecucion(trabajos),
     trabajos,
+  }
+}
+
+function repartirEjecucion(trabajos: Trabajo[]): Ejecucion | null {
+  const sumar = (lista: Trabajo[]) => lista.reduce((suma, t) => suma + (t.monto ?? 0), 0)
+  const aprobados = trabajos.filter((t) => t.decision === 'aprobada')
+  const total = sumar(aprobados)
+  const subcontratado = sumar(aprobados.filter((t) => t.subcontratado))
+  if (total === 0) return null
+  let centesimas = Math.round((subcontratado * 10_000) / total)
+  if (subcontratado > 0 && subcontratado < total) centesimas = Math.min(Math.max(centesimas, 1), 9_999)
+  return {
+    propio_porcentaje: (10_000 - centesimas) / 100,
+    subcontratado_porcentaje: centesimas / 100,
+    aviso: subcontratado
+      ? 'Hay trabajos subcontratados aprobados: confirma su precio y plazo con quien los ejecutará antes de comprometerte.'
+      : null,
   }
 }
 
@@ -340,7 +361,7 @@ function recomendarEjemplo(trabajos: Trabajo[], utilidad: number, neto: number):
 }
 
 export async function crear(): Promise<string> {
-  registros = EXTRAIDOS.map((extraido, i) => ({ id: `T${i + 1}`, extraido, decision: 'pendiente' }))
+  registros = EXTRAIDOS.map((extraido, i) => ({ id: `T${i + 1}`, extraido, decision: 'pendiente', subcontratado: false }))
   anexo = ANEXO_PENDIENTE
   plazo = { dias_agregados: null, holgura: null, ampliacion: null }
   listoDesde = Date.now() + 1500
@@ -368,6 +389,7 @@ export async function consultar(): Promise<Analisis> {
     plazo,
     bases: null,
     recomendacion: null,
+    ejecucion: null,
     trabajos: [],
   }
 }
@@ -443,8 +465,9 @@ export async function cambiar(trabajoId: string, cambio: CambioTrabajo): Promise
     }
   }
 
-  // Cambiar un anexo rechazado lo deja pendiente otra vez.
+  // Cambiar un presupuesto rechazado lo deja pendiente otra vez, salvo que solo cambie quién ejecuta.
   if (anexo.estado === 'rechazado' && JSON.stringify(nuevo) !== JSON.stringify(actual)) anexo = ANEXO_PENDIENTE
+  if (cambio.subcontratado !== undefined) nuevo.subcontratado = cambio.subcontratado
   registros[i] = nuevo
   return analisis()
 }

@@ -15,6 +15,7 @@ const CAMPOS: Record<string, string> = {
   cantidad: 'la cantidad',
   precio_unitario: 'el precio',
   decision: 'la decisión',
+  subcontratado: 'si el trabajo es propio o subcontratado',
   estado: 'el estado del presupuesto',
   documento_numero: 'el número del documento',
   documento_fecha: 'la fecha del documento',
@@ -96,13 +97,21 @@ export function cambiarPlazo(id: string, cambio: CambioPlazo): Promise<Analisis>
   })
 }
 
+export function descargarAnexo(id: string): Promise<void> {
+  return descargar(`/analisis/${id}/solicitud`, 'presupuesto.xlsx')
+}
+
+export function descargarCarta(id: string): Promise<void> {
+  return descargar(`/analisis/${id}/carta`, 'carta-al-mandante.docx')
+}
+
 /** Se baja con `fetch` para mostrar un error en la pantalla en vez de salir de ella. */
-export async function descargarAnexo(id: string): Promise<void> {
-  const archivo = await (await solicitar(`/analisis/${id}/solicitud`)).blob()
+async function descargar(ruta: string, nombre: string): Promise<void> {
+  const archivo = await (await solicitar(ruta)).blob()
   const url = URL.createObjectURL(archivo)
   const enlace = document.createElement('a')
   enlace.href = url
-  enlace.download = 'presupuesto.xlsx'
+  enlace.download = nombre
   enlace.click()
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }

@@ -3,6 +3,7 @@
 from pydantic import Field
 
 from domain.bases import Bases
+from domain.ejecucion import Ejecucion
 from domain.modelos import Modelo
 from domain.reglas import Trabajo
 from domain.recomendacion import DatosPlazo, Recomendacion
@@ -43,6 +44,8 @@ class AnalisisRespuesta(Modelo):
     # Nulo si no se cargaron las bases.
     bases: Bases | None = None
     recomendacion: Recomendacion | None = None
+    # Nulo si no hay trabajos aprobados con monto. No interviene en la recomendación.
+    ejecucion: Ejecucion | None = None
 
     trabajos: list[Trabajo] = Field(
         default_factory=list

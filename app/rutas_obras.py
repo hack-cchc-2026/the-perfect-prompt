@@ -8,10 +8,35 @@ from fastapi import APIRouter, File, HTTPException, UploadFile
 from app.analizar import cerrar, leer_documento
 from app.carga import exigir_excel, exigir_pdf
 from app.esquemas import Obra
-from app.persistencia import guardar_obra, listar_obras
+from app.persistencia import guardar_obra, listar_obras, reemplazar_documento
 from ingest.excel_reader import leer_presupuesto
 
 router = APIRouter()
+
+
+TIPOS = ("contrato", "especificaciones", "bases")
+ETIQUETAS_PDF = {"especificaciones": "Las especificaciones", "bases": "Las bases"}
+
+
+def validar_documentos(contenidos: dict[str, bytes]):
+    """Lee cada documento; si alguno no se puede leer, 400. Devuelve el presupuesto leído, si vino."""
+    leido = None
+    with TemporaryDirectory(prefix="obra-") as carpeta:
+        try:
+            for tipo, contenido in contenidos.items():
+                ruta = Path(carpeta) / (f"{tipo}.xlsx" if tipo == "contrato" else f"{tipo}.pdf")
+                ruta.write_bytes(contenido)
+                if tipo == "contrato":
+                    leido = leer_presupuesto(ruta)
+                else:
+                    leer_documento(ETIQUETAS_PDF[tipo], ruta)
+        except ValueError as error:
+            raise HTTPException(status_code=400, detail=cerrar(str(error))) from error
+    return leido
+
+
+def validar_documento(tipo: str, contenido: bytes):
+    return validar_documentos({tipo: contenido})
 
 
 @router.post("/obras", response_model=Obra, status_code=201)
@@ -27,18 +52,7 @@ def crear_obra(
     archivos = [(tipo, a.filename, a.file.read()) for tipo, a in cargados.items() if a is not None]
     contenidos = {tipo: contenido for tipo, _, contenido in archivos}
 
-    with TemporaryDirectory(prefix="obra-") as carpeta:
-        try:
-            ruta = Path(carpeta) / "contrato.xlsx"
-            ruta.write_bytes(contenidos["contrato"])
-            leido = leer_presupuesto(ruta)
-            for tipo, documento in (("especificaciones", "Las especificaciones"), ("bases", "Las bases")):
-                if tipo in contenidos:
-                    ruta = Path(carpeta) / f"{tipo}.pdf"
-                    ruta.write_bytes(contenidos[tipo])
-                    leer_documento(documento, ruta)
-        except ValueError as error:
-            raise HTTPException(status_code=400, detail=cerrar(str(error))) from error
+    leido = validar_documentos(contenidos)
 
     return guardar_obra((leido.proyecto or "").strip() or Path(contrato.filename).stem, archivos)
 
@@ -46,3 +60,19 @@ def crear_obra(
 @router.get("/obras", response_model=list[Obra])
 def consultar_obras():
     return listar_obras()
+
+
+@router.put("/obras/{obra_id}/documentos/{tipo}", response_model=Obra)
+def reemplazar_documento_de_obra(obra_id: str, tipo: str, archivo: UploadFile = File(...)):
+    """Cambia un documento (o carga uno que faltaba). No toca el nombre de la obra ni las solicitudes ya analizadas."""
+    if tipo not in TIPOS:
+        raise HTTPException(status_code=404, detail="Ese documento no existe.")
+    if tipo == "contrato":
+        exigir_excel(archivo)
+    else:
+        exigir_pdf(archivo)
+    validar_documento(tipo, contenido := archivo.file.read())
+    obra = reemplazar_documento(obra_id, tipo, archivo.filename, contenido)
+    if obra is None:
+        raise HTTPException(status_code=404, detail="La obra no existe.")
+    return obra

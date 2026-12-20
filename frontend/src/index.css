@@ -258,3 +258,15 @@ tfoot :is(th, td) { padding: 1rem .75rem 0; vertical-align: baseline; border-top
 }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Administración de obras */
+.selector { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 2px; background: var(--barra-activa); border-radius: var(--radio); }
+.selector button { min-height: 2.25rem; padding-inline: .5rem; font-weight: 500; color: var(--barra-tinta); background: none; border-color: transparent; }
+.selector button[aria-pressed='true'] { font-weight: 650; color: var(--barra); background: #fff; }
+.selector button:disabled:not([aria-pressed='true']) { color: var(--barra-suave); }
+.lista-obras, .docs-obra { display: grid; gap: .75rem; padding: 0; margin: 0; list-style: none; }
+.fila-obra { display: grid; gap: .5rem; padding: .875rem; border: 1px solid var(--linea); border-radius: var(--radio); }
+.docs-obra { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .5rem; }
+.docs-obra li { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .5rem .625rem; background: var(--tenue); border-radius: var(--radio); }
+.docs-obra li.faltante { border: 1px dashed var(--borde-control); }
+.docs-obra small { display: block; overflow-wrap: anywhere; color: var(--suave); }

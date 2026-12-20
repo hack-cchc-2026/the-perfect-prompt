@@ -1,7 +1,11 @@
 import { Icono } from './Icono'
 import { PASOS, type Paso } from './pasos'
 
+export type Vista = 'obras' | 'solicitudes'
+
 interface Props {
+  vista: Vista
+  onVista: (vista: Vista) => void
   paso: Paso
   /** Los pasos que siguen a Documentos necesitan un análisis listo. */
   hayAnalisis: boolean
@@ -11,7 +15,7 @@ interface Props {
   onNueva: () => void
 }
 
-export function Barra({ paso, hayAnalisis, obra, bloqueada, onIr, onNueva }: Props) {
+export function Barra({ vista, onVista, paso, hayAnalisis, obra, bloqueada, onIr, onNueva }: Props) {
   return (
     <aside className="barra">
       <p className="marca">
@@ -22,6 +26,20 @@ export function Barra({ paso, hayAnalisis, obra, bloqueada, onIr, onNueva }: Pro
         </svg>
         AnexOS
       </p>
+      <div className="selector" role="group" aria-label="Vista">
+        {(['obras', 'solicitudes'] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            aria-pressed={vista === v}
+            disabled={bloqueada}
+            onClick={() => onVista(v)}
+          >
+            {v === 'obras' ? 'Obras' : 'Solicitudes'}
+          </button>
+        ))}
+      </div>
+      {vista === 'solicitudes' && (
       <nav aria-label="Pasos de la solicitud">
         <ol>
           {PASOS.map((p, i) => (
@@ -39,9 +57,12 @@ export function Barra({ paso, hayAnalisis, obra, bloqueada, onIr, onNueva }: Pro
           ))}
         </ol>
       </nav>
-      <button type="button" className="nueva" disabled={bloqueada} onClick={onNueva}>
-        <Icono tipo="mas" /> Nueva solicitud
-      </button>
+      )}
+      {vista === 'solicitudes' && (
+        <button type="button" className="nueva" disabled={bloqueada} onClick={onNueva}>
+          <Icono tipo="mas" /> Nueva solicitud
+        </button>
+      )}
       {obra && (
         <p className="obra-actual">
           <span>Obra</span>

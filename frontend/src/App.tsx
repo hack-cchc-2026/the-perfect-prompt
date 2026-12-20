@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  cambiarPlazo, cambiarTrabajo, consultarAnalisis, crearAnalisis, guardarObra, listarObras, modoEjemplo,
+  cambiarPlazo, cambiarTrabajo, consultarAnalisis, crearAnalisis, listarObras, modoEjemplo,
 } from './api'
-import { Barra } from './Barra'
+import { Barra, type Vista } from './Barra'
 import { Carga } from './Carga'
 import { cantidad, monto } from './formato'
+import { Obras } from './Obras'
 import { Pantalla } from './Pantalla'
 import { dejarEnUrl, leerUrl, type Paso } from './pasos'
 import { Presupuesto } from './Presupuesto'
@@ -36,6 +37,7 @@ export default function App() {
   const [enviando, setEnviando] = useState(false)
   const [analisis, setAnalisis] = useState<Analisis | null>(null)
   const [paso, setPaso] = useState<Paso>('documentos')
+  const [vista, setVista] = useState<Vista>('solicitudes')
   const [plazosGuardando, setPlazosGuardando] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const pasoAlTerminar = useRef<Paso>(INICIAL.paso)
@@ -99,6 +101,22 @@ export default function App() {
     contenido.current?.querySelector<HTMLElement>('.pantalla:not([hidden]) h1')?.focus({ preventScroll: true })
   }, [paso])
 
+  function irAVista(destino: Vista) {
+    setVista(destino)
+    setError(null)
+  }
+
+  function obraGuardada(obra: Obra) {
+    setObras((guardadas) => [obra, ...guardadas.filter((o) => o.id !== obra.id)])
+    setDocumentos((d) => ({ ...d, obra }))
+    setVista('solicitudes')
+  }
+
+  function obraReemplazada(obra: Obra) {
+    setObras((guardadas) => guardadas.map((o) => (o.id === obra.id ? obra : o)))
+    setDocumentos((d) => (d.obra?.id === obra.id ? { ...d, obra } : d))
+  }
+
   function ir(destino: Paso) {
     setPaso(destino)
     if (analisis && !modoEjemplo) dejarEnUrl(analisis.id, destino)
@@ -118,13 +136,7 @@ export default function App() {
     setError(null)
     setEnviando(true)
     try {
-      let d = documentos
-      if (!d.obra && !modoEjemplo) {
-        const obra = await guardarObra(d)
-        d = { ...d, obra, contrato: null, especificaciones: null, bases: null }
-        setObras((guardadas) => [obra, ...guardadas.filter((o) => o.id !== obra.id)])
-        setDocumentos(d)
-      }
+      const d = documentos
       const id = await crearAnalisis(d)
       pasoAlTerminar.current = 'revision'
       setAnalisis(null)
@@ -158,6 +170,8 @@ export default function App() {
   return (
     <div className="app">
       <Barra
+        vista={vista}
+        onVista={irAVista}
         paso={paso}
         hayAnalisis={analisis !== null}
         obra={(analisis ? analizados : documentos)?.obra?.nombre ?? null}
@@ -176,9 +190,17 @@ export default function App() {
         )}
 
         <Pantalla
+          titulo="Obras"
+          bajada="Los documentos de cada obra se guardan una vez. Corrige aquí uno que venga mal."
+          visible={vista === 'obras'}
+        >
+          <Obras obras={obras} onGuardada={obraGuardada} onReemplazada={obraReemplazada} />
+        </Pantalla>
+
+        <Pantalla
           titulo="¿Qué te pide el mandante?"
           bajada="Guarda los documentos de la obra una vez. Después, solo cargas cada solicitud."
-          visible={paso === 'documentos'}
+          visible={vista === 'solicitudes' && paso === 'documentos'}
         >
           <Carga
             obras={obras}
@@ -187,6 +209,7 @@ export default function App() {
             error={error}
             onCambiar={(cambio) => setDocumentos((d) => ({ ...d, ...cambio }))}
             onAnalizar={analizar}
+            onAdministrar={() => irAVista('obras')}
           />
         </Pantalla>
 
@@ -195,7 +218,7 @@ export default function App() {
             <Pantalla
               titulo="Revisa cada trabajo pedido"
               bajada={`Presupuesto del contrato por ${monto(analisis.total_contrato ?? 0)} netos.`}
-              visible={paso === 'revision'}
+              visible={vista === 'solicitudes' && paso === 'revision'}
             >
               <Revision analisis={analisis} documentos={analizados} onCambiar={cambiar} />
               <Pie texto={textoPendientes(analisis)}>
@@ -206,7 +229,7 @@ export default function App() {
             <Pantalla
               titulo="¿Te conviene aceptar?"
               bajada="Completa los días y compara la utilidad con la multa. La decisión es tuya."
-              visible={paso === 'recomendacion'}
+              visible={vista === 'solicitudes' && paso === 'recomendacion'}
             >
               <div className="columnas ancha">
                 <RecomendacionPlazo analisis={analisis} bloqueado={bloqueado} onCambiar={guardarPlazo} />
@@ -224,7 +247,7 @@ export default function App() {
             <Pantalla
               titulo="Responde al mandante"
               bajada="Descarga los documentos, revísalos y envíalos tú. Aquí no se envía nada."
-              visible={paso === 'respuesta'}
+              visible={vista === 'solicitudes' && paso === 'respuesta'}
             >
               <Respuesta
                 analisis={analisis}

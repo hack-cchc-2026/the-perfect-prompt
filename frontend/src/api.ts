@@ -1,11 +1,30 @@
 import * as ejemplo from './ejemplo'
-import type { Analisis, CambioTrabajo } from './tipos'
+import type { Analisis, CambioTrabajo, Documentos } from './tipos'
 
 const BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
 
 export const modoEjemplo = BASE === ''
 
-async function pedir<T>(ruta: string, opciones?: RequestInit): Promise<T> {
+const CAMPOS: Record<string, string> = {
+  contrato: 'el presupuesto del contrato',
+  peticion: 'la petición',
+  peticion_archivo: 'la petición en PDF',
+  especificaciones: 'las especificaciones',
+  partida: 'el ítem del contrato',
+  cantidad: 'la cantidad',
+  precio_unitario: 'el precio',
+  decision: 'la decisión',
+}
+
+/** `detail` es un texto o, en un 422 de FastAPI, una lista de errores por campo. */
+function leerDetalle(detalle: unknown): string | null {
+  if (typeof detalle === 'string') return detalle.trim() || null
+  if (!Array.isArray(detalle)) return null
+  const campos = detalle.map((e) => CAMPOS[e?.loc?.[1]]).filter(Boolean)
+  return campos.length > 0 ? `Revisa ${[...new Set(campos)].join(', ')}: falta o no es válido.` : null
+}
+
+async function solicitar(ruta: string, opciones?: RequestInit): Promise<Response> {
   let respuesta: Response
   try {
     respuesta = await fetch(BASE + ruta, opciones)
@@ -15,19 +34,28 @@ async function pedir<T>(ruta: string, opciones?: RequestInit): Promise<T> {
   if (!respuesta.ok) {
     const cuerpo = await respuesta.json().catch(() => null)
     throw new Error(
-      typeof cuerpo?.detail === 'string'
-        ? cuerpo.detail
-        : `El servidor respondió con un error (${respuesta.status}). Vuelve a intentar.`,
+      leerDetalle(cuerpo?.detail) ?? `El servidor respondió con un error (${respuesta.status}). Vuelve a intentar.`,
     )
   }
-  return respuesta.json()
+  return respuesta
 }
 
-export async function crearAnalisis(contrato: File, peticion: string): Promise<string> {
+async function pedir<T>(ruta: string, opciones?: RequestInit): Promise<T> {
+  const respuesta = await solicitar(ruta, opciones)
+  try {
+    return await respuesta.json()
+  } catch {
+    throw new Error('No se pudo leer la respuesta del servidor. Vuelve a intentar.')
+  }
+}
+
+export async function crearAnalisis(d: Documentos): Promise<string> {
   if (modoEjemplo) return ejemplo.crear()
   const datos = new FormData()
-  datos.append('contrato', contrato)
-  datos.append('peticion', peticion)
+  if (d.contrato) datos.append('contrato', d.contrato)
+  if (d.formaPeticion === 'texto') datos.append('peticion', d.peticionTexto)
+  else if (d.peticionArchivo) datos.append('peticion_archivo', d.peticionArchivo)
+  if (d.especificaciones) datos.append('especificaciones', d.especificaciones)
   const { id } = await pedir<{ id: string }>('/analisis', { method: 'POST', body: datos })
   return id
 }
@@ -45,6 +73,13 @@ export function cambiarTrabajo(id: string, trabajoId: string, cambio: CambioTrab
   })
 }
 
-export function urlSolicitud(id: string): string {
-  return `${BASE}/analisis/${id}/solicitud`
+/** Se baja con `fetch` para mostrar un error en la pantalla en vez de salir de ella. */
+export async function descargarAnexo(id: string): Promise<void> {
+  const archivo = await (await solicitar(`/analisis/${id}/solicitud`)).blob()
+  const url = URL.createObjectURL(archivo)
+  const enlace = document.createElement('a')
+  enlace.href = url
+  enlace.download = 'anexo.xlsx'
+  enlace.click()
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }

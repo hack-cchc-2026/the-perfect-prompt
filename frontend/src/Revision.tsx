@@ -1,39 +1,54 @@
-import { modoEjemplo, urlSolicitud } from './api'
+import { useState } from 'react'
+import { descargarAnexo, modoEjemplo } from './api'
 import { monto, porcentaje } from './formato'
 import { Icono } from './Icono'
 import { TrabajoFila } from './TrabajoFila'
-import type { Analisis, CambioTrabajo } from './tipos'
+import type { Analisis, CambioTrabajo, Documentos } from './tipos'
 
 interface Props {
   analisis: Analisis
-  contrato: string
-  peticion: string
+  documentos: Documentos
   onCambiar: (trabajoId: string, cambio: CambioTrabajo) => Promise<void>
   onVolver: () => void
 }
 
-export function Revision({ analisis, contrato, peticion, onCambiar, onVolver }: Props) {
+export function Revision({ analisis, documentos: d, onCambiar, onVolver }: Props) {
   const { trabajos } = analisis
   const hayAprobados = trabajos.some((t) => t.decision === 'aprobada')
   const faltan = trabajos.filter((t) => t.decision === 'pendiente' && t.clase !== 'ya_cubierto').length
   const puedeDescargar = hayAprobados && !modoEjemplo
+  const [descargando, setDescargando] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const archivos = [
+    d.formaPeticion === 'pdf' && d.peticionArchivo && `Petición: ${d.peticionArchivo.name}`,
+    d.especificaciones && `Especificaciones: ${d.especificaciones.name}`,
+  ].filter(Boolean)
+
+  async function descargar() {
+    setError(null)
+    setDescargando(true)
+    try {
+      await descargarAnexo(analisis.id)
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setDescargando(false)
+    }
+  }
 
   return (
     <>
       <header className="cabecera">
         <div>
           <h1>Revisa cada trabajo pedido</h1>
-          <p>{contrato}, contrato por {monto(analisis.total_contrato ?? 0)} netos</p>
+          <p>{d.contrato?.name ?? 'Contrato'}, contrato por {monto(analisis.total_contrato ?? 0)} netos</p>
         </div>
         <div className="acciones">
           <button type="button" className="sobre-color" onClick={onVolver}>Cambiar documentos</button>
-          {puedeDescargar ? (
-            <a className="boton principal" href={urlSolicitud(analisis.id)} download>
-              <Icono tipo="descargar" /> Descargar solicitud
-            </a>
-          ) : (
-            <button type="button" className="principal" disabled><Icono tipo="descargar" /> Descargar solicitud</button>
-          )}
+          <button type="button" className="principal" disabled={!puedeDescargar || descargando} onClick={descargar}>
+            <Icono tipo="descargar" /> {descargando ? 'Descargando…' : 'Descargar anexo'}
+          </button>
           {!puedeDescargar && (
             <p>{hayAprobados ? 'Requiere el servidor conectado.' : 'Aprueba al menos un trabajo.'}</p>
           )}
@@ -41,22 +56,26 @@ export function Revision({ analisis, contrato, peticion, onCambiar, onVolver }: 
       </header>
 
       <main>
-        <details className="peticion">
-          <summary>Ver la petición completa</summary>
-          <pre>{peticion}</pre>
-        </details>
+        {error && <p className="error error-descarga" role="alert">{error}</p>}
+        {d.formaPeticion === 'texto' && (
+          <details className="peticion">
+            <summary>Ver la petición completa</summary>
+            <pre>{d.peticionTexto}</pre>
+          </details>
+        )}
+        {archivos.length > 0 && <p className="nota archivos">{archivos.join('. ')}</p>}
 
         {trabajos.length === 0 ? (
-          <p>No encontramos trabajos en la petición. Revisa que hayas pegado el mensaje completo.</p>
+          <p>No encontramos trabajos en la petición. Revisa que esté completa.</p>
         ) : (
           <table>
             <thead>
               <tr>
                 <th scope="col">Trabajo pedido</th>
                 <th scope="col">Resultado</th>
-                <th scope="col" className="num">Adicional</th>
-                <th scope="col" className="num">Precio neto</th>
-                <th scope="col" className="num">Monto neto</th>
+                <th scope="col" className="num">Cantidad</th>
+                <th scope="col" className="num">Precio unitario</th>
+                <th scope="col" className="num">Costo directo</th>
                 <th scope="col">Decisión</th>
               </tr>
             </thead>
@@ -68,7 +87,7 @@ export function Revision({ analisis, contrato, peticion, onCambiar, onVolver }: 
             <tfoot aria-live="polite">
               <tr>
                 <th scope="row" colSpan={4}>
-                  Adicionales aprobados
+                  Costo directo de lo aprobado
                   <span>
                     {faltan === 0
                       ? 'No quedan trabajos por decidir'
@@ -77,8 +96,33 @@ export function Revision({ analisis, contrato, peticion, onCambiar, onVolver }: 
                         : `Faltan ${faltan} trabajos por decidir`}
                   </span>
                 </th>
+                <td className="num">{monto(analisis.costo_directo ?? 0)}</td>
+                <td />
+              </tr>
+              <tr>
+                <th scope="row" colSpan={4}>Gastos generales (10 %)</th>
+                <td className="num">{monto(analisis.gastos_generales ?? 0)}</td>
+                <td />
+              </tr>
+              <tr>
+                <th scope="row" colSpan={4}>Utilidades (20 %)</th>
+                <td className="num">{monto(analisis.utilidades ?? 0)}</td>
+                <td />
+              </tr>
+              <tr className="neto">
+                <th scope="row" colSpan={4}>Total neto</th>
                 <td className="num total">{monto(analisis.total_adicionales ?? 0)}</td>
-                <td>{porcentaje(analisis.porcentaje ?? 0)} del contrato</td>
+                <td>{analisis.porcentaje !== null && `${porcentaje(analisis.porcentaje)} del contrato`}</td>
+              </tr>
+              <tr>
+                <th scope="row" colSpan={4}>IVA (19 %)</th>
+                <td className="num">{monto(analisis.iva ?? 0)}</td>
+                <td />
+              </tr>
+              <tr>
+                <th scope="row" colSpan={4}>Total con IVA</th>
+                <td className="num monto">{monto(analisis.total ?? 0)}</td>
+                <td />
               </tr>
             </tfoot>
           </table>

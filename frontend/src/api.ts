@@ -1,5 +1,5 @@
 import * as ejemplo from './ejemplo'
-import type { Analisis, CambioAnexo, CambioPlazo, CambioTrabajo, Documentos, Obra } from './tipos'
+import type { Analisis, CambioAnexo, CambioPlazo, CambioTrabajo, Documentos, Obra, TipoDocumento } from './tipos'
 
 const BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
 
@@ -66,9 +66,22 @@ export async function listarObras(): Promise<Obra[]> {
 }
 
 export function guardarObra(d: Documentos): Promise<Obra> {
+  if (modoEjemplo && d.contrato) {
+    const documentos = (['contrato', 'especificaciones', 'bases'] as const).flatMap((tipo) =>
+      d[tipo] ? [{ tipo, nombre: d[tipo].name }] : [],
+    )
+    return Promise.resolve({ id: 'ejemplo', nombre: d.contrato.name.replace(/\.xlsx$/i, ''), creada_en: new Date().toISOString(), documentos })
+  }
   const datos = new FormData()
   agregarDocumentosDeObra(datos, d)
   return pedir('/obras', { method: 'POST', body: datos })
+}
+
+/** Cambia un documento de la obra, o carga uno que faltaba. El nombre de la obra no cambia. */
+export function reemplazarDocumento(obraId: string, tipo: TipoDocumento, archivo: File): Promise<Obra> {
+  const datos = new FormData()
+  datos.append('archivo', archivo)
+  return pedir(`/obras/${obraId}/documentos/${tipo}`, { method: 'PUT', body: datos })
 }
 
 export async function crearAnalisis(d: Documentos): Promise<string> {

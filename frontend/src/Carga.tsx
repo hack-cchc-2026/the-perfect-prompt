@@ -15,7 +15,7 @@ interface CampoArchivoProps {
   onElegir: (archivo: File | null) => void
 }
 
-function CampoArchivo(p: CampoArchivoProps) {
+export function CampoArchivo(p: CampoArchivoProps) {
   const [error, setError] = useState(false)
   const [encima, setEncima] = useState(false)
 
@@ -69,7 +69,7 @@ function CampoArchivo(p: CampoArchivoProps) {
   )
 }
 
-const TIPOS: Record<TipoDocumento, string> = {
+export const TIPOS: Record<TipoDocumento, string> = {
   contrato: 'presupuesto del contrato',
   especificaciones: 'especificaciones',
   bases: 'bases',
@@ -83,12 +83,13 @@ interface Props {
   error: string | null
   onCambiar: (cambio: Partial<Documentos>) => void
   onAnalizar: () => void
+  onAdministrar: () => void
 }
 
-export function Carga({ obras, documentos: d, analizando, error, onCambiar, onAnalizar }: Props) {
+export function Carga({ obras, documentos: d, analizando, error, onCambiar, onAnalizar, onAdministrar }: Props) {
   const enPdf = d.formaPeticion === 'pdf'
   const hayPeticion = enPdf ? d.peticionArchivo !== null : d.peticionTexto.trim() !== ''
-  const hayObra = d.obra !== null || d.contrato !== null
+  const hayObra = d.obra !== null
   const listo = hayObra && hayPeticion
 
   function enviar(e: FormEvent) {
@@ -105,66 +106,31 @@ export function Carga({ obras, documentos: d, analizando, error, onCambiar, onAn
               <h2 id="obra-titulo">Obra</h2>
               <p className="nota">Sus documentos quedan guardados para las próximas solicitudes.</p>
             </div>
-            {obras.length > 0 && (
-              <div className="obras" role="radiogroup" aria-labelledby="obra-titulo">
-                {obras.map((o) => (
-                  <label key={o.id} className="obra">
-                    <input type="radio" name="obra" checked={d.obra?.id === o.id} onChange={() => onCambiar({ obra: o })} />
-                    <span>
-                      <b>{o.nombre}</b>
-                      <small>
-                        Guardada el {fechaLocal(o.creada_en)}: {o.documentos.map((x) => TIPOS[x.tipo]).join(', ')}
-                      </small>
-                    </span>
-                  </label>
-                ))}
-                <label className="obra">
-                  <input type="radio" name="obra" checked={d.obra === null} onChange={() => onCambiar({ obra: null })} />
-                  <span><b>Cargar otra obra</b></span>
-                </label>
+            {obras.length > 0 ? (
+              <div className="campo">
+                <label htmlFor="obra-elegida">Obra de la solicitud</label>
+                <select
+                  id="obra-elegida"
+                  value={d.obra?.id ?? ''}
+                  onChange={(e) => onCambiar({ obra: obras.find((o) => o.id === e.target.value) ?? null })}
+                >
+                  {d.obra === null && <option value="">Elige una obra</option>}
+                  {obras.map((o) => (
+                    <option key={o.id} value={o.id}>{o.nombre}</option>
+                  ))}
+                </select>
+                {d.obra && (
+                  <p className="nota">
+                    Guardada el {fechaLocal(d.obra.creada_en)}: {d.obra.documentos.map((x) => TIPOS[x.tipo]).join(', ')}.
+                  </p>
+                )}
+                <button type="button" className="texto" onClick={onAdministrar}>Administrar obras</button>
               </div>
-            )}
-            {d.obra === null && (
-              <>
-                <div className="campo">
-                  <CampoArchivo
-                    id="contrato"
-                    titulo="Presupuesto del contrato"
-                    nombre="Presupuesto del contrato"
-                    extension=".xlsx"
-                    archivo={d.contrato}
-                    ayuda="Excel (.xlsx) con unidad, cantidad y precio unitario."
-                    noAdmitido="El presupuesto del contrato debe estar en Excel (.xlsx). Si lo tienes en PDF, copia las partidas a una planilla."
-                    onElegir={(contrato) => onCambiar({ contrato })}
-                  />
-                </div>
-                <div className="campo">
-                  <CampoArchivo
-                    id="especificaciones"
-                    titulo="Especificaciones técnicas (opcional)"
-                    nombre="Especificaciones técnicas (opcional)"
-                    extension=".pdf"
-                    archivo={d.especificaciones}
-                    ayuda="PDF con texto. Ayuda a reconocer ítems que el presupuesto del contrato nombra solo por su marca."
-                    noAdmitido="Las especificaciones deben estar en PDF."
-                    opcional
-                    onElegir={(especificaciones) => onCambiar({ especificaciones })}
-                  />
-                </div>
-                <div className="campo">
-                  <CampoArchivo
-                    id="bases"
-                    titulo="Bases administrativas (opcional)"
-                    nombre="Bases administrativas (opcional)"
-                    extension=".pdf"
-                    archivo={d.bases}
-                    ayuda="PDF con texto. De aquí salen las multas y topes; sin las bases no hay recomendación."
-                    noAdmitido="Las bases deben estar en PDF."
-                    opcional
-                    onElegir={(bases) => onCambiar({ bases })}
-                  />
-                </div>
-              </>
+            ) : (
+              <div className="campo">
+                <p className="nota">Todavía no hay obras guardadas.</p>
+                <button type="button" onClick={onAdministrar}>Carga tu primera obra</button>
+              </div>
             )}
           </section>
 
@@ -215,7 +181,7 @@ export function Carga({ obras, documentos: d, analizando, error, onCambiar, onAn
               ? 'Comparando cada trabajo pedido con las partidas del presupuesto del contrato.'
               : listo
                 ? 'Nada se envía al mandante en este paso.'
-                : `Falta ${[!hayObra && 'el presupuesto del contrato', !hayPeticion && 'la solicitud'].filter(Boolean).join(' y ')}.`}
+                : `Falta ${[!hayObra && 'la obra', !hayPeticion && 'la solicitud'].filter(Boolean).join(' y ')}.`}
           </p>
           <div>
             <button className="principal" type="submit" disabled={!listo}>

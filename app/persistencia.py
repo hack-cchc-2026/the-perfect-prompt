@@ -273,6 +273,28 @@ class AlmacenAnalisis:
         return obras
 
 
+    def reemplazar_documento(self, obra_id, tipo, nombre, contenido):
+        """Cambia (o agrega) un documento de la obra. Devuelve la obra, o None si no existe."""
+
+        with self._conexion() as conexion:
+
+            if conexion.execute("SELECT 1 FROM obras WHERE id = ?", (obra_id,)).fetchone() is None:
+
+                return None
+
+            conexion.execute(
+                """
+                INSERT INTO documentos_obra (obra_id, tipo, nombre, contenido)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT (obra_id, tipo)
+                DO UPDATE SET nombre = excluded.nombre, contenido = excluded.contenido
+                """,
+                (obra_id, tipo, nombre, contenido)
+            )
+
+        return next(o for o in self.listar_obras() if o["id"] == obra_id)
+
+
     def cargar_documentos(self, obra_id):
         """Contenido de cada documento por tipo, o None si la obra no existe."""
 
@@ -294,6 +316,11 @@ def guardar_obra(nombre, archivos):
 def listar_obras():
 
     return AlmacenAnalisis().listar_obras()
+
+
+def reemplazar_documento(obra_id, tipo, nombre, contenido):
+
+    return AlmacenAnalisis().reemplazar_documento(obra_id, tipo, nombre, contenido)
 
 
 def cargar_documentos(obra_id):

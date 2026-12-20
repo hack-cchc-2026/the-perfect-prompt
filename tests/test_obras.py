@@ -137,3 +137,53 @@ def test_sin_contrato_no_hay_obra(cliente):
     respuesta = cliente.post("/obras", files=cargar({"bases": BASES}))
     assert respuesta.status_code == 422
     assert respuesta.json() == {"detail": "Falta el presupuesto del contrato en Excel (.xlsx)."}
+
+
+def reemplazar(cliente, obra_id, tipo, ruta=None, nombre=None, contenido=None):
+    archivo = (nombre or ruta.name, contenido if contenido is not None else ruta.read_bytes())
+    return cliente.put(f"/obras/{obra_id}/documentos/{tipo}", files={"archivo": archivo})
+
+
+def test_reemplazar_un_documento_cambia_su_nombre_y_su_contenido(cliente):
+    obra = crear(cliente)
+    otro = MUESTRA / "contrato-pintura.xlsx"
+    respuesta = reemplazar(cliente, obra["id"], "contrato", otro)
+    assert respuesta.status_code == 200
+    nuevo = respuesta.json()
+    assert [d for d in nuevo["documentos"] if d["tipo"] == "contrato"] == [{"tipo": "contrato", "nombre": otro.name}]
+    assert [d["tipo"] for d in nuevo["documentos"]] == ["contrato", "especificaciones", "bases"]
+    assert nuevo["nombre"] == obra["nombre"]
+    assert persistencia.cargar_documentos(obra["id"])["contrato"] == otro.read_bytes()
+    assert cliente.get("/obras").json() == [nuevo]
+
+
+def test_un_documento_ilegible_deja_el_original_intacto(cliente):
+    obra = crear(cliente)
+    respuesta = reemplazar(cliente, obra["id"], "bases", nombre="bases.pdf", contenido=b"x")
+    assert respuesta.status_code == 400
+    assert "Las bases: No se pudo leer el PDF" in respuesta.json()["detail"]
+    assert cliente.get("/obras").json() == [obra]
+    assert persistencia.cargar_documentos(obra["id"])["bases"] == BASES.read_bytes()
+
+
+def test_un_documento_con_otra_extension_se_rechaza(cliente):
+    obra = crear(cliente)
+    assert reemplazar(cliente, obra["id"], "contrato", nombre="contrato.pdf", contenido=b"x").status_code == 400
+    assert reemplazar(cliente, obra["id"], "bases", nombre="bases.docx", contenido=b"x").status_code == 400
+    assert cliente.get("/obras").json() == [obra]
+
+
+def test_un_documento_que_faltaba_se_puede_cargar(cliente):
+    obra = crear(cliente, {"contrato": CONTRATO})
+    respuesta = reemplazar(cliente, obra["id"], "bases", BASES)
+    assert respuesta.status_code == 200
+    assert [d["tipo"] for d in respuesta.json()["documentos"]] == ["contrato", "bases"]
+    assert persistencia.cargar_documentos(obra["id"])["bases"] == BASES.read_bytes()
+
+
+@pytest.mark.parametrize("obra_id, tipo", [("existente", "planos"), ("no-existe", "contrato")], ids=["tipo inválido", "obra inexistente"])
+def test_tipo_invalido_u_obra_inexistente_es_404(cliente, obra_id, tipo):
+    obra = crear(cliente)
+    obra_id = obra["id"] if obra_id == "existente" else obra_id
+    assert reemplazar(cliente, obra_id, tipo, CONTRATO if tipo == "contrato" else BASES).status_code == 404
+    assert cliente.get("/obras").json() == [obra]

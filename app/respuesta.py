@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from app.esquemas import AnalisisRespuesta
 from domain.bases import Bases
+from domain.ejecucion import repartir_ejecucion
 from domain.modelos import ContratoLeido
 from domain.reglas import GARANTIA, TOPE_AUMENTO, Registro, calcular, resumir
 from domain.recomendacion import DatosPlazo, Recomendacion, ReglasMulta, recomendar
@@ -79,6 +80,7 @@ def armar_respuesta(datos: dict) -> AnalisisRespuesta:
         plazo=plazo,
         bases=leer_bases(datos),
         recomendacion=_recomendar(datos, plazo, registros, contrato.partidas, resumen_completo),
+        ejecucion=repartir_ejecucion(registros, contrato.partidas),
         grabada=grabada,
         trabajos=[calcular(r, contrato.partidas) for r in registros],
         **resumen,

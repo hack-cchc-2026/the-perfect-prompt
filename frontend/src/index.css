@@ -57,7 +57,7 @@ button:disabled { cursor: default; color: var(--suave); background: var(--apagad
 button.texto { padding-inline: .5rem; color: var(--suave); background: none; border-color: transparent; }
 button.texto:hover:not(:disabled) { color: var(--tinta); border-color: transparent; text-decoration: underline; text-underline-offset: .2em; }
 :focus-visible, input[type='file']:focus-visible + .zona-archivo .boton { outline: 3px solid var(--foco); outline-offset: 2px; }
-input:not([type='file'], [type='radio']), select, textarea {
+input:not([type='file'], [type='radio'], [type='checkbox']), select, textarea {
   width: 100%; min-height: 2.5rem; padding: .375rem .625rem; font: inherit; color: inherit; background: #fff;
   border: 1px solid var(--borde-control); border-radius: var(--radio); caret-color: var(--accion);
 }
@@ -116,6 +116,7 @@ legend { padding: 0; }
 .sustento div { min-width: 0; padding-top: .5rem; border-top: 1px solid var(--linea); }
 .sustento dt { font-weight: 600; }
 .sustento dd { margin: .125rem 0; font-size: 1.125rem; font-weight: 700; }
+.aviso-subcontratado { font-weight: 600; }
 .sustento small { display: block; color: var(--suave); }
 
 /* Seguimiento */
@@ -147,6 +148,11 @@ thead th { padding: .5rem .75rem; font-size: .875rem; color: var(--suave); borde
 .abrir:hover { color: var(--accion); }
 .abrir .icono { transform: rotate(-90deg); transition: transform 150ms ease-out; }
 .abrir[aria-expanded='true'] .icono { transform: none; }
+/* Alineado con el nombre del trabajo, después de la flecha. */
+.ejecuta { display: flex; align-items: center; gap: .375rem; width: fit-content; min-height: 1.75rem; margin-left: 2rem; font-size: .875rem; color: var(--suave); cursor: pointer; }
+.ejecuta input { width: 1rem; height: 1rem; margin: 0; cursor: inherit; }
+.ejecuta:has(:checked) { font-weight: 600; color: var(--tinta); }
+.ejecuta:has(:disabled) { cursor: default; }
 .monto { font-size: 1.125rem; font-weight: 700; }
 .clase { white-space: nowrap; }
 .clase.requiere_revision, .falta { padding: .125rem .375rem; font-weight: 600; color: var(--ambar); background: var(--ambar-claro); border-radius: 3px; }
@@ -187,7 +193,7 @@ tfoot th span { display: block; font-weight: 400; color: var(--suave); }
   table, tbody, tfoot, tr, td, tfoot th { display: block; width: 100%; }
   .fila { padding: .75rem 0; border-top: 1px solid var(--linea); }
   .fila td { display: flex; justify-content: space-between; padding: .25rem .5rem; border: 0; }
-  .fila .nombre { width: 100%; padding: 0; }
+  .fila .nombre { display: block; width: 100%; padding: 0; }
   .fila td[data-rotulo]::before { content: attr(data-rotulo); font-size: .9375rem; font-weight: 400; color: var(--suave); }
   .fila .decision { justify-content: flex-start; align-items: center; gap: .25rem; padding-top: .5rem; }
   .detalle td { padding: .5rem .5rem 1.25rem; }

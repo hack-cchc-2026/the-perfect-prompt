@@ -15,6 +15,7 @@ const CAMPOS: Record<string, string> = {
   cantidad: 'la cantidad',
   precio_unitario: 'el precio',
   decision: 'la decisión',
+  subcontratado: 'si el trabajo es propio o subcontratado',
   estado: 'el estado del presupuesto',
   documento_numero: 'el número del documento',
   documento_fecha: 'la fecha del documento',

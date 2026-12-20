@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react'
+import { descargarCarta, modoEjemplo } from './api'
 import { cantidad, monto, porcentaje } from './formato'
+import { Icono } from './Icono'
 import type { Analisis, Bases, CambioPlazo, NombreRegla, Plazo, Recomendacion } from './tipos'
 
 const TITULOS: Record<Recomendacion['estado'], string> = {
@@ -133,8 +135,46 @@ export function RecomendacionPlazo({ analisis, bloqueado, onCambiar }: Props) {
           </dl>
         </div>
       )}
+      <Carta analisis={analisis} ampliacion={valores.ampliacion} />
       {analisis.bases && <ReglasBases bases={analisis.bases} />}
     </section>
+  )
+}
+
+/** `ampliacion` es lo que se ve en el campo: la carta espera a que sea lo guardado. */
+function Carta({ analisis, ampliacion }: { analisis: Analisis; ampliacion: string }) {
+  const [descargando, setDescargando] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const hayAprobados = analisis.trabajos.some((t) => t.decision === 'aprobada')
+  const plazoGuardado = (ampliacion === '' ? null : Number(ampliacion)) === analisis.plazo.ampliacion
+
+  let impedimento: string | null = null
+  if (!hayAprobados) impedimento = 'Aprueba al menos un trabajo para descargar la carta.'
+  else if (modoEjemplo) impedimento = 'Requiere el servidor conectado.'
+  else if (!plazoGuardado) impedimento = 'La ampliación de plazo aún no se guarda.'
+
+  async function descargar() {
+    setError(null)
+    setDescargando(true)
+    try {
+      await descargarCarta(analisis.id)
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setDescargando(false)
+    }
+  }
+
+  return (
+    <div className="carta">
+      <button type="button" disabled={impedimento !== null || descargando} onClick={descargar}>
+        <Icono tipo="descargar" /> {descargando ? 'Descargando…' : 'Descargar carta'}
+      </button>
+      <p className="nota">
+        {impedimento ?? 'Carta al mandante en Word. Revísala, complétala y envíala tú junto con el presupuesto.'}
+      </p>
+      {error && <p className="error" role="alert">{error}</p>}
+    </div>
   )
 }
 

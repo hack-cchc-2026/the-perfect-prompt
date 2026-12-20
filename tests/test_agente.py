@@ -271,7 +271,7 @@ def test_entradas_vacias_y_sin_trabajos():
     with pytest.raises(ValueError, match="partidas"):
         AgenteExtractor(Falso()).extraer([], PETICION)
     for vacia in ["  ", [], ["", " "]]:
-        with pytest.raises(ValueError, match="petición"):
+        with pytest.raises(ValueError, match="solicitud"):
             AgenteExtractor(Falso()).extraer(PARTIDAS, vacia)
     with pytest.raises(ValueError, match="trabajos"):
         extraer([])

@@ -9,6 +9,7 @@ def crear_trabajos_demo():
     datos = [
         (
             "T1",
+            "Obras preliminares",
             "Trazado y niveles",
             "1.5.1",
             142,
@@ -18,6 +19,7 @@ def crear_trabajos_demo():
         ),
         (
             "T2",
+            "Obras preliminares",
             "Demolición de pavimento existente",
             None,
             28,
@@ -27,6 +29,7 @@ def crear_trabajos_demo():
         ),
         (
             "T3",
+            "Obra gruesa",
             "Hormigón de fundaciones G-25",
             "2.1.2",
             9.3,
@@ -41,6 +44,7 @@ def crear_trabajos_demo():
         ),
         (
             "T4",
+            "Obra gruesa",
             "Enfierradura de fundaciones",
             "2.1.4",
             380,
@@ -50,6 +54,7 @@ def crear_trabajos_demo():
         ),
         (
             "T5",
+            "Terminaciones",
             "Cubierta de policarbonato 6 mm",
             None,
             36,
@@ -59,6 +64,7 @@ def crear_trabajos_demo():
         ),
         (
             "T6",
+            "Terminaciones",
             "Deck WPC del escenario",
             None,
             26,
@@ -68,6 +74,7 @@ def crear_trabajos_demo():
         ),
         (
             "T7",
+            "Terminaciones",
             "Pintura antideslizante",
             "3.2.1",
             19,
@@ -77,6 +84,7 @@ def crear_trabajos_demo():
         ),
         (
             "T8",
+            "Terminaciones",
             "Baranda de doble pasamanos",
             "3.11.1",
             11.2,
@@ -91,6 +99,7 @@ def crear_trabajos_demo():
         ),
         (
             "T9",
+            "Obras exteriores",
             "Reposición de pavimento G-20",
             "4.3.1",
             12,
@@ -100,6 +109,7 @@ def crear_trabajos_demo():
         ),
         (
             "T10",
+            "Instalaciones eléctricas",
             "Proyector LED 150 W",
             None,
             None,
@@ -113,6 +123,7 @@ def crear_trabajos_demo():
 
     for (
         identificador,
+        capitulo,
         descripcion,
         partida,
         cantidad,
@@ -124,7 +135,7 @@ def crear_trabajos_demo():
         trabajo = TrabajoExtraido(
             id=identificador,
             descripcion=descripcion,
-            capitulo=None,
+            capitulo=capitulo,
             partida=partida,
             cantidad=cantidad,
             unidad=unidad,
@@ -154,12 +165,12 @@ def crear_contrato_demo():
     from domain.modelos import Partida, ContratoLeido
 
     datos = [
-        ("1.5.1", "Trazado y niveles", "m2", 1000, 2800),
-        ("2.1.2", "Hormigón G-30", "m3", 100, 165000),
-        ("2.1.4", "Enfierradura de fundaciones", "kg", 1000, 2100),
-        ("3.2.1", "Pintura Chilcorrofin", "m2", 100, 24000),
-        ("3.11.1", "Baranda Metálica", "ml", 100, 0),
-        ("4.3.1", "Reposición de pavimento G-20", "m2", 100, 32000)
+        ("1.5.1", "Trazado de Arquitectura y niveles", "m2", 786, 2800),
+        ("2.1.2", "Hormigón de Fundaciones G-30", "m3", 74, 165000),
+        ("2.1.4", "Enfierraduras de fundaciones", "kg", 1405, 2100),
+        ("3.2.1", "Pintura Chilcorrofin", "m2", 63.5, 24000),
+        ("3.11.1", "Baranda Metálica", "ml", 7, 140000),
+        ("4.3.1", "Pavimento patio hormigón G-20", "m2", 142, 32000)
     ]
 
     partidas = [

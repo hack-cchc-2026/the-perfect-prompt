@@ -17,14 +17,10 @@ from app.esquemas import (
 
 from app.persistencia import guardar, cargar
 
-from app.demo import crear_contrato_demo
+from app.demo import crear_contrato_demo, crear_trabajos_demo
 
-from app.adaptador_demo import (
-    crear_registros_demo,
-    calcular_trabajo_demo
-)
+from app.respuesta import armar_respuesta
 
-from domain.modelos import ContratoLeido
 from domain.reglas import Registro
 
 
@@ -37,7 +33,10 @@ def procesar_demo(identificador):
 
         contrato = crear_contrato_demo()
 
-        registros = crear_registros_demo()
+        registros = [
+            Registro(extraido=trabajo)
+            for trabajo in crear_trabajos_demo()
+        ]
 
         guardar({
             "id": identificador,
@@ -55,7 +54,7 @@ def procesar_demo(identificador):
         guardar({
             "id": identificador,
             "estado": "error",
-            "error": "No fue posible generar el analisis de ejemplo.",
+            "error": "No fue posible generar el análisis de ejemplo.",
             "contrato": None,
             "registros": []
         })
@@ -99,7 +98,7 @@ async def crear_analisis(
         raise HTTPException(
             status_code=400,
             detail=(
-                "Debes ingresar una peticion como texto "
+                "Debes ingresar una petición como texto "
                 "o como PDF, pero no ambas."
             )
         )
@@ -119,7 +118,7 @@ async def crear_analisis(
 
                 raise HTTPException(
                     status_code=400,
-                    detail="La peticion y las especificaciones deben estar en PDF."
+                    detail="La petición y las especificaciones deben estar en PDF."
                 )
 
     identificador = str(uuid4())
@@ -154,45 +153,7 @@ def consultar_analisis(identificador: str):
 
         raise HTTPException(
             status_code=404,
-            detail="Analisis no encontrado."
+            detail="Análisis no encontrado."
         )
 
-    if datos["estado"] != "listo":
-
-        return AnalisisRespuesta(
-            id=identificador,
-            estado=datos["estado"],
-            error=datos["error"]
-        )
-
-    contrato = ContratoLeido.model_validate(
-        datos["contrato"]
-    )
-
-    registros = [
-        Registro.model_validate(r)
-        for r in datos["registros"]
-    ]
-
-    trabajos = [
-        calcular_trabajo_demo(
-            registro,
-            contrato.partidas
-        )
-        for registro in registros
-    ]
-
-    return AnalisisRespuesta(
-        id=identificador,
-        estado="listo",
-        error=None,
-        total_contrato=contrato.total_neto,
-        costo_directo=0,
-        gastos_generales=0,
-        utilidades=0,
-        total_adicionales=0,
-        iva=0,
-        total=0,
-        porcentaje=0.0,
-        trabajos=trabajos
-    )
+    return armar_respuesta(datos)

@@ -1,10 +1,13 @@
 ﻿import os
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 
+from app.errores import datos_invalidos
 from app.rutas import router
+from app.rutas_trabajos import router as router_trabajos
 
 
 load_dotenv()
@@ -37,6 +40,9 @@ app.add_middleware(
 
 
 app.include_router(router)
+app.include_router(router_trabajos)
+
+app.add_exception_handler(RequestValidationError, datos_invalidos)
 
 
 @app.get("/")

@@ -21,14 +21,14 @@ Código puro, sin modelo: recibe partidas y trabajos calzados, y devuelve clase,
 - [ ] El total neto del contrato se recibe como dato; ya no se suma desde las partidas.
 - [ ] Porcentaje contra el tope de 20 % y complemento de garantía.
 - [ ] Una cantidad adicional que cabe en la del contrato se cobra completa.
-- [ ] Una duda de calce se resuelve al confirmar o cambiar la partida, sin reingresar la cantidad. Caso: hormigón G-25, sin partida y a $175.000, da $1.627.500. Hoy sigue en "requiere revisión" hasta repetir los 9,3 m3.
-- [ ] Las dudas que no son de calce, como una cita inválida o una cantidad ambigua, no se borran al confirmar la partida. Cada duda lleva un tipo: ver [Ajustar la API al anexo](../../plan-adicionales/issues/10-ajustar-la-api-al-anexo.md).
+- [x] Una duda de calce se resuelve al confirmar o cambiar la partida, sin reingresar la cantidad. Caso: hormigón G-25, sin partida y a $175.000, da $1.627.500.
+- [x] Las dudas que no son de calce, como una cita inválida o una cantidad ambigua, no se borran al confirmar la partida. Cada duda lleva un tipo: ver [Ajustar la API al anexo](../../plan-adicionales/issues/10-ajustar-la-api-al-anexo.md).
 
 ## Avance
 
 Las reglas están en `domain/reglas.py`. Faltan el `PATCH` y la solicitud, que esperan el esqueleto (01). Al llegar `domain/modelos.py`, se borra `domain/modelos_provisorios.py` y se cambia el import.
 
-- En el `PATCH`, `cantidad` es la cantidad adicional que se cobra. Hoy ingresarla resuelve todas las dudas; con los tipos, dejará de resolver las de calce.
+- En el `PATCH`, `cantidad` es la cantidad adicional que se cobra. Ingresarla resuelve las dudas de cantidad y de cita; las de calce se resuelven al enviar `partida`, aunque sea la misma.
 - Con partida, el precio es el del contrato; la persona solo pone precio en partidas nuevas.
 - No se aprueba un trabajo sin monto, y corregir uno aprobado lo deja pendiente.
 - Se guarda un `Registro` por trabajo (lo extraído, la corrección y la decisión); clase y montos se recalculan siempre.

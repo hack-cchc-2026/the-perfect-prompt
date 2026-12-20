@@ -17,8 +17,9 @@ def leer_seguimiento(datos: dict) -> Seguimiento:
 
 
 def armar_respuesta(datos: dict) -> AnalisisRespuesta:
+    grabada = datos.get("grabada", False)  # Los análisis anteriores no traen la clave.
     if datos["estado"] != "listo":
-        return AnalisisRespuesta(id=datos["id"], estado=datos["estado"], error=datos["error"])
+        return AnalisisRespuesta(id=datos["id"], estado=datos["estado"], error=datos["error"], grabada=grabada)
 
     contrato, registros = leer_registros(datos)
     # El tope y la garantía aún no están acordados para la API.
@@ -29,6 +30,7 @@ def armar_respuesta(datos: dict) -> AnalisisRespuesta:
         id=datos["id"],
         estado="listo",
         anexo=leer_seguimiento(datos).anexo,
+        grabada=grabada,
         trabajos=[calcular(r, contrato.partidas) for r in registros],
         **resumen,
     )

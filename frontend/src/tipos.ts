@@ -42,6 +42,8 @@ export interface Analisis {
   id: string
   estado: 'procesando' | 'listo' | 'error'
   error: string | null
+  /** Es el respaldo de la demo: el modelo no se consultó en vivo. */
+  grabada: boolean
   total_contrato: number | null
   costo_directo: number | null
   gastos_generales: number | null

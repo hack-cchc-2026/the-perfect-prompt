@@ -1,0 +1,532 @@
+{
+  "1ba032520850249851945ac33f1211e42ccaec92992293be2923301fb075f6cc": {
+    "trabajos": [
+      {
+        "id": "t1",
+        "descripcion": "Trazado y niveles de toda la zona de intervención en el patio",
+        "capitulo": "Obras previas",
+        "partida": "1.5.1",
+        "cantidad": 142.0,
+        "unidad": "m2",
+        "tipo_cantidad": "adicional",
+        "motivo": "La petición solicita trazado y niveles en una superficie de 142 m2 con unidad m2. El ítem 1.5.1 del contrato corresponde a 'Trazado de Arquitectura y niveles' en m2, siendo equivalente.",
+        "citas": [
+          {
+            "documento": "peticion",
+            "fragmento": "a) Trazado y niveles de toda la zona de intervención en el patio: 142 m2.",
+            "pagina": 1
+          },
+          {
+            "documento": "contrato",
+            "fragmento": "Trazado  de  Arquitectura y niveles",
+            "pagina": null
+          }
+        ],
+        "dudas": []
+      },
+      {
+        "id": "t2",
+        "descripcion": "Demolición del pavimento existente donde se emplazará el escenario, con retiro de escombros",
+        "capitulo": "Obras previas",
+        "partida": null,
+        "cantidad": 28.0,
+        "unidad": "m2",
+        "tipo_cantidad": "adicional",
+        "motivo": "La petición solicita demolición de pavimento existente con retiro de escombros por 28 m2. En el contrato no existe un ítem medido en m2 para demolición de pavimentos (solo demolición de volúmenes en gl y extracción de escombros en m3), por lo que se deja sin partida.",
+        "citas": [
+          {
+            "documento": "peticion",
+            "fragmento": "b) Demolición del pavimento existente donde se emplazará el escenario, con retiro de escombros:\n28 m2.",
+            "pagina": 1
+          }
+        ],
+        "dudas": []
+      },
+      {
+        "id": "t3",
+        "descripcion": "Fundaciones del escenario en hormigón G-25",
+        "capitulo": "Obra gruesa",
+        "partida": "2.1.2",
+        "cantidad": 9.3,
+        "unidad": "m3",
+        "tipo_cantidad": "adicional",
+        "motivo": "La petición solicita fundaciones en hormigón G-25 por 9,3 m3. El ítem 2.1.2 es 'Hormigón de Fundaciones  G-30' en m3. Se propone este ítem pero se marca una duda de calce porque la resistencia solicitada es G-25 y la del contrato es G-30.",
+        "citas": [
+          {
+            "documento": "peticion",
+            "fragmento": "c) Fundaciones del escenario en hormigón G-25: 9,3 m3.",
+            "pagina": 1
+          },
+          {
+            "documento": "contrato",
+            "fragmento": "Hormigón de Fundaciones  G-30",
+            "pagina": null
+          },
+          {
+            "documento": "especificaciones",
+            "fragmento": "Las fundaciones se ejecutarán con hormigón grado G-30, premezclado",
+            "pagina": 2
+          }
+        ],
+        "dudas": [
+          {
+            "tipo": "calce",
+            "texto": "El contrato y las especificaciones indican hormigón G-30, mientras que la petición solicita hormigón G-25."
+          }
+        ]
+      },
+      {
+        "id": "t4",
+        "descripcion": "Enfierradura para fundaciones del escenario",
+        "capitulo": "Obra gruesa",
+        "partida": "2.1.4",
+        "cantidad": 380.0,
+        "unidad": "kg",
+        "tipo_cantidad": "adicional",
+        "motivo": "La petición solicita enfierradura para fundaciones por 380 kg. El ítem 2.1.4 del contrato es 'Enfierraduras de fundaciones' en kg, siendo equivalente.",
+        "citas": [
+          {
+            "documento": "peticion",
+            "fragmento": "d) Enfierradura para esas fundaciones: 380 kg.",
+            "pagina": 1
+          },
+          {
+            "documento": "contrato",
+            "fragmento": "Enfierraduras de fundaciones",
+            "pagina": null
+          }
+        ],
+        "dudas": []
+      },
+      {
+        "id": "t5",
+        "descripcion": "Cubierta de policarbonato de 6 mm sobre el escenario",
+        "capitulo": "Obra gruesa",
+        "partida": null,
+        "cantidad": 36.0,
+        "unidad": "m2",
+        "tipo_cantidad": "adicional",
+        "motivo": "La petición pide cubierta de policarbonato de 6 mm por 36 m2. El contrato contempla Cubierta A2 pero no especifica policarbonato, por lo que se deja sin partida.",
+        "citas": [
+          {
+            "documento": "peticion",
+            "fragmento": "e) Cubierta de policarbonato de 6 mm sobre el escenario: 36 m2.",
+            "pagina": 1
+          }
+        ],
+        "dudas": []
+      },
+      {
+        "id": "t6",
+        "descripcion": "Piso del escenario en deck WPC",
+        "capitulo": "Terminaciones",
+        "partida": null,
+        "cantidad": 26.0,
+        "unidad": "m2",
+        "tipo_cantidad": "adicional",
+        "motivo": "La petición pide piso del escenario en deck WPC por 26 m2. No existe un ítem en el contrato para deck WPC.",
+        "citas": [
+          {
+            "documento": "peticion",
+            "fragmento": "f) Piso del escenario en deck WPC: 26 m2.",
+            "pagina": 1
+          }
+        ],
+        "dudas": []
+      },
+      {
+        "id": "t7",
+        "descripcion": "Pintura antideslizante en las gradas y accesos del escenario",
+        "capitulo": "Terminaciones",
+        "partida": "3.2.1",
+        "cantidad": 19.0,
+        "unidad": "m2",
+        "tipo_cantidad": "adicional",
+        "motivo": "La petición pide pintura antideslizante en gradas y accesos por 19 m2 igual a la de la escalera interior. El ítem 3.2.1 es 'Pintura Chilcorrofin' en m2 y las especificaciones indican que se usa con granos de cuarzo para hacerla antideslizante en la escalera, lo cual coincide con lo pedido.",
+        "citas": [
+          {
+            "documento": "peticion",
+            "fragmento": "g) Pintura antideslizante en las gradas y accesos del escenario, igual a la de la escalera interior del\nedificio: 19 m2.",
+            "pagina": 1
+          },
+          {
+            "documento": "contrato",
+            "fragmento": "Pintura Chilcorrofin",
+            "pagina": null
+          },
+          {
+            "documento": "especificaciones",
+            "fragmento": "Las huellas, contrahuellas y descansos de la escalera se terminarán con pintura epóxica\nChilcorrofin o similar... Para que la superficie quede antideslizante, se\nincorporarán granos de cuarzo fino a la pintura",
+            "pagina": 3
+          }
+        ],
+        "dudas": []
+      },
+      {
+        "id": "t8",
+        "descripcion": "Baranda metálica de doble pasamanos en el acceso y los costados del escenario",
+        "capitulo": "Terminaciones",
+        "partida": "3.11.1",
+        "cantidad": 11.2,
+        "unidad": "ml",
+        "tipo_cantidad": "adicional",
+        "motivo": "La petición pide baranda metálica de doble pasamanos por 11,2 ml. El contrato tiene el ítem 3.11.1 'Baranda Metálica' en ml. Se propone este ítem pero se marca una duda de calce porque la petición especifica 'doble pasamanos' y las especificaciones o contrato no detallan esa configuración.",
+        "citas": [
+          {
+            "documento": "peticion",
+            "fragmento": "h) Baranda metálica de doble pasamanos en el acceso y los costados del escenario: 11,2 ml.",
+            "pagina": 1
+          },
+          {
+            "documento": "contrato",
+            "fragmento": "Baranda Metálica",
+            "pagina": null
+          },
+          {
+            "documento": "especificaciones",
+            "fragmento": "En los bordes de la escalera interior se instalará una baranda metálica de 95 cm de altura, con\npilares de perfil tubular de acero cada 120 cm y un pasamanos superior de tubo redondo de 50\nmm.",
+            "pagina": 4
+          }
+        ],
+        "dudas": [
+          {
+            "tipo": "calce",
+            "texto": "La petición solicita baranda con doble pasamanos, característica que no aparece en la descripción del ítem ni en las especificaciones."
+          }
+        ]
+      },
+      {
+        "id": "t9",
+        "descripcion": "Reposición del pavimento de hormigón G-20 del patio en los bordes intervenidos",
+        "capitulo": "Obras exteriores",
+        "partida": "4.3.1",
+        "cantidad": 12.0,
+        "unidad": "m2",
+        "tipo_cantidad": "adicional",
+        "motivo": "La petición pide reposición de pavimento de hormigón G-20 del patio por 12 m2. El ítem 4.3.1 es 'Pavimento patio hormigón G-20' en m2, siendo equivalente.",
+        "citas": [
+          {
+            "documento": "peticion",
+            "fragmento": "i) Reposición del pavimento de hormigón G-20 del patio en los bordes intervenidos: 12 m2.",
+            "pagina": 1
+          },
+          {
+            "documento": "contrato",
+            "fragmento": "Pavimento patio hormigón G-20",
+            "pagina": null
+          }
+        ],
+        "dudas": []
+      },
+      {
+        "id": "t10",
+        "descripcion": "Suministro e instalación de proyectores LED de 150 W para iluminar el escenario",
+        "capitulo": "Obras exteriores",
+        "partida": "4.5.2",
+        "cantidad": null,
+        "unidad": "Unid",
+        "tipo_cantidad": "ambigua",
+        "motivo": "La petición solicita suministro e instalación de proyectores LED de 150 W sin indicar cantidad. El contrato contiene el ítem global 4.5.2 'ELECTRICIDAD Y CORRIENTES DEBILES' en unidad 'gl'. Dado que el ítem es global y no da precio unitario por pieza, y la unidad pedida es diferente, se deja la partida nula.",
+        "citas": [
+          {
+            "documento": "peticion",
+            "fragmento": "j) Suministro e instalación de proyectores LED de 150 W para iluminar el escenario.",
+            "pagina": 1
+          },
+          {
+            "documento": "contrato",
+            "fragmento": "ELECTRICIDAD Y CORRIENTES DEBILES",
+            "pagina": null
+          }
+        ],
+        "dudas": []
+      }
+    ]
+  },
+  "03ae4b56da61fffe08b6ca70fb952d2681a347b192ec9c3d1f2154a38bfb2f9f": {
+    "trabajos": [
+      {
+        "id": "t7",
+        "descripcion": "Pintura antideslizante en las gradas y accesos del escenario",
+        "capitulo": "Terminaciones",
+        "partida": "3.2.1",
+        "cantidad": 19.0,
+        "unidad": "m2",
+        "tipo_cantidad": "adicional",
+        "motivo": "La petición pide pintura antideslizante en gradas y accesos por 19 m2 igual a la de la escalera interior. El ítem 3.2.1 es 'Pintura Chilcorrofin' en m2 y las especificaciones indican que la escalera se termina con pintura Chilcorrofin, lo cual coincide con lo pedido.",
+        "citas": [
+          {
+            "documento": "peticion",
+            "fragmento": "g) Pintura antideslizante en las gradas y accesos del escenario, igual a la de la escalera interior del\nedificio: 19 m2.",
+            "pagina": 1
+          },
+          {
+            "documento": "contrato",
+            "fragmento": "Pintura Chilcorrofin",
+            "pagina": null
+          },
+          {
+            "documento": "especificaciones",
+            "fragmento": "Las huellas, contrahuellas y descansos de la escalera se terminarán con pintura epóxica\nChilcorrofin o similar, de color gris oscuro.",
+            "pagina": 3
+          }
+        ],
+        "dudas": []
+      }
+    ]
+  },
+  "df45d0486adbf325b488f8be0efab5e437fd1581bebbd2fce745e2a57f8b3128": {
+    "trabajos": [
+      {
+        "id": "trazado_patio",
+        "descripcion": "Trazado y niveles de la zona de intervención en el patio",
+        "capitulo": "Obras previas",
+        "partida": "1.5.1",
+        "cantidad": 142.0,
+        "unidad": "m2",
+        "tipo_cantidad": "adicional",
+        "motivo": "Se solicita trazado y niveles de la zona de intervención en el patio por 142 m2. El ítem 1.5.1 corresponde a Trazado de Arquitectura y niveles en m2.",
+        "citas": [
+          {
+            "documento": "peticion",
+            "fragmento": "a) Trazado y niveles de toda la zona de intervención en el patio: 142 m2.",
+            "pagina": null
+          },
+          {
+            "documento": "contrato",
+            "fragmento": "Trazado  de  Arquitectura y niveles",
+            "pagina": null
+          }
+        ],
+        "dudas": []
+      },
+      {
+        "id": "demolicion_pavimento",
+        "descripcion": "Demolición de pavimento existente con retiro de escombros",
+        "capitulo": "Obras previas",
+        "partida": "1.4.2",
+        "cantidad": 28.0,
+        "unidad": "m2",
+        "tipo_cantidad": "adicional",
+        "motivo": "Se solicita demolición del pavimento existente con retiro de escombros por 28 m2. El ítem 1.4.2 es Demolicion volumenes existentes en gl, pero al medirse en m2 no es equivalente exacto, por lo que se propone la partida más cercana y se marca duda de calce.",
+        "citas": [
+          {
+            "documento": "peticion",
+            "fragmento": "b) Demolición del pavimento existente donde se emplazará el escenario, con retiro de escombros: 28 m2.",
+            "pagina": null
+          },
+          {
+            "documento": "contrato",
+            "fragmento": "Demolicion volumenes existentes",
+            "pagina": null
+          }
+        ],
+        "dudas": [
+          {
+            "tipo": "calce",
+            "texto": "El contrato mide la demolición en gl y la petición pide 28 m2."
+          }
+        ]
+      },
+      {
+        "id": "fundaciones_hormigon",
+        "descripcion": "Fundaciones del escenario en hormigón G-25",
+        "capitulo": "Obra gruesa",
+        "partida": "2.1.2",
+        "cantidad": 9.3,
+        "unidad": "m3",
+        "tipo_cantidad": "adicional",
+        "motivo": "Se solicita fundaciones en hormigón G-25 por 9,3 m3. El ítem 2.1.2 es Hormigón de Fundaciones G-30. La resistencia G-25 difiere de la G-30 del contrato y de las especificaciones.",
+        "citas": [
+          {
+            "documento": "peticion",
+            "fragmento": "c) Fundaciones del escenario en hormigón G-25: 9,3 m3.",
+            "pagina": null
+          },
+          {
+            "documento": "contrato",
+            "fragmento": "Hormigón de Fundaciones  G-30",
+            "pagina": null
+          },
+          {
+            "documento": "especificaciones",
+            "fragmento": "Las fundaciones se ejecutarán con hormigón grado G-30",
+            "pagina": null
+          }
+        ],
+        "dudas": [
+          {
+            "tipo": "calce",
+            "texto": "La petición solicita hormigón G-25 y el contrato e ítems consideran G-30."
+          }
+        ]
+      },
+      {
+        "id": "enfierradura_fundaciones",
+        "descripcion": "Enfierradura para fundaciones de escenario",
+        "capitulo": "Obra gruesa",
+        "partida": "2.1.4",
+        "cantidad": 380.0,
+        "unidad": "kg",
+        "tipo_cantidad": "adicional",
+        "motivo": "Se solicita enfierradura para fundaciones por 380 kg. El ítem 2.1.4 es Enfierraduras de fundaciones en kg.",
+        "citas": [
+          {
+            "documento": "peticion",
+            "fragmento": "d) Enfierradura para esas fundaciones: 380 kg.",
+            "pagina": null
+          },
+          {
+            "documento": "contrato",
+            "fragmento": "Enfierraduras de fundaciones",
+            "pagina": null
+          }
+        ],
+        "dudas": []
+      },
+      {
+        "id": "cubierta_policarbonato",
+        "descripcion": "Cubierta de policarbonato de 6 mm",
+        "capitulo": "Obra gruesa",
+        "partida": null,
+        "cantidad": 36.0,
+        "unidad": "m2",
+        "tipo_cantidad": "adicional",
+        "motivo": "Se solicita cubierta de policarbonato de 6 mm por 36 m2. No existe un ítem equivalente en el contrato ni en las especificaciones.",
+        "citas": [
+          {
+            "documento": "peticion",
+            "fragmento": "e) Cubierta de policarbonato de 6 mm sobre el escenario: 36 m2.",
+            "pagina": null
+          }
+        ],
+        "dudas": []
+      },
+      {
+        "id": "piso_deck",
+        "descripcion": "Piso del escenario en deck WPC",
+        "capitulo": "Terminaciones",
+        "partida": null,
+        "cantidad": 26.0,
+        "unidad": "m2",
+        "tipo_cantidad": "adicional",
+        "motivo": "Se solicita piso del escenario en deck WPC por 26 m2. No existe un ítem equivalente en el contrato ni en las especificaciones.",
+        "citas": [
+          {
+            "documento": "peticion",
+            "fragmento": "f) Piso del escenario en deck WPC: 26 m2.",
+            "pagina": null
+          }
+        ],
+        "dudas": []
+      },
+      {
+        "id": "pintura_antideslizante",
+        "descripcion": "Pintura antideslizante en gradas y accesos",
+        "capitulo": "Terminaciones",
+        "partida": "3.2.1",
+        "cantidad": 19.0,
+        "unidad": "m2",
+        "tipo_cantidad": "adicional",
+        "motivo": "Se solicita pintura antideslizante en gradas y accesos por 19 m2. El ítem 3.2.1 es Pintura Chilcorrofin. Las especificaciones indican que para que la superficie sea antideslizante se incorporan granos de cuarzo a la pintura.",
+        "citas": [
+          {
+            "documento": "peticion",
+            "fragmento": "g) Pintura antideslizante en las gradas y accesos del escenario, igual a la de la escalera interior del edificio: 19 m2.",
+            "pagina": null
+          },
+          {
+            "documento": "contrato",
+            "fragmento": "Pintura Chilcorrofin",
+            "pagina": null
+          },
+          {
+            "documento": "especificaciones",
+            "fragmento": "Para que la superficie quede antideslizante, se incorporarán granos de cuarzo fino a la pintura antes de aplicarla.",
+            "pagina": null
+          }
+        ],
+        "dudas": []
+      },
+      {
+        "id": "baranda_metalica",
+        "descripcion": "Baranda metálica de doble pasamanos",
+        "capitulo": "Terminaciones",
+        "partida": "3.11.1",
+        "cantidad": 11.2,
+        "unidad": "ml",
+        "tipo_cantidad": "adicional",
+        "motivo": "Se solicita baranda metálica de doble pasamanos por 11,2 ml. El ítem 3.11.1 es Baranda Metálica en ml. La configuración de doble pasamanos difiere de la baranda normal descrita en las especificaciones.",
+        "citas": [
+          {
+            "documento": "peticion",
+            "fragmento": "h) Baranda metálica de doble pasamanos en el acceso y los costados del escenario: 11,2 ml.",
+            "pagina": null
+          },
+          {
+            "documento": "contrato",
+            "fragmento": "Baranda Metálica",
+            "pagina": null
+          },
+          {
+            "documento": "especificaciones",
+            "fragmento": "En los bordes de la escalera interior se instalará una baranda metálica de 95 cm de altura, con pilares de perfil tubular de acero cada 120 cm y un pasamanos superior de tubo redondo de 50 mm.",
+            "pagina": null
+          }
+        ],
+        "dudas": [
+          {
+            "tipo": "calce",
+            "texto": "La petición solicita doble pasamanos y las especificaciones indican un pasamanos superior."
+          }
+        ]
+      },
+      {
+        "id": "reposicion_pavimento",
+        "descripcion": "Reposición del pavimento de hormigón G-20 del patio",
+        "capitulo": "Obras exteriores",
+        "partida": "4.3.1",
+        "cantidad": 12.0,
+        "unidad": "m2",
+        "tipo_cantidad": "adicional",
+        "motivo": "Se solicita reposición del pavimento de hormigón G-20 del patio en los bordes por 12 m2. El ítem 4.3.1 es Pavimento patio hormigón G-20 en m2.",
+        "citas": [
+          {
+            "documento": "peticion",
+            "fragmento": "i) Reposición del pavimento de hormigón G-20 del patio en los bordes intervenidos: 12 m2.",
+            "pagina": null
+          },
+          {
+            "documento": "contrato",
+            "fragmento": "Pavimento patio hormigón G-20",
+            "pagina": null
+          },
+          {
+            "documento": "especificaciones",
+            "fragmento": "El pavimento del patio será de hormigón grado G-20, de 10 cm de espesor",
+            "pagina": null
+          }
+        ],
+        "dudas": []
+      },
+      {
+        "id": "proyectores_led",
+        "descripcion": "Suministro e instalación de proyectores LED de 150 W",
+        "capitulo": "Obras exteriores",
+        "partida": null,
+        "cantidad": null,
+        "unidad": "Unid",
+        "tipo_cantidad": "ambigua",
+        "motivo": "Se solicita suministro e instalación de proyectores LED de 150 W sin indicar cantidad. No existe un ítem equivalente en el contrato.",
+        "citas": [
+          {
+            "documento": "peticion",
+            "fragmento": "j) Suministro e instalación de proyectores LED de 150 W para iluminar el escenario.",
+            "pagina": null
+          }
+        ],
+        "dudas": []
+      }
+    ]
+  }
+}

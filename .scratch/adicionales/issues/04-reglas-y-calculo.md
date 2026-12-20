@@ -13,7 +13,7 @@ Código puro, sin modelo: recibe partidas y trabajos calzados, y devuelve clase,
 - [x] Recalcula al cambiar partida, cantidad o precio.
 - [x] Una cita inválida o una duda marcada por `agent/` da "requiere revisión".
 - [x] `PATCH /analisis/{id}/trabajos/{trabajo_id}` guarda el cambio y devuelve el análisis recalculado.
-- [ ] Sin precio no hay monto, y el trabajo no entra en la solicitud.
+- [x] Sin precio no hay monto, y el trabajo no entra en la solicitud.
 
 ## Cambio por el anexo
 
@@ -26,7 +26,7 @@ Código puro, sin modelo: recibe partidas y trabajos calzados, y devuelve clase,
 
 ## Avance
 
-Las reglas están en `domain/reglas.py`. El `PATCH` está en `app/rutas_trabajos.py`. Falta la solicitud (06).
+Las reglas están en `domain/reglas.py`. El `PATCH` está en `app/rutas_trabajos.py`. El presupuesto descargable (06) se arma en `output/anexo.py`.
 
 - En el `PATCH`, `cantidad` es la cantidad adicional que se cobra. Ingresarla resuelve las dudas de cantidad y de cita; las de calce se resuelven al enviar `partida`, aunque sea la misma.
 - Con partida, el precio es el del contrato; la persona solo pone precio en partidas nuevas.
@@ -43,4 +43,4 @@ Corregido:
 - Las reglas usan `domain/modelos.py`; `capitulo` y la página de la cita llegan a la respuesta.
 - El caso de la demo se comprueba completo por HTTP: total $15.870.828 y 0,71 %.
 
-Falta comprobar que un trabajo sin precio no entra en la solicitud, cuando exista: [Solicitud descargable](06-solicitud-descargable.md).
+Comprobado por HTTP en `tests/test_anexo.py`: un trabajo sin precio no se puede aprobar ni entra en el [presupuesto descargable](06-solicitud-descargable.md); al ingresar el precio y aprobarlo, entra.

@@ -12,7 +12,7 @@ La gestión de trabajos extraordinarios en construcción requiere revisar contra
 
 ## Nuestra solución
 
-Anex OS es un agente de inteligencia artificial que transforma las solicitudes de trabajos extraordinarios del mandante en presupuestos de anexos contractuales, combinando interpretación documental, trazabilidad, reglas financieras deterministas y revisión humana.
+AnexOS es un agente de inteligencia artificial que transforma las solicitudes de trabajos extraordinarios del mandante en presupuestos de anexos contractuales, combinando interpretación documental, trazabilidad, reglas financieras deterministas y revisión humana.
 
 ## Flujo de trabajo del MVP
 

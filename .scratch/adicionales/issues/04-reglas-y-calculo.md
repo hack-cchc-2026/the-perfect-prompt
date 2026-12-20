@@ -17,10 +17,10 @@ Código puro, sin modelo: recibe partidas y trabajos calzados, y devuelve clase,
 
 ## Cambio por el anexo
 
-- [ ] Costo directo, gastos generales, utilidades, total neto, IVA y total, comprobados con el caso de la spec.
-- [ ] El total neto del contrato se recibe como dato; ya no se suma desde las partidas.
-- [ ] Porcentaje contra el tope de 20 % y complemento de garantía.
-- [ ] Una cantidad adicional que cabe en la del contrato se cobra completa.
+- [x] Costo directo, gastos generales, utilidades, total neto, IVA y total, comprobados con el caso de la spec.
+- [x] El total neto del contrato se recibe como dato; ya no se suma desde las partidas.
+- [x] Porcentaje contra el tope de 20 % y complemento de garantía.
+- [x] Una cantidad adicional que cabe en la del contrato se cobra completa.
 - [x] Una duda de calce se resuelve al confirmar o cambiar la partida, sin reingresar la cantidad. Caso: hormigón G-25, sin partida y a $175.000, da $1.627.500.
 - [x] Las dudas que no son de calce, como una cita inválida o una cantidad ambigua, no se borran al confirmar la partida. Cada duda lleva un tipo: ver [Ajustar la API al anexo](../../plan-adicionales/issues/10-ajustar-la-api-al-anexo.md).
 
@@ -32,3 +32,4 @@ Las reglas están en `domain/reglas.py`. Faltan el `PATCH` y la solicitud, que e
 - Con partida, el precio es el del contrato; la persona solo pone precio en partidas nuevas.
 - No se aprueba un trabajo sin monto, y corregir uno aprobado lo deja pendiente.
 - Se guarda un `Registro` por trabajo (lo extraído, la corrección y la decisión); clase y montos se recalculan siempre.
+- `resumir` recibe el total neto del contrato y entrega los totales del anexo. `total_adicionales` es el total neto. `supera_tope` y `garantia_complementaria` son campos nuevos, aún no acordados para la API.

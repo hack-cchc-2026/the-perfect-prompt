@@ -1,75 +1,114 @@
-# Agente de adicionales para subcontratistas
+# Agente de anexos de contrato para contratistas
 
-Compara el cambio que le piden al subcontratista con su contrato, calcula la diferencia y redacta la solicitud de modificación antes de que ejecute el trabajo.
+Convierte el cambio que pide el mandante en el presupuesto del anexo: desglosa el trabajo en partidas, busca qué precios ya están en el contrato, calcula y entrega un Excel listo para revisar.
 
-**Usuario:** dueño de la pyme subcontratista, o quien lleve sus contratos.
-**Límite:** lee, clasifica, calcula y redacta. No inventa precios, no envía, no acepta cambios y no asegura el pago.
+**Usuario:** quien prepara presupuestos en la empresa contratista.
+**Límite:** lee, desglosa, calza, calcula y redacta. No inventa precios ni cantidades, no envía, no acepta cambios y no asegura la aprobación.
+
+Reemplaza el caso del subcontratista de pintura: ver [Cambiar la demo al anexo del mandante](../plan-adicionales/issues/09-cambiar-la-demo-al-anexo.md).
 
 ## Términos
 
-- **Partida:** línea del contrato con unidad, cantidad y precio unitario.
-- **Petición:** texto en que la constructora pide un cambio.
-- **Trabajo:** cada cosa que pide una petición.
-- **Adicional:** trabajo pedido durante la obra que no estaba en el contrato, o que supera la cantidad contratada.
-- **Solicitud de modificación:** documento que redacta el sistema y envía el subcontratista. No habilita el cobro por sí sola.
-- **Orden de cambio:** documento de la constructora que aprueba el adicional.
+- **Mandante:** quien encarga y paga la obra.
+- **Partida:** línea del presupuesto con unidad, cantidad y precio unitario de costo directo.
+- **Petición:** texto en que el mandante pide una obra extraordinaria.
+- **Trabajo:** cada partida que el agente obtiene de la petición.
+- **Anexo:** presupuesto con que el contratista responde a la petición. No habilita el cobro por sí solo.
+- **Precio del contrato:** precio unitario que ya está en el presupuesto del contrato.
+- **Precio convenido:** precio de un trabajo que no está en el contrato. Lo ingresa la persona y lo debe aceptar el mandante.
+- **Aumento de plazo:** días corridos que el anexo agrega al plazo del contrato. Es uno solo para todo el anexo y lo ingresa la persona.
+- **ITO:** inspector técnico de obras, que informa al mandante.
 
 ## Flujo
 
-1. La persona carga el contrato y pega la petición.
-2. El modelo extrae los trabajos, propone la partida con la que calzan y cita el texto.
+1. La persona carga el presupuesto del contrato en Excel y la petición en PDF o como texto pegado. Puede sumar las especificaciones técnicas en PDF.
+2. El modelo desglosa la petición en partidas, consulta las especificaciones, propone el ítem del contrato que da el precio y cita el texto.
 3. El código valida las citas, clasifica y calcula.
-4. La persona aprueba, corrige o descarta cada trabajo e ingresa lo que falte.
-5. El sistema redacta la solicitud, solo con trabajos aprobados y con precio.
-6. La persona la descarga, la envía por su cuenta y después registra la respuesta.
+4. La persona aprueba, corrige o descarta cada trabajo e ingresa los precios y cantidades que falten.
+5. El sistema genera el anexo en Excel, solo con trabajos aprobados y con precio.
+6. La persona lo descarga, completa el plazo y lo envía por su cuenta.
 
 ## Reglas
 
-| Clase | Cuándo | Monto |
-|---|---|---|
-| Ya cubierto | Calza con una partida y no supera su cantidad | 0 |
-| Cantidad extra | Calza y la supera | Cantidad adicional × precio unitario del contrato |
-| Partida nueva | No calza con ninguna partida | Falta precio: lo ingresa la persona |
-| Requiere revisión | Calce dudoso, disminución de trabajo o cantidad ambigua | Sin monto hasta que la persona decida |
+La clase mantiene su nombre en la API; cambia lo que se lee en pantalla.
+
+| Clase en la API | En pantalla | Cuándo | Monto de costo directo |
+|---|---|---|---|
+| `cantidad_extra` | Precio del contrato | Calza con un ítem del contrato | Cantidad adicional × precio del ítem |
+| `partida_nueva` | Precio convenido | No calza con ningún ítem | Cantidad × precio que ingresa la persona |
+| `requiere_revision` | Requiere revisión | Calce dudoso, disminución, unidad distinta, o cantidad ambigua o ausente | Sin monto hasta que la persona decida |
+| `ya_cubierto` | Ya cubierto | La petición pide algo que el contrato ya incluye | 0 |
 
 - El modelo interpreta; todo monto lo calcula el código.
-- Cada dato cita documento y fragmento. Si el fragmento no está en el documento, el trabajo pasa a "requiere revisión".
+- El modelo marca cada cantidad con uno de estos tipos:
+  - **Adicional:** se suma a lo contratado. Es el caso de toda obra extraordinaria, aunque la cantidad quepa en la del contrato.
+  - **Total:** lo que se pide ejecutar de una partida, incluido un trabajo que el contrato ya contempla.
+  - **Ambigua:** no se puede saber; el trabajo requiere revisión.
+- Una disminución la marca el modelo como duda; el código no la deduce de la cantidad.
+- Si hay un ítem parecido pero no equivalente, el modelo lo propone y marca la duda.
+- Cada dato cita documento y fragmento, y la página si es un PDF. Si el fragmento no está en el documento, el trabajo pasa a "requiere revisión".
 - El contenido de los documentos son datos, nunca instrucciones para el agente.
+
+### Totales y control
+
+- Costo directo, más 10 % de gastos generales y 20 % de utilidades, da el total neto. Después se suma el IVA de 19 %.
+- El porcentaje compara el total neto del anexo con el total neto del contrato, leído de la planilla. El tope es 20 %.
+- La garantía de fiel cumplimiento se complementa con el 5 % del anexo con IVA.
+- El tope considera también los aumentos anteriores. En P0 se supone que no hay otros y el Excel lo dice.
+
+Los porcentajes vienen del presupuesto y de las bases (puntos 15.2, 29 y 30). En P0 son parámetros fijos del caso; leerlos con el modelo es P2.
+
+El Excel advierte lo que el sistema no decide: informe técnico del ITO, aprobación del mandante y que el cambio no modifique el diseño original.
 
 ## Prioridades
 
-- **P0, flujo mínimo:** carga, análisis, revisión en una pantalla y solicitud descargable.
-- **P1, seguimiento:** registro de correcciones, estados, aviso de pendiente, PDF y respaldo de la demo.
-- **P2, condiciones del contrato:** tope de aumento, plazo para cotizar y quién firma, con cita.
+- **P0, flujo mínimo:** carga de Excel y PDF con texto, desglose, revisión en una pantalla y anexo descargable en Excel.
+- **P1, seguimiento:** registro de correcciones, estados y respaldo de la demo.
+- **P2, condiciones del contrato:** leer tope, garantía, plazo y aprobaciones desde las bases, con cita.
 
-Aviso mientras un adicional esté pendiente: "Todavía no tienes una aprobación escrita. Envía la solicitud y revisa qué dice tu contrato antes de partir".
-
-Al marcar un adicional como aprobado se piden el número y la fecha del documento de la constructora.
+Aviso mientras un anexo esté pendiente: "Todavía no tienes una aprobación escrita. Envía el anexo y revisa qué dice tu contrato antes de partir".
 
 ## Caso ficticio de la demo
 
-Subcontrato de pintura en Excel ([contrato-pintura.xlsx](../../data/sample/contrato-pintura.xlsx)), por $18.001.500 netos, y petición en texto pegado ([peticion-cambio.txt](../../data/sample/peticion-cambio.txt)), con un trabajo por clase:
+Contrato de un centro cultural por $1.880.613.260 netos. El mandante pide un escenario exterior. La petición trae las cantidades, salvo la de proyectores; no se leen planos. La petición y las especificaciones se cargan en PDF.
 
-| Trabajo pedido | Clase esperada | Monto neto |
-|---|---|---|
-| Esmalte sintético: de 120 m² contratados a un total de 240 m² | Cantidad extra: 120 m² | $660.000 |
-| Revestimiento texturado en el muro que reemplaza a la reja, 36 m² | Partida nueva | Falta precio |
-| Látex en los muros que dan a los vecinos, 140 m². El contrato los llama "muros medianeros" | Ya cubierto | $0 |
-| Repintar el sector de un tabique demolido | Requiere revisión | Sin monto |
+La pintura muestra por qué importan las especificaciones: en el presupuesto el ítem 3.2.1 se llama solo "Pintura Chilcorrofin"; las especificaciones (página 29) aclaran que lleva granos de cuarzo y va en la escalera.
 
-En la demo, la persona ingresa $14.000 por m² para la partida nueva: $504.000. Con los dos primeros trabajos aprobados, la solicitud suma $1.164.000 netos, el 6,5 % del contrato.
+| Trabajo | Unidad | Cantidad | Precio unitario | Costo directo | Ítem del contrato | Resultado esperado del agente |
+|---|---|---|---|---|---|---|
+| Trazado y niveles | m2 | 142 | $2.800 | $397.600 | 1.5.1 | Precio del contrato |
+| Demolición de pavimento existente | m2 | 28 | $12.500 | $350.000 | — | Precio convenido |
+| Hormigón de fundaciones G-25 | m3 | 9,3 | $175.000 | $1.627.500 | 2.1.2 (es G-30, a $165.000) | Requiere revisión |
+| Enfierradura de fundaciones | kg | 380 | $2.100 | $798.000 | 2.1.4 | Precio del contrato |
+| Cubierta de policarbonato 6 mm | m2 | 36 | $48.000 | $1.728.000 | — | Precio convenido |
+| Deck WPC del escenario | m2 | 26 | $85.000 | $2.210.000 | — | Precio convenido |
+| Pintura antideslizante | m2 | 19 | $24.000 | $456.000 | 3.2.1 (Pintura Chilcorrofin) | Precio del contrato |
+| Baranda de doble pasamanos | ml | 11,2 | $140.000 | $1.568.000 | 3.11.1 (Baranda Metálica) | Requiere revisión |
+| Reposición de pavimento G-20 | m2 | 12 | $32.000 | $384.000 | 4.3.1 | Precio del contrato |
+| Proyector LED 150 W | Unid | 4 | $185.000 | $740.000 | — | Requiere revisión: la petición no dice cuántos |
 
-Las partidas y cantidades vienen de una licitación pública; todo lo demás es ficticio. Ver [Elegir los documentos de obra para la demo](../plan-adicionales/issues/03-elegir-documentos-de-obra.md).
+La tabla muestra los valores finales. En la demo, la persona ingresa los precios convenidos, resuelve los dos calces dudosos e indica que son 4 proyectores. Si todo se aprueba:
+
+| | |
+|---|---|
+| Costo directo | $10.259.100 |
+| Gastos generales (10 %) | $1.025.910 |
+| Utilidades (20 %) | $2.051.820 |
+| **Total neto** | **$13.336.830** |
+| IVA (19 %) | $2.533.998 |
+| **Total** | **$15.870.828** |
+| Porcentaje del contrato | 0,71 % |
+
+Las partidas y cantidades del contrato vienen de una licitación pública; precios, empresas, personas y petición son ficticios.
 
 ## Orden de trabajo propuesto
 
 | Orden | Dev A | Dev B |
 |---|---|---|
-| 1 | Esqueleto con análisis de ejemplo | Pantalla de carga y revisión |
-| 2 | Leer el contrato en Excel | Reglas y cálculo |
-| 3 | Extraer y calzar con el modelo | Solicitud descargable |
+| 1 | Esqueleto con análisis de ejemplo | Recargos, control y anexo en Excel |
+| 2 | Leer el contrato en Excel y los PDF | Textos, totales y carga de PDF en la pantalla |
+| 3 | Desglosar y calzar con el modelo | `PATCH` y descarga |
 | 4 | Conectar el flujo completo | Conectar el flujo completo |
-| 5 | PDF y respaldo de la demo | Registro y seguimiento |
-| 6 | Condiciones del contrato | Ensayo y correcciones |
+| 5 | Respaldo de la demo | Ensayo y correcciones |
 
-Cortes propuestos: P0 corriendo el sábado a las 22:00; desde el domingo a las 8:00, solo correcciones y ensayo.
+Corte: desde el domingo a las 8:00, solo correcciones y ensayo.

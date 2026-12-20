@@ -1,122 +1,92 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState } from 'react'
+import { cambiarTrabajo, consultarAnalisis, crearAnalisis, modoEjemplo } from './api'
+import { Carga } from './Carga'
+import { Revision } from './Revision'
+import type { Analisis, CambioTrabajo } from './tipos'
 
-function App() {
-  const [count, setCount] = useState(0)
+const ESPERA_MS = 2000
+
+export default function App() {
+  const [contrato, setContrato] = useState<File | null>(null)
+  const [peticion, setPeticion] = useState('')
+  const [idEnCurso, setIdEnCurso] = useState<string | null>(null)
+  const [enviando, setEnviando] = useState(false)
+  const [analisis, setAnalisis] = useState<Analisis | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!idEnCurso) return
+    let activo = true
+    let reloj: ReturnType<typeof setTimeout>
+
+    async function consultar(id: string) {
+      try {
+        const a = await consultarAnalisis(id)
+        if (!activo) return
+        if (a.estado === 'procesando') {
+          reloj = setTimeout(() => consultar(id), ESPERA_MS)
+          return
+        }
+        if (a.estado === 'error') setError(a.error ?? 'No se pudo analizar la petición. Vuelve a intentar.')
+        else setAnalisis(a)
+      } catch (e) {
+        if (!activo) return
+        setError((e as Error).message)
+      }
+      setIdEnCurso(null)
+    }
+
+    consultar(idEnCurso)
+    return () => {
+      activo = false
+      clearTimeout(reloj)
+    }
+  }, [idEnCurso])
+
+  async function analizar() {
+    if (!contrato) return
+    setError(null)
+    setEnviando(true)
+    try {
+      setIdEnCurso(await crearAnalisis(contrato, peticion))
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setEnviando(false)
+    }
+  }
+
+  async function cambiar(trabajoId: string, cambio: CambioTrabajo) {
+    if (!analisis) return
+    setAnalisis(await cambiarTrabajo(analisis.id, trabajoId, cambio))
+  }
 
   return (
     <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
+      {modoEjemplo && (
+        <p className="aviso-ejemplo">
+          Modo ejemplo: sin servidor conectado. El resultado es siempre el caso ficticio de pintura.
+        </p>
+      )}
+      {analisis ? (
+        <Revision
+          analisis={analisis}
+          contrato={contrato?.name ?? 'Contrato'}
+          peticion={peticion}
+          onCambiar={cambiar}
+          onVolver={() => setAnalisis(null)}
+        />
+      ) : (
+        <Carga
+          contrato={contrato}
+          peticion={peticion}
+          analizando={enviando || idEnCurso !== null}
+          error={error}
+          onContrato={setContrato}
+          onPeticion={setPeticion}
+          onAnalizar={analizar}
+        />
+      )}
     </>
   )
 }
-
-export default App

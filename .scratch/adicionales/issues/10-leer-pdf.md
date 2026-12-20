@@ -1,12 +1,16 @@
-# Leer contrato y petición en PDF
+# Leer la petición y las especificaciones en PDF
 
 Status: ready-for-agent
-Prioridad: P1
-Responsable propuesto: Dev A
-Blocked by: 07, decisión "Decidir si el PDF entra en P0"
+Prioridad: P0
+Responsable propuesto: Dev A (lectura) y Dev B (pantalla)
+Blocked by: 01
 
-Si la decisión lo pasa a P0, se hace después de "Leer el contrato en Excel" y deja de depender del flujo completo.
+Entra un PDF con texto y sale su texto por página. El presupuesto del contrato sigue en Excel. Ver [Decidir si el PDF entra en P0](../../plan-adicionales/issues/06-formatos-de-entrada-en-p0.md).
 
-- [ ] Tests primero, con un PDF con texto y tabla de partidas.
-- [ ] Cada dato cita la página.
-- [ ] Un PDF escaneado muestra un error claro.
+- [ ] Lo primero es crear en `data/sample/` la petición ficticia en PDF, con los 10 trabajos de la spec y sus cantidades, salvo la de proyectores. Sin ella no se puede probar la extracción (05).
+- [ ] Tests primero, con esa petición.
+- [ ] Cada fragmento citado se valida contra el texto y lleva su página. La comparación ignora todos los espacios y saltos de línea.
+- [ ] Leer con `pypdf`: en las especificaciones de la licitación separa bien las palabras, mientras que `pdfplumber` las pega ("PinturaChilcorrofinosimilar").
+- [ ] El agente busca en las especificaciones por descripción, no por código: las dos numeraciones no siempre coinciden.
+- [ ] Un PDF escaneado o sin texto muestra un error claro.
+- [ ] La pantalla acepta la petición en PDF o pegada, y las especificaciones en PDF como documento opcional.

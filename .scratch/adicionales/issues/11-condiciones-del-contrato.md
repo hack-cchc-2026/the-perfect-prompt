@@ -3,7 +3,7 @@
 Status: needs-info
 Prioridad: P2
 Responsable propuesto: Dev A
-Blocked by: 08, 09, 10
+Blocked by: 08, 09
 
 - [ ] Busca tope de aumento, plazo para cotizar, quién firma y si se puede esperar el precio.
 - [ ] Cada condición lleva cita; si no aparece, dice "no encontrado".

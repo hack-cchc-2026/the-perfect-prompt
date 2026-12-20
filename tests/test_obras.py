@@ -74,6 +74,19 @@ def test_la_lista_parte_por_la_ultima_obra(cliente):
     assert [o["id"] for o in cliente.get("/obras").json()] == [segunda["id"], primera["id"]]
 
 
+def test_cargar_la_misma_obra_no_la_repite(cliente):
+    obra = crear(cliente)
+    assert crear(cliente) == obra
+    assert cliente.get("/obras").json() == [obra]
+
+
+def test_con_otros_documentos_es_otra_obra(cliente):
+    """El mismo presupuesto con las bases agregadas después no reemplaza a la obra guardada."""
+    crear(cliente, {"contrato": CONTRATO})
+    crear(cliente)
+    assert len(cliente.get("/obras").json()) == 2
+
+
 def test_dos_solicitudes_usan_los_mismos_documentos(cliente, modelo):
     """El prompt es el mismo que con los archivos cargados: así el respaldo grabado también sirve."""
     cliente.post("/analisis", files=cargar(COMPLETA), data={"peticion": "Escenario exterior"})

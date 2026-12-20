@@ -207,7 +207,18 @@ class AlmacenAnalisis:
 
 
     def guardar_obra(self, nombre, archivos):
-        """`archivos` trae (tipo, nombre del archivo, contenido)."""
+        """`archivos` trae (tipo, nombre del archivo, contenido).
+
+        Con los mismos documentos de una obra guardada, devuelve esa y no la repite.
+        """
+
+        contenidos = {tipo: contenido for tipo, _, contenido in archivos}
+
+        for guardada in self.listar_obras():
+
+            if self.cargar_documentos(guardada["id"]) == contenidos:
+
+                return guardada
 
         obra = {
             "id": str(uuid4()),

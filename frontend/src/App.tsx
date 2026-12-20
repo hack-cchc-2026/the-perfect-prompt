@@ -122,7 +122,7 @@ export default function App() {
       if (!d.obra && !modoEjemplo) {
         const obra = await guardarObra(d)
         d = { ...d, obra, contrato: null, especificaciones: null, bases: null }
-        setObras((guardadas) => [obra, ...guardadas])
+        setObras((guardadas) => [obra, ...guardadas.filter((o) => o.id !== obra.id)])
         setDocumentos(d)
       }
       const id = await crearAnalisis(d)

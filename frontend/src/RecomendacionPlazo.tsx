@@ -149,8 +149,7 @@ export function RecomendacionPlazo({ analisis, bloqueado, onCambiar }: Props) {
           {recomendacion.faltantes.length > 0 && (
             <p>Falta completar: {recomendacion.faltantes.join(', ')}.</p>
           )}
-          {recomendacion.motivos.map((motivo) => <p key={motivo}>{motivo}</p>)}
-          <dl className="sustento">
+          <dl className="sustento comparacion-plazo">
             <div>
               <dt>Utilidad del presupuesto</dt>
               <dd>
@@ -165,6 +164,11 @@ export function RecomendacionPlazo({ analisis, bloqueado, onCambiar }: Props) {
                 <small>{recomendacion.multa.origen}</small>
               </dd>
             </div>
+          </dl>
+          <details className="sustento-plazo">
+          <summary>Sustento</summary>
+          {recomendacion.motivos.map((motivo) => <p key={motivo}>{motivo}</p>)}
+          <dl className="sustento">
             <div>
               <dt>Resultado</dt>
               <dd>
@@ -219,6 +223,7 @@ export function RecomendacionPlazo({ analisis, bloqueado, onCambiar }: Props) {
             </dl>
           )}
           {ejecucion?.aviso && <p className="aviso-subcontratado">{ejecucion.aviso}</p>}
+          </details>
         </div>
         )}
         </div>
@@ -266,49 +271,25 @@ function PropuestaPlazo({ sugerencia, aceptada, coincide, guardado, ajustando, o
     <div className="propuesta-plazo">
       <h3>Propuesta del agente</h3>
       {puedeAceptar ? (
-        <dl className="sustento">
-          <div>
-            <dt>Días que agregan los trabajos</dt>
-            <dd>
-              {cantidad(dias.valor as number)} días
-              <small>{dias.origen}</small>
-            </dd>
-          </div>
-          <div>
-            <dt>Holgura</dt>
-            <dd>
-              {cantidad(holgura.valor as number)} días
-              <small>{holgura.origen}</small>
-            </dd>
-          </div>
-          <div>
-            <dt>Ampliación de plazo que se pedirá</dt>
-            <dd>
-              {cantidad(ampliacion.valor as number)} días
-              <small>{ampliacion.origen}</small>
-            </dd>
-          </div>
-        </dl>
+        <>
+          <p className="propuesta-cifra">
+            <strong>{cantidad(ampliacion.valor as number)} días</strong> de ampliación de plazo
+          </p>
+          <p className="nota">
+            Los trabajos agregan {cantidad(dias.valor as number)} días y la holgura cubre {cantidad(holgura.valor as number)}.
+          </p>
+        </>
       ) : (
         <p className="nota">{dias.origen}</p>
-      )}
-      {detalle.length > 0 && (
-        <details>
-          <summary>Cómo se estimaron los días</summary>
-          <ul className="nota">
-            {detalle.map((d) => (
-              <li key={d.id}>{d.descripcion}: {d.calculo} = {cantidad(Math.round(d.dias * 10) / 10)} días</li>
-            ))}
-          </ul>
-        </details>
       )}
       {noEstimados.length > 0 && (
         <p className="nota">No se contaron: {noEstimados.join(' ')}</p>
       )}
       {!coincide && CAMPOS.some(({ campo }) => guardado[campo] !== null) && (
         <p className="nota">
-          La recomendación usa los valores guardados ({CAMPOS.map(({ campo }) => guardado[campo] ?? '—').join(' · ')}
-          {' '}días agregados · holgura · ampliación), que difieren de esta propuesta.
+          La recomendación usa los valores guardados (
+          {CAMPOS.map(({ campo, titulo }) => `${titulo}: ${guardado[campo] ?? '—'}`).join('; ')}
+          ), que difieren de esta propuesta.
         </p>
       )}
       <div className="propuesta-acciones">
@@ -319,6 +300,23 @@ function PropuestaPlazo({ sugerencia, aceptada, coincide, guardado, ajustando, o
           {ajustando ? 'Ocultar campos' : 'Ajustar'}
         </button>
       </div>
+      {puedeAceptar && (
+        <details className="calculo-plazo">
+          <summary>Cómo se calculó</summary>
+          <dl className="sustento">
+            <div><dt>Días que agregan los trabajos</dt><dd>{cantidad(dias.valor as number)} días<small>{dias.origen}</small></dd></div>
+            <div><dt>Holgura</dt><dd>{cantidad(holgura.valor as number)} días<small>{holgura.origen}</small></dd></div>
+            <div><dt>Ampliación de plazo que se pedirá</dt><dd>{cantidad(ampliacion.valor as number)} días<small>{ampliacion.origen}</small></dd></div>
+          </dl>
+          {detalle.length > 0 && (
+            <ul className="nota">
+              {detalle.map((d) => (
+                <li key={d.id}>{d.descripcion}: {d.calculo} = {cantidad(Math.round(d.dias * 10) / 10)} días</li>
+              ))}
+            </ul>
+          )}
+        </details>
+      )}
     </div>
   )
 }

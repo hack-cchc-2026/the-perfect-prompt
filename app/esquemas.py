@@ -107,6 +107,10 @@ class AnalisisRespuesta(Modelo):
     )
 
 
+class CotizarSolicitud(Modelo):
+    consulta: str | None = Field(default=None, max_length=200)
+
+
 class BuscarPreciosSolicitud(Modelo):
     query: str = Field(min_length=2, max_length=200)
 

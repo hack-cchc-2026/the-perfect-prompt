@@ -141,6 +141,15 @@ export function cambiarPlazo(id: string, cambio: CambioPlazo): Promise<Analisis>
   })
 }
 
+export function cotizarTrabajo(id: string, trabajoId: string, consulta: string): Promise<Analisis> {
+  if (modoEjemplo) return Promise.reject(new Error('La búsqueda de precios requiere conectar el servidor.'))
+  return pedir(`/analisis/${id}/trabajos/${trabajoId}/cotizar`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ consulta }),
+  })
+}
+
 export async function buscarPrecios(query: string): Promise<ResultadoPrecioWeb[]> {
   if (modoEjemplo) throw new Error('La búsqueda web requiere conectar el servidor.')
   const respuesta = await pedir<{ resultados: ResultadoPrecioWeb[] }>('/precios/buscar', {

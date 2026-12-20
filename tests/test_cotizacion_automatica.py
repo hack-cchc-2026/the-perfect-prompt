@@ -195,3 +195,35 @@ def test_no_autocompleta_sin_evidencia():
     assert calcular(registros[0], []).precio_unitario is None
     assert referencias["T1"]["estado"] == "requiere_validacion"
     assert referencias["T1"]["seleccionada"] is None
+
+
+def cotizacion(precio_neto=10000, apta=True):
+    return CotizacionValidada(
+        proveedor="Proveedor", producto="Deck WPC", url="https://p.cl/deck",
+        fragmento="Deck WPC $11.900 m2", precio_publicado=11900, precio_neto=precio_neto,
+        unidad="m2", incluye_iva=True, alcance="suministro", apta=apta, observaciones=[],
+    )
+
+
+def test_cotizar_uno_usa_la_consulta_escrita_y_no_cambia_el_precio():
+    from app.cotizacion import cotizar_trabajo_unico
+
+    buscador = Mock(return_value=[cotizacion()])
+    referencia = cotizar_trabajo_unico(crear_registro(), [], "  deck wpc 140x25  ", buscador)
+
+    buscador.assert_called_once_with(descripcion="deck wpc 140x25", unidad="m2")
+    assert referencia["estado"] == "requiere_validacion"
+    assert referencia["seleccionada"] is None
+    assert len(referencia["alternativas"]) == 1
+
+
+def test_cotizar_uno_sin_consulta_usa_la_descripcion_del_analisis():
+    from app.cotizacion import cotizar_trabajo_unico
+
+    buscador = Mock(return_value=[])
+    referencia = cotizar_trabajo_unico(crear_registro(), [], None, buscador)
+
+    buscador.assert_called_once_with(
+        descripcion="Suministro de deck WPC | 26 m2 de deck WPC", unidad="m2"
+    )
+    assert referencia == {"estado": "sin_precio", "seleccionada": None, "alternativas": []}

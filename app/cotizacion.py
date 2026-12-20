@@ -126,3 +126,25 @@ def cotizar_partidas_nuevas(
         actualizados.append(nuevo)
 
     return actualizados, referencias
+
+
+def cotizar_trabajo_unico(registro, partidas, consulta=None, cotizador=None):
+    """Cotiza un trabajo a pedido de la persona. Muestra referencias; no cambia el precio."""
+    if cotizador is None:
+        cotizador = cotizar_trabajo
+
+    trabajo = calcular(registro, list(partidas))
+    if not trabajo.unidad:
+        raise ValueError("El trabajo no tiene unidad, así que no se puede comparar precios.")
+
+    descripcion = (consulta or "").strip() or " | ".join(
+        [trabajo.descripcion]
+        + [cita.fragmento for cita in trabajo.citas if cita.documento == "peticion"]
+    )
+    resultados = deduplicar_cotizaciones(cotizador(descripcion=descripcion, unidad=trabajo.unidad))
+    aptas = any(c.apta and c.precio_neto for c in resultados)
+    return {
+        "estado": "requiere_validacion" if aptas else "sin_precio",
+        "seleccionada": None,
+        "alternativas": [c.model_dump(mode="json") for c in resultados],
+    }

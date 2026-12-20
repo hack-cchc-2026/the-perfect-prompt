@@ -1,16 +1,17 @@
 import { useId, useState, type FormEvent } from 'react'
-import { buscarPrecios, modoEjemplo } from './api'
+import { modoEjemplo } from './api'
 import { cantidad, leerNumero, monto } from './formato'
-import type { CambioTrabajo, ResultadoPrecioWeb, Trabajo } from './tipos'
+import type { CambioTrabajo, Trabajo } from './tipos'
 
 interface Props {
   trabajo: Trabajo
   guardando: boolean
   onGuardar: (cambio: CambioTrabajo) => void
   onCancelar: () => void
+  onCotizar: (consulta: string) => Promise<void>
 }
 
-export function Correccion({ trabajo: t, guardando, onGuardar, onCancelar }: Props) {
+export function Correccion({ trabajo: t, guardando, onGuardar, onCancelar, onCotizar }: Props) {
   const id = useId()
   const [origen, setOrigen] = useState(t.partida ? 'contrato' : 'nueva')
   const [partida, setPartida] = useState(t.partida ?? '')
@@ -19,7 +20,7 @@ export function Correccion({ trabajo: t, guardando, onGuardar, onCancelar }: Pro
   const [precio, setPrecio] = useState(!t.partida && t.precio_unitario ? cantidad(t.precio_unitario) : '')
   const [error, setError] = useState<string | null>(null)
   const [consulta, setConsulta] = useState(t.descripcion)
-  const [resultados, setResultados] = useState<ResultadoPrecioWeb[]>([])
+  const [listo, setListo] = useState(false)
   const [buscando, setBuscando] = useState(false)
   const [errorBusqueda, setErrorBusqueda] = useState<string | null>(null)
 
@@ -45,11 +46,10 @@ export function Correccion({ trabajo: t, guardando, onGuardar, onCancelar }: Pro
 
     setBuscando(true)
     setErrorBusqueda(null)
-    setResultados([])
+    setListo(false)
     try {
-      const encontrados = await buscarPrecios(texto)
-      setResultados(encontrados)
-      if (encontrados.length === 0) setErrorBusqueda('No encontramos resultados. Prueba con marca, modelo o unidad.')
+      await onCotizar(texto)
+      setListo(true)
     } catch (e) {
       setErrorBusqueda((e as Error).message)
     } finally {
@@ -135,7 +135,7 @@ export function Correccion({ trabajo: t, guardando, onGuardar, onCancelar }: Pro
                   value={consulta}
                   onChange={(e) => {
                     setConsulta(e.target.value)
-                    setResultados([])
+                    setListo(false)
                     setErrorBusqueda(null)
                   }}
                 />
@@ -144,45 +144,18 @@ export function Correccion({ trabajo: t, guardando, onGuardar, onCancelar }: Pro
                   disabled={modoEjemplo || buscando || consulta.trim().length < 2}
                   onClick={buscar}
                 >
-                  {buscando ? 'Buscando…' : 'Buscar referencias'}
+                  {buscando ? 'Buscando y validando…' : 'Buscar referencias'}
                 </button>
               </div>
               <p className="nota">
-                Los resultados son referencias, no cotizaciones. Confirma moneda, unidad, IVA, despacho y vigencia.
-                Aplicar un monto solo completa el campo; debes guardar los datos para usarlo.
+                El agente busca, valida y normaliza precios netos. Son referencias, no cotizaciones:
+                confirma unidad, despacho y vigencia.
               </p>
               {modoEjemplo && <p className="nota">Conecta el servidor para habilitar la búsqueda web.</p>}
               {errorBusqueda && <p className="error" role="alert">{errorBusqueda}</p>}
-              {resultados.length > 0 && (
-                <ul className="resultados-precios">
-                  {resultados.map((resultado, indice) => (
-                    <li key={`${resultado.url}-${indice}`}>
-                      <a href={resultado.url} target="_blank" rel="noopener noreferrer">{resultado.titulo}</a>
-                      {resultado.precio_mencionado && (
-                        <p>
-                          Precio mencionado: <strong>{resultado.precio_mencionado}</strong>
-                          {resultado.moneda_detectada !== 'CLP' && ` (${resultado.moneda_detectada})`}
-                        </p>
-                      )}
-                      {resultado.fragmento && <p className="nota">{resultado.fragmento}</p>}
-                      {resultado.monto_detectado !== null && (
-                        <button
-                          type="button"
-                          className="texto"
-                          onClick={() => {
-                            const montoDetectado = resultado.monto_detectado
-                            if (montoDetectado !== null) setPrecio(cantidad(montoDetectado))
-                          }}
-                        >
-                          {resultado.moneda_detectada === 'CLP'
-                            ? 'Usar monto CLP'
-                            : 'Usar monto; confirmar que sea CLP'}
-                        </button>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <p className="nota" role="status">
+                {listo && 'Referencias actualizadas: revísalas junto al motivo y usa la que corresponda.'}
+              </p>
             </div>
           </>
         ) : (

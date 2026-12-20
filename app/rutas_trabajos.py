@@ -1,0 +1,30 @@
+from fastapi import APIRouter, HTTPException
+
+from app.esquemas import AnalisisRespuesta
+from app.persistencia import modificar
+from app.respuesta import armar_respuesta, leer_registros
+from domain.reglas import Cambio, CambioInvalido, aplicar_cambio
+
+router = APIRouter()
+
+
+@router.patch("/analisis/{identificador}/trabajos/{trabajo_id}", response_model=AnalisisRespuesta)
+def cambiar_trabajo(identificador: str, trabajo_id: str, cambio: Cambio):
+    def aplicar(datos: dict) -> dict:
+        if datos["estado"] != "listo":
+            raise HTTPException(409, "El análisis no está listo, así que todavía no se puede corregir.")
+        contrato, registros = leer_registros(datos)
+        posicion = next((i for i, r in enumerate(registros) if r.extraido.id == trabajo_id), None)
+        if posicion is None:
+            raise HTTPException(404, "Trabajo no encontrado.")
+        try:
+            nuevo = aplicar_cambio(registros[posicion], cambio, contrato.partidas)
+        except CambioInvalido as error:
+            raise HTTPException(400, str(error)) from error
+        datos["registros"][posicion] = nuevo.model_dump(mode="json")
+        return datos
+
+    datos = modificar(identificador, aplicar)
+    if datos is None:
+        raise HTTPException(404, "Análisis no encontrado.")
+    return armar_respuesta(datos)

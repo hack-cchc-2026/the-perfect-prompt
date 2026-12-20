@@ -1,5 +1,6 @@
-﻿from uuid import uuid4
+from uuid import uuid4
 from pathlib import Path
+from tempfile import mkdtemp
 
 from fastapi import (
     APIRouter,
@@ -17,48 +18,11 @@ from app.esquemas import (
 
 from app.persistencia import guardar, cargar
 
-from app.demo import crear_contrato_demo
+from app.analizar import procesar
 
-from app.adaptador_demo import (
-    crear_registros_demo,
-    calcular_trabajo_demo
-)
-
-from domain.modelos import ContratoLeido
-from domain.reglas import Registro
-
+from app.respuesta import armar_respuesta
 
 router = APIRouter()
-
-
-def procesar_demo(identificador):
-
-    try:
-
-        contrato = crear_contrato_demo()
-
-        registros = crear_registros_demo()
-
-        guardar({
-            "id": identificador,
-            "estado": "listo",
-            "error": None,
-            "contrato": contrato.model_dump(mode="json"),
-            "registros": [
-                r.model_dump(mode="json")
-                for r in registros
-            ]
-        })
-
-    except Exception:
-
-        guardar({
-            "id": identificador,
-            "estado": "error",
-            "error": "No fue posible generar el analisis de ejemplo.",
-            "contrato": None,
-            "registros": []
-        })
 
 
 @router.post(
@@ -99,7 +63,7 @@ async def crear_analisis(
         raise HTTPException(
             status_code=400,
             detail=(
-                "Debes ingresar una peticion como texto "
+                "Debes ingresar una petición como texto "
                 "o como PDF, pero no ambas."
             )
         )
@@ -119,10 +83,24 @@ async def crear_analisis(
 
                 raise HTTPException(
                     status_code=400,
-                    detail="La peticion y las especificaciones deben estar en PDF."
+                    detail="La petición y las especificaciones deben estar en PDF."
                 )
 
     identificador = str(uuid4())
+
+    # Se leen después de responder, cuando la carga ya se cerró.
+
+    carpeta = Path(mkdtemp(prefix="analisis-"))
+
+    for nombre, archivo in (
+        ("contrato.xlsx", contrato),
+        ("peticion.pdf", peticion_archivo),
+        ("especificaciones.pdf", especificaciones)
+    ):
+
+        if archivo is not None:
+
+            (carpeta / nombre).write_bytes(await archivo.read())
 
     guardar({
         "id": identificador,
@@ -133,8 +111,10 @@ async def crear_analisis(
     })
 
     background_tasks.add_task(
-        procesar_demo,
-        identificador
+        procesar,
+        identificador,
+        carpeta,
+        peticion
     )
 
     return AnalisisCreado(
@@ -154,45 +134,7 @@ def consultar_analisis(identificador: str):
 
         raise HTTPException(
             status_code=404,
-            detail="Analisis no encontrado."
+            detail="Análisis no encontrado."
         )
 
-    if datos["estado"] != "listo":
-
-        return AnalisisRespuesta(
-            id=identificador,
-            estado=datos["estado"],
-            error=datos["error"]
-        )
-
-    contrato = ContratoLeido.model_validate(
-        datos["contrato"]
-    )
-
-    registros = [
-        Registro.model_validate(r)
-        for r in datos["registros"]
-    ]
-
-    trabajos = [
-        calcular_trabajo_demo(
-            registro,
-            contrato.partidas
-        )
-        for registro in registros
-    ]
-
-    return AnalisisRespuesta(
-        id=identificador,
-        estado="listo",
-        error=None,
-        total_contrato=contrato.total_neto,
-        costo_directo=0,
-        gastos_generales=0,
-        utilidades=0,
-        total_adicionales=0,
-        iva=0,
-        total=0,
-        porcentaje=0.0,
-        trabajos=trabajos
-    )
+    return armar_respuesta(datos)

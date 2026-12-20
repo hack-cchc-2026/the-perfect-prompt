@@ -72,7 +72,7 @@ Aviso mientras un anexo esté pendiente: "Todavía no tienes una aprobación esc
 
 Contrato de un centro cultural por $1.880.613.260 netos. El mandante pide un escenario exterior. La petición trae las cantidades, salvo la de proyectores; no se leen planos. La petición y las especificaciones se cargan en PDF.
 
-La pintura muestra por qué importan las especificaciones: en el presupuesto el ítem 3.2.1 se llama solo "Pintura Chilcorrofin"; las especificaciones (página 29) aclaran que lleva granos de cuarzo y va en la escalera.
+La pintura muestra por qué importan las especificaciones: en el presupuesto el ítem 3.2.1 se llama solo "Pintura Chilcorrofin"; las especificaciones (página 3 del extracto ficticio de `data/sample/`) aclaran que lleva granos de cuarzo y va en la escalera.
 
 | Trabajo | Unidad | Cantidad | Precio unitario | Costo directo | Ítem del contrato | Resultado esperado del agente |
 |---|---|---|---|---|---|---|

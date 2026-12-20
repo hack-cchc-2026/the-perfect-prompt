@@ -1,10 +1,14 @@
 ﻿import os
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 
+from app.errores import datos_invalidos
 from app.rutas import router
+from app.rutas_anexo import router as router_anexo
+from app.rutas_trabajos import router as router_trabajos
 
 
 load_dotenv()
@@ -12,7 +16,7 @@ load_dotenv()
 
 app = FastAPI(
     title="Nexo Obra API",
-    description="Agente de anexos de contrato - Modo demo",
+    description="Agente de anexos de contrato",
     version="0.1.0"
 )
 
@@ -37,6 +41,10 @@ app.add_middleware(
 
 
 app.include_router(router)
+app.include_router(router_trabajos)
+app.include_router(router_anexo)
+
+app.add_exception_handler(RequestValidationError, datos_invalidos)
 
 
 @app.get("/")
@@ -45,7 +53,6 @@ def inicio():
     return {
         "servicio": "Nexo Obra",
         "estado": "operativo",
-        "modo": "demo",
         "version": "0.1.0"
     }
 

@@ -1,120 +1,229 @@
 // Backend simulado con el caso ficticio de la spec. Solo se usa sin VITE_API_URL.
-// Las reglas reales viven en el backend (domain/).
-import type { Analisis, CambioTrabajo, Trabajo } from './tipos'
+// Repite las reglas que el caso necesita; las reales viven en domain/reglas.py.
+import type { Analisis, CambioTrabajo, Cita, Decision, Trabajo } from './tipos'
 
-const CONTRATO = 'contrato-pintura.xlsx'
-const PETICION = 'Petición'
-const TOTAL_CONTRATO = 18_001_500
+const TOTAL_CONTRATO = 1_880_613_260
 
-const PRECIOS: Record<string, number> = {
-  '2.10.1': 6500,
-  '3.12.1.1': 5500,
-  '3.12.2.2': 4500,
-  '3.12.2.4': 5500,
+interface Partida {
+  descripcion: string
+  unidad: string
+  precio: number
 }
 
-const trabajosIniciales: Trabajo[] = [
+const PARTIDAS: Record<string, Partida> = {
+  '1.5.1': { descripcion: 'Trazado de Arquitectura y niveles', unidad: 'm2', precio: 2800 },
+  '2.1.2': { descripcion: 'Hormigón de Fundaciones G-30', unidad: 'm3', precio: 165_000 },
+  '2.1.3': { descripcion: 'Moldaje Fundaciones', unidad: 'm2', precio: 22_000 },
+  '2.1.4': { descripcion: 'Enfierraduras de fundaciones', unidad: 'kg', precio: 2100 },
+  '3.2.1': { descripcion: 'Pintura Chilcorrofin', unidad: 'm2', precio: 24_000 },
+  '3.2.3': { descripcion: 'Franjas antideslizantes', unidad: 'ml', precio: 4500 },
+  '3.11.1': { descripcion: 'Baranda Metálica', unidad: 'ml', precio: 140_000 },
+  '4.3.1': { descripcion: 'Pavimento patio hormigón G-20', unidad: 'm2', precio: 32_000 },
+}
+
+/** Lo que entrega el modelo. En este caso toda cantidad indicada es adicional. */
+interface Extraido {
+  descripcion: string
+  capitulo: string
+  partida: string | null
+  cantidad: number | null
+  unidad: string
+  motivo: string
+  dudaCalce?: string
+  citas: Cita[]
+}
+
+interface Registro {
+  id: string
+  extraido: Extraido
+  /** Ausente si la persona no tocó la partida; nula si es precio convenido. */
+  partida?: string | null
+  cantidad?: number
+  /** Unidad que se mostraba al ingresar la cantidad. */
+  unidad?: string
+  precio?: number
+  decision: Decision
+}
+
+const peticion = (fragmento: string): Cita => ({ documento: 'peticion', fragmento, pagina: 1 })
+const contrato = (codigo: string): Cita => ({
+  documento: 'contrato',
+  fragmento: PARTIDAS[codigo].descripcion,
+  pagina: null,
+})
+
+const EXTRAIDOS: Extraido[] = [
   {
-    id: 't1',
-    descripcion: 'Esmalte sintético en puertas y protecciones metálicas del subterráneo',
-    clase: 'cantidad_extra',
-    motivo: 'El contrato incluye 120 m² y la petición sube el total a 240 m². Se cobran los 120 m² de diferencia.',
-    partida: '3.12.2.4',
-    cantidad_pedida: 240,
-    cantidad_extra: 120,
-    unidad: 'm²',
-    precio_unitario: 5500,
-    monto: 660_000,
-    citas: [
-      { documento: PETICION, fragmento: 'el esmalte sintético queda en un total de 240 m²' },
-      { documento: CONTRATO, fragmento: 'Esmalte sintético en puertas y protecciones metálicas' },
-    ],
-    faltantes: [],
-    decision: 'pendiente',
+    descripcion: 'Trazado y niveles',
+    capitulo: 'Trabajos previos',
+    partida: '1.5.1',
+    cantidad: 142,
+    unidad: 'm2',
+    motivo: 'El contrato ya tiene precio para trazado y niveles.',
+    citas: [peticion('Trazado y niveles del escenario: 142 m2'), contrato('1.5.1')],
   },
   {
-    id: 't2',
-    descripcion: 'Revestimiento texturado de grano grueso en el muro del frente',
-    clase: 'partida_nueva',
-    motivo: 'Ninguna partida del contrato incluye revestimiento texturado.',
+    descripcion: 'Demolición de pavimento existente',
+    capitulo: 'Trabajos previos',
     partida: null,
-    cantidad_pedida: 36,
-    cantidad_extra: 36,
-    unidad: 'm²',
-    precio_unitario: null,
-    monto: null,
-    citas: [
-      {
-        documento: PETICION,
-        fragmento: 'Ese muro va con revestimiento texturado de grano grueso, no con látex. Son 36 m².',
-      },
-    ],
-    faltantes: ['precio_unitario'],
-    decision: 'pendiente',
+    cantidad: 28,
+    unidad: 'm2',
+    motivo: 'Ningún ítem del contrato incluye la demolición de pavimento.',
+    citas: [peticion('Demolición de pavimento existente: 28 m2')],
   },
   {
-    id: 't3',
-    descripcion: 'Látex exterior en los muros que dan a los vecinos',
-    clase: 'ya_cubierto',
-    motivo: 'El contrato los llama "muros medianeros" y ya los incluye. Los 140 m² caben en los 801 m² contratados.',
-    partida: '3.12.1.1',
-    cantidad_pedida: 140,
-    cantidad_extra: 0,
-    unidad: 'm²',
-    precio_unitario: 5500,
-    monto: 0,
-    citas: [
-      { documento: PETICION, fragmento: 'Falta pintar por fuera los muros que dan a los vecinos. Son 140 m²' },
-      {
-        documento: CONTRATO,
-        fragmento: 'Pintura látex exterior en fachadas y muros medianeros existentes, incluye empaste exterior',
-      },
-    ],
-    faltantes: [],
-    decision: 'pendiente',
+    descripcion: 'Hormigón de fundaciones G-25',
+    capitulo: 'Obra gruesa',
+    partida: '2.1.2',
+    cantidad: 9.3,
+    unidad: 'm3',
+    motivo: 'El contrato tiene un ítem parecido.',
+    dudaCalce: 'El contrato tiene hormigón G-30 y la petición pide G-25.',
+    citas: [peticion('Hormigón de fundaciones G-25: 9,3 m3'), contrato('2.1.2')],
   },
   {
-    id: 't4',
-    descripcion: 'Repintar el sector del tabique demolido en el segundo piso',
-    clase: 'requiere_revision',
-    motivo: 'La petición no dice cuántos metros son ni con qué pintura.',
+    descripcion: 'Enfierradura de fundaciones',
+    capitulo: 'Obra gruesa',
+    partida: '2.1.4',
+    cantidad: 380,
+    unidad: 'kg',
+    motivo: 'El contrato ya tiene precio para la enfierradura de fundaciones.',
+    citas: [peticion('Enfierradura de fundaciones: 380 kg'), contrato('2.1.4')],
+  },
+  {
+    descripcion: 'Cubierta de policarbonato 6 mm',
+    capitulo: 'Terminaciones',
     partida: null,
-    cantidad_pedida: null,
-    cantidad_extra: null,
-    unidad: 'm²',
-    precio_unitario: null,
-    monto: null,
+    cantidad: 36,
+    unidad: 'm2',
+    motivo: 'Ningún ítem del contrato incluye cubierta de policarbonato.',
+    citas: [peticion('Cubierta de policarbonato de 6 mm: 36 m2')],
+  },
+  {
+    descripcion: 'Deck WPC del escenario',
+    capitulo: 'Terminaciones',
+    partida: null,
+    cantidad: 26,
+    unidad: 'm2',
+    motivo: 'Ningún ítem del contrato incluye deck WPC.',
+    citas: [peticion('Deck WPC del escenario: 26 m2')],
+  },
+  {
+    descripcion: 'Pintura antideslizante',
+    capitulo: 'Terminaciones',
+    partida: '3.2.1',
+    cantidad: 19,
+    unidad: 'm2',
+    motivo: 'El presupuesto la llama solo "Pintura Chilcorrofin"; las especificaciones aclaran que es la antideslizante.',
     citas: [
-      {
-        documento: PETICION,
-        fragmento: 'En el segundo piso se demolió el tabique de la sala de reuniones. Hay que repintar ese sector.',
-      },
+      peticion('Pintura antideslizante con granos de cuarzo: 19 m2'),
+      contrato('3.2.1'),
+      { documento: 'especificaciones', fragmento: 'se incorporarán granos de cuarzo fino a la pintura antes de aplicarla', pagina: 3 },
     ],
-    faltantes: ['cantidad', 'precio_unitario'],
-    decision: 'pendiente',
+  },
+  {
+    descripcion: 'Baranda de doble pasamanos',
+    capitulo: 'Terminaciones',
+    partida: '3.11.1',
+    cantidad: 11.2,
+    unidad: 'ml',
+    motivo: 'El contrato tiene un ítem parecido.',
+    dudaCalce: 'El ítem "Baranda Metálica" no dice si lleva doble pasamanos.',
+    citas: [peticion('Baranda de doble pasamanos: 11,2 ml'), contrato('3.11.1')],
+  },
+  {
+    descripcion: 'Reposición de pavimento G-20',
+    capitulo: 'Obras exteriores',
+    partida: '4.3.1',
+    cantidad: 12,
+    unidad: 'm2',
+    motivo: 'El contrato ya tiene precio para pavimento de hormigón G-20.',
+    citas: [peticion('Reposición de pavimento G-20: 12 m2'), contrato('4.3.1')],
+  },
+  {
+    descripcion: 'Proyector LED 150 W',
+    capitulo: 'Instalaciones',
+    partida: null,
+    cantidad: null,
+    unidad: 'Unid',
+    motivo: 'Ningún ítem del contrato incluye proyectores LED.',
+    citas: [peticion('Proyectores LED de 150 W para el escenario')],
   },
 ]
 
-let trabajos: Trabajo[] = []
+let registros: Registro[] = []
 let listoDesde = 0
 
+// `toFixed` quita el error binario (9,3 × 175.000) antes de redondear a pesos.
+const pesos = (n: number) => Math.round(Number(n.toFixed(4)))
+const recargo = (n: number, tasa: number) => pesos((n * tasa) / 100)
+
+function calcular(r: Registro): Trabajo {
+  const e = r.extraido
+  const codigo = r.partida !== undefined ? r.partida : e.partida
+  const partida = codigo ? PARTIDAS[codigo] : null
+  const cantidad = r.cantidad ?? e.cantidad
+  const unidad = r.cantidad === undefined ? e.unidad : (r.unidad ?? e.unidad)
+
+  const revisar: string[] = []
+  if (e.dudaCalce && r.partida === undefined) revisar.push(e.dudaCalce)
+  if (cantidad === null) revisar.push('La petición no indica una cantidad válida.')
+  if (partida && unidad !== partida.unidad) {
+    revisar.push(`La cantidad está en ${unidad} y el contrato usa ${partida.unidad}.`)
+  }
+
+  const precio = partida ? partida.precio : (r.precio ?? null)
+  const faltantes: string[] = []
+  if (cantidad === null) faltantes.push('cantidad')
+  if (precio === null) faltantes.push('precio_unitario')
+  const extra = revisar.length > 0 ? null : cantidad
+
+  return {
+    id: r.id,
+    descripcion: e.descripcion,
+    capitulo: e.capitulo,
+    clase:
+      extra === null ? 'requiere_revision' : !partida ? 'partida_nueva' : extra > 0 ? 'cantidad_extra' : 'ya_cubierto',
+    motivo: [e.motivo, ...revisar].join(' '),
+    partida: codigo,
+    cantidad_pedida: e.cantidad,
+    cantidad_extra: extra,
+    unidad: partida?.unidad ?? unidad,
+    precio_unitario: precio,
+    monto: extra !== null && precio !== null ? pesos(extra * precio) : null,
+    citas: e.citas,
+    faltantes,
+    decision: r.decision,
+  }
+}
+
 function analisis(): Analisis {
-  const total = trabajos
+  const trabajos = registros.map(calcular)
+  const costoDirecto = trabajos
     .filter((t) => t.decision === 'aprobada')
     .reduce((suma, t) => suma + (t.monto ?? 0), 0)
+  const gastosGenerales = recargo(costoDirecto, 10)
+  const utilidades = recargo(costoDirecto, 20)
+  const neto = costoDirecto + gastosGenerales + utilidades
+  const iva = recargo(neto, 19)
   return {
     id: 'ejemplo',
     estado: 'listo',
     error: null,
     total_contrato: TOTAL_CONTRATO,
-    total_adicionales: total,
-    porcentaje: (total / TOTAL_CONTRATO) * 100,
-    trabajos: structuredClone(trabajos),
+    costo_directo: costoDirecto,
+    gastos_generales: gastosGenerales,
+    utilidades,
+    total_adicionales: neto,
+    iva,
+    total: neto + iva,
+    porcentaje: Math.round((neto / TOTAL_CONTRATO) * 10_000) / 100,
+    trabajos,
   }
 }
 
 export async function crear(): Promise<string> {
-  trabajos = structuredClone(trabajosIniciales)
+  registros = EXTRAIDOS.map((extraido, i) => ({ id: `T${i + 1}`, extraido, decision: 'pendiente' }))
   listoDesde = Date.now() + 1500
   return 'ejemplo'
 }
@@ -126,39 +235,55 @@ export async function consultar(): Promise<Analisis> {
     estado: 'procesando',
     error: null,
     total_contrato: null,
+    costo_directo: null,
+    gastos_generales: null,
+    utilidades: null,
     total_adicionales: null,
+    iva: null,
+    total: null,
     porcentaje: null,
     trabajos: [],
   }
 }
 
 export async function cambiar(trabajoId: string, cambio: CambioTrabajo): Promise<Analisis> {
-  const t = trabajos.find((x) => x.id === trabajoId)
-  if (!t) throw new Error('No se encontró el trabajo.')
+  const i = registros.findIndex((r) => r.id === trabajoId)
+  if (i < 0) throw new Error('Trabajo no encontrado.')
+  const actual = registros[i]
+  const nuevo = { ...actual }
 
-  if (cambio.partida && !(cambio.partida in PRECIOS)) {
-    throw new Error(`El contrato no tiene el ítem ${cambio.partida}.`)
-  }
-
-  if (cambio.cantidad !== undefined || cambio.precio_unitario !== undefined || cambio.partida !== undefined) {
-    if (cambio.partida !== undefined) t.partida = cambio.partida
-    if (cambio.cantidad !== undefined) t.cantidad_extra = cambio.cantidad
-    else t.cantidad_extra ??= t.cantidad_pedida
-    t.precio_unitario = t.partida ? PRECIOS[t.partida] : (cambio.precio_unitario ?? t.precio_unitario)
-    t.faltantes = []
-    if (t.cantidad_extra === null) t.faltantes.push('cantidad')
-    if (t.precio_unitario === null) t.faltantes.push('precio_unitario')
-    t.monto =
-      t.cantidad_extra !== null && t.precio_unitario !== null
-        ? Math.round(t.cantidad_extra * t.precio_unitario)
-        : null
-    if (t.monto !== null) {
-      t.clase = !t.partida ? 'partida_nueva' : t.cantidad_extra === 0 ? 'ya_cubierto' : 'cantidad_extra'
+  if (cambio.partida !== undefined) {
+    if (cambio.partida !== null && !Object.hasOwn(PARTIDAS, cambio.partida)) {
+      throw new Error(`El contrato no tiene el ítem ${cambio.partida}.`)
     }
-    const nota = ' Datos completados por ti.'
-    if (!t.motivo.endsWith(nota)) t.motivo += nota
+    nuevo.partida = cambio.partida
+  }
+  const codigo = nuevo.partida !== undefined ? nuevo.partida : nuevo.extraido.partida
+
+  if (cambio.cantidad !== undefined) {
+    if (cambio.cantidad < 0 || (cambio.cantidad === 0 && codigo === null)) {
+      throw new Error('La cantidad debe ser mayor que cero.')
+    }
+    nuevo.cantidad = cambio.cantidad
+    nuevo.unidad = calcular(actual).unidad ?? undefined
   }
 
-  if (cambio.decision) t.decision = cambio.decision
+  if (cambio.precio_unitario !== undefined) {
+    if (codigo !== null) throw new Error('El precio de un ítem del contrato no se puede cambiar.')
+    if (cambio.precio_unitario <= 0) throw new Error('El precio debe ser mayor que cero.')
+    nuevo.precio = cambio.precio_unitario
+  }
+
+  if (cambio.partida !== undefined || cambio.cantidad !== undefined || cambio.precio_unitario !== undefined) {
+    nuevo.decision = 'pendiente'
+  }
+  if (cambio.decision) {
+    nuevo.decision = cambio.decision
+    if (cambio.decision === 'aprobada' && !calcular(nuevo).monto) {
+      throw new Error('No se puede aprobar un trabajo sin monto. Completa sus datos primero.')
+    }
+  }
+
+  registros[i] = nuevo
   return analisis()
 }

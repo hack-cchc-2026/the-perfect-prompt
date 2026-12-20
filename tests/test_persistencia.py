@@ -1,4 +1,9 @@
-﻿from app.persistencia import AlmacenAnalisis
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+import pytest
+
+from app.persistencia import AlmacenAnalisis
 
 
 def datos_ejemplo():
@@ -169,3 +174,55 @@ def test_conservar_caracteres_espanoles(tmp_path):
     assert resultado["contrato"]["proyecto"] == (
         "Construcción y ampliación"
     )
+
+
+def test_modificar_a_la_vez_no_pierde_cambios(tmp_path):
+
+    almacen = AlmacenAnalisis(
+        tmp_path / "prueba.sqlite3"
+    )
+
+    almacen.guardar(datos_ejemplo())
+
+    def agregar(numero):
+
+        def cambio(datos):
+            time.sleep(0.02)  # da tiempo a que otro hilo lea lo mismo
+            datos["registros"].append(numero)
+            return datos
+
+        almacen.modificar("analisis-001", cambio)
+
+    with ThreadPoolExecutor(5) as hilos:
+        list(hilos.map(agregar, range(5)))
+
+    assert sorted(
+        almacen.cargar("analisis-001")["registros"]
+    ) == [0, 1, 2, 3, 4]
+
+
+def test_si_la_modificacion_falla_no_se_guarda_nada(tmp_path):
+
+    almacen = AlmacenAnalisis(
+        tmp_path / "prueba.sqlite3"
+    )
+
+    almacen.guardar(datos_ejemplo())
+
+    def cambio(datos):
+        datos["estado"] = "error"
+        raise ValueError("cambio inválido")
+
+    with pytest.raises(ValueError):
+        almacen.modificar("analisis-001", cambio)
+
+    assert almacen.cargar("analisis-001") == datos_ejemplo()
+
+
+def test_modificar_un_analisis_inexistente(tmp_path):
+
+    almacen = AlmacenAnalisis(
+        tmp_path / "prueba.sqlite3"
+    )
+
+    assert almacen.modificar("no-existe", lambda datos: datos) is None

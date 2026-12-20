@@ -15,9 +15,10 @@ RUTA_DB = (
 
 class AlmacenAnalisis:
 
-    def __init__(self, ruta=RUTA_DB):
+    def __init__(self, ruta=None):
 
-        self.ruta = Path(ruta)
+        # Se lee al llamar para que los tests usen otra base.
+        self.ruta = Path(ruta or RUTA_DB)
 
         self.ruta.parent.mkdir(
             parents=True,
@@ -148,6 +149,44 @@ class AlmacenAnalisis:
         return json.loads(resultado[0])
 
 
+    def modificar(self, identificador, cambio):
+        """Guarda `cambio(datos)` y lo devuelve, o None si el análisis no existe.
+
+        Toma el turno de escritura antes de leer, así dos cambios a la vez no se pisan.
+        Si `cambio` falla, no se guarda nada.
+        """
+
+        with self._conexion() as conexion:
+
+            conexion.execute("BEGIN IMMEDIATE")
+
+            fila = conexion.execute(
+                "SELECT datos FROM analisis WHERE id = ?",
+                (identificador,)
+            ).fetchone()
+
+            if fila is None:
+
+                return None
+
+            datos = cambio(json.loads(fila[0]))
+
+            conexion.execute(
+                """
+                UPDATE analisis
+                SET datos = ?, actualizado_en = ?
+                WHERE id = ?
+                """,
+                (
+                    json.dumps(datos, ensure_ascii=False, allow_nan=False),
+                    datetime.now(timezone.utc).isoformat(),
+                    identificador
+                )
+            )
+
+        return datos
+
+
 def guardar(datos):
 
     AlmacenAnalisis().guardar(datos)
@@ -157,4 +196,12 @@ def cargar(identificador):
 
     return AlmacenAnalisis().cargar(
         identificador
+    )
+
+
+def modificar(identificador, cambio):
+
+    return AlmacenAnalisis().modificar(
+        identificador,
+        cambio
     )

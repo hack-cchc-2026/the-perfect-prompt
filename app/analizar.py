@@ -11,6 +11,7 @@ from agent.gemini_provider import GeminiProvider
 from agent.grabado import ProveedorGrabado
 from agent.provider import ErrorProveedor
 from app.persistencia import guardar
+from app.cotizacion import cotizar_partidas_nuevas
 from domain.reglas import Registro
 from domain.recomendacion import DatosPlazo
 from ingest.excel_reader import leer_presupuesto
@@ -60,11 +61,18 @@ def procesar(identificador: str, carpeta: Path, peticion: str | None) -> None:
         trabajos = AgenteExtractor(proveedor).extraer(contrato.partidas, texto, especificaciones)
         # Si falla la lectura de las bases, los trabajos igual sirven.
         bases = leer_reglas(proveedor, paginas_bases) if paginas_bases else None
+        registros = [Registro(extraido=t) for t in trabajos]
+        cotizaciones = {}
+        if not datos["grabada"]:
+            registros, cotizaciones = cotizar_partidas_nuevas(
+                registros, contrato.partidas
+            )
         datos |= {
+            "cotizaciones": cotizaciones,
             "estado": "listo",
             "bases": bases.model_dump(mode="json") if bases else None,
             "contrato": contrato.model_dump(mode="json"),
-            "registros": [Registro(extraido=t).model_dump(mode="json") for t in trabajos],
+            "registros": [r.model_dump(mode="json") for r in registros],
         }
     except (ValueError, ErrorProveedor) as error:
         datos["error"] = cerrar(str(error))

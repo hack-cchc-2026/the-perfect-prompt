@@ -73,10 +73,30 @@ def armar_respuesta(datos: dict) -> AnalisisRespuesta:
     resumen = resumen_completo.model_dump(
         exclude={"supera_tope", "garantia_complementaria"}
     )
+    preliminares = [
+        r.model_copy(update={"decision": "aprobada"})
+        for r in registros
+        if r.decision != "descartada"
+        and calcular(r, contrato.partidas).clase != "requiere_revision"
+        and (calcular(r, contrato.partidas).monto or 0) > 0
+    ]
+    preliminar = resumir(
+        preliminares,
+        contrato.partidas,
+        contrato.total_neto,
+        contrato.gastos_generales_porcentaje,
+        contrato.utilidades_porcentaje,
+        *leer_topes(datos),
+    ).model_dump(
+        mode="json",
+        exclude={"supera_tope", "garantia_complementaria"},
+    )
     plazo = DatosPlazo.model_validate(datos.get("plazo") or {})
     return AnalisisRespuesta(
         id=datos["id"],
         estado="listo",
+        cotizaciones=datos.get("cotizaciones", {}),
+        presupuesto_preliminar=preliminar,
         anexo=leer_seguimiento(datos).anexo,
         plazo=plazo,
         bases=leer_bases(datos),

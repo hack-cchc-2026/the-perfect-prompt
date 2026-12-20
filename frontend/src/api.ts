@@ -1,5 +1,14 @@
 import * as ejemplo from './ejemplo'
-import type { Analisis, CambioAnexo, CambioPlazo, CambioTrabajo, Documentos, Obra } from './tipos'
+import type {
+  Analisis,
+  CambioAnexo,
+  CambioPlazo,
+  CambioTrabajo,
+  Documentos,
+  Obra,
+  ResultadoPrecioWeb,
+  TipoDocumento,
+} from './tipos'
 
 const BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
 
@@ -66,9 +75,22 @@ export async function listarObras(): Promise<Obra[]> {
 }
 
 export function guardarObra(d: Documentos): Promise<Obra> {
+  if (modoEjemplo && d.contrato) {
+    const documentos = (['contrato', 'especificaciones', 'bases'] as const).flatMap((tipo) =>
+      d[tipo] ? [{ tipo, nombre: d[tipo].name }] : [],
+    )
+    return Promise.resolve({ id: 'ejemplo', nombre: d.contrato.name.replace(/\.xlsx$/i, ''), creada_en: new Date().toISOString(), documentos })
+  }
   const datos = new FormData()
   agregarDocumentosDeObra(datos, d)
   return pedir('/obras', { method: 'POST', body: datos })
+}
+
+/** Cambia un documento de la obra, o carga uno que faltaba. El nombre de la obra no cambia. */
+export function reemplazarDocumento(obraId: string, tipo: TipoDocumento, archivo: File): Promise<Obra> {
+  const datos = new FormData()
+  datos.append('archivo', archivo)
+  return pedir(`/obras/${obraId}/documentos/${tipo}`, { method: 'PUT', body: datos })
 }
 
 export async function crearAnalisis(d: Documentos): Promise<string> {
@@ -111,6 +133,16 @@ export function cambiarPlazo(id: string, cambio: CambioPlazo): Promise<Analisis>
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(cambio),
   })
+}
+
+export async function buscarPrecios(query: string): Promise<ResultadoPrecioWeb[]> {
+  if (modoEjemplo) throw new Error('La búsqueda web requiere conectar el servidor.')
+  const respuesta = await pedir<{ resultados: ResultadoPrecioWeb[] }>('/precios/buscar', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query }),
+  })
+  return respuesta.resultados
 }
 
 export function descargarAnexo(id: string): Promise<void> {

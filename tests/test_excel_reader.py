@@ -33,11 +33,20 @@ def test_numero_chileno():
     assert numero_chileno("1.250,5") == 1250.5
     assert numero_chileno("5.500") == 5500
     assert numero_chileno(120) == 120
+    assert numero_chileno("9.3") == 9.3
+    assert numero_chileno("63.50") == 63.5
+    assert numero_chileno("0.500") == 0.5
+    assert numero_chileno("11,2") == 11.2
+    assert numero_chileno("1.880.613.260") == 1880613260
+    assert numero_chileno("$ 5.500") == 5500
 
 
-def test_numero_invalido():
+@pytest.mark.parametrize("texto", [
+    "sin cantidad", "", "1.2.3", "1,250.5", "12.50,3", "-5", "nan", "10 m2"
+])
+def test_numero_invalido(texto):
     with pytest.raises(ValueError):
-        numero_chileno("sin cantidad")
+        numero_chileno(texto)
 
 
 def test_total_contrato():

@@ -1,10 +1,35 @@
 ﻿import math
+import re
 import unicodedata
 
 from pathlib import Path
 from openpyxl import load_workbook
 
 from domain.modelos import Partida, ContratoLeido
+
+
+# Titulos aceptados para cada columna, en orden de preferencia.
+
+COLUMNAS = {
+    "item": ("item",),
+    "partida": ("partida", "descripcion"),
+    "unidad": ("unidad", "unid"),
+    "cantidad": ("cantidad", "cant"),
+    "precio unitario": (
+        "precio unitario neto",
+        "precio unitario",
+        "p. unitario"
+    ),
+    "total": ("total neto", "total")
+}
+
+# "Inc precio puerta", "Inc item 3.6.1.1", "Incluido precio WC".
+
+INCLUIDO = re.compile(r"(inc|incl|incluid[oa]s?)\b")
+
+INCLUIDO_EN_GASTOS = re.compile(
+    r"incluid[oa]s? en gastos? generales"
+)
 
 
 def normalizar(valor):
@@ -28,12 +53,20 @@ def numero_chileno(valor):
         resultado = float(valor)
 
     else:
-        texto = str(valor).strip()
-        texto = texto.replace("$", "").replace(" ", "")
+        texto = "".join(str(valor).split()).replace("$", "")
 
-        resultado = float(
-            texto.replace(".", "").replace(",", ".")
-        )
+        # El punto separa miles solo si deja grupos de tres digitos.
+
+        if re.fullmatch(r"[1-9]\d{0,2}(\.\d{3})+(,\d+)?", texto):
+            texto = texto.replace(".", "").replace(",", ".")
+
+        elif re.fullmatch(r"\d+([.,]\d+)?", texto):
+            texto = texto.replace(",", ".")
+
+        else:
+            raise ValueError(f"Valor numerico invalido: {valor!r}")
+
+        resultado = float(texto)
 
     if not math.isfinite(resultado) or resultado < 0:
         raise ValueError("Cantidad o precio invalido")
@@ -45,10 +78,85 @@ def entero_chileno(valor):
 
     numero = numero_chileno(valor)
 
-    if not numero.is_integer():
+    # Las formulas de Excel dejan ruido, como 14515799.999999998.
+
+    if abs(numero - round(numero)) > 0.001:
         raise ValueError("El monto debe estar expresado en pesos enteros")
 
-    return int(numero)
+    return round(numero)
+
+
+def abrir_libro(ruta):
+
+    try:
+        return load_workbook(ruta, data_only=True)
+
+    except (FileNotFoundError, PermissionError):
+        raise
+
+    # openpyxl no unifica los errores de un archivo dañado.
+
+    except Exception as error:
+
+        raise ValueError(
+            "No se pudo leer el presupuesto: el archivo está dañado "
+            "o no es un Excel (.xlsx) válido"
+        ) from error
+
+
+def buscar_columnas(fila):
+
+    """Devuelve las columnas reconocidas en una fila de titulos."""
+
+    titulos = {}
+
+    for celda in fila:
+        titulos.setdefault(
+            normalizar(celda.value).rstrip(".:"),
+            celda.column
+        )
+
+    return {
+        columna: next(
+            titulos[nombre] for nombre in nombres if nombre in titulos
+        )
+        for columna, nombres in COLUMNAS.items()
+        if any(nombre in titulos for nombre in nombres)
+    }
+
+
+def buscar_encabezado(hoja):
+
+    mejor = {}
+
+    for fila in hoja.iter_rows():
+
+        columnas = buscar_columnas(fila)
+
+        if len(columnas) == len(COLUMNAS):
+            return fila[0].row, columnas
+
+        if len(columnas) > len(mejor):
+            mejor = columnas
+
+    faltan = [nombre for nombre in COLUMNAS if nombre not in mejor]
+
+    raise ValueError(
+        "No se encontraron todas las columnas obligatorias. "
+        f"Falta: {', '.join(faltan)}"
+    )
+
+
+def leer_numero(convertir, valor, nombre, fila):
+
+    try:
+        return convertir(valor)
+
+    except ValueError as error:
+
+        raise ValueError(
+            f"{nombre} no válido en fila {fila}: {error}"
+        ) from error
 
 
 def leer_encabezado(hoja, fila_encabezado):
@@ -99,47 +207,13 @@ def leer_presupuesto(ruta):
             "Si lo tienes en PDF, copia las partidas a una planilla"
         )
 
-    libro = load_workbook(
-        ruta,
-        data_only=True
-    )
+    libro = abrir_libro(ruta)
 
     try:
 
         hoja = libro.active
 
-        requeridas = {
-            "item",
-            "partida",
-            "unidad",
-            "cantidad",
-            "precio unitario neto",
-            "total neto"
-        }
-
-        encabezado = None
-        columnas = {}
-
-        for fila in hoja.iter_rows():
-
-            mapa = {
-                normalizar(celda.value): celda.column
-                for celda in fila
-                if celda.value is not None
-            }
-
-            if requeridas.issubset(mapa):
-
-                encabezado = fila[0].row
-                columnas = mapa
-
-                break
-
-        if encabezado is None:
-
-            raise ValueError(
-                "No se encontraron todas las columnas obligatorias"
-            )
+        encabezado, columnas = buscar_encabezado(hoja)
 
         datos = leer_encabezado(
             hoja,
@@ -157,17 +231,24 @@ def leer_presupuesto(ruta):
 
             def obtener(nombre):
 
-                return hoja.cell(
+                valor = hoja.cell(
                     fila,
                     columnas[nombre]
                 ).value
+
+                # Una celda con solo espacios esta en blanco.
+
+                if isinstance(valor, str) and not valor.strip():
+                    return None
+
+                return valor
 
             codigo = obtener("item")
             descripcion = obtener("partida")
             unidad = obtener("unidad")
             cantidad = obtener("cantidad")
-            precio = obtener("precio unitario neto")
-            total_fila = obtener("total neto")
+            precio = obtener("precio unitario")
+            total_fila = obtener("total")
 
             valores_fila = [
                 celda.value
@@ -195,24 +276,34 @@ def leer_presupuesto(ruta):
                         "Existe mas de una fila TOTAL NETO"
                     )
 
-                total_neto = entero_chileno(total_fila)
+                total_neto = leer_numero(
+                    entero_chileno, total_fila, "TOTAL NETO", fila
+                )
 
                 continue
 
             # Ignorar partidas incluidas en gastos generales.
 
             if any(
-                "incluido en gastos generales" in texto
+                INCLUIDO_EN_GASTOS.search(texto)
                 for texto in textos
             ):
+
+                continue
+
+            # Ignorar partidas cuyo precio esta incluido en otra.
+
+            if INCLUIDO.match(normalizar(
+                cantidad if precio is None else precio
+            )):
 
                 continue
 
             # Ignorar filas completamente vacias.
 
             if all(
-                valor is None
-                for valor in valores_fila
+                not texto
+                for texto in textos
             ):
 
                 continue
@@ -252,7 +343,7 @@ def leer_presupuesto(ruta):
             if codigo in codigos:
 
                 raise ValueError(
-                    f"Codigo duplicado: {codigo}"
+                    f"Codigo duplicado en fila {fila}: {codigo}"
                 )
 
             if not unidad:
@@ -284,12 +375,12 @@ def leer_presupuesto(ruta):
                     unidad
                 ).strip(),
 
-                cantidad=numero_chileno(
-                    cantidad
+                cantidad=leer_numero(
+                    numero_chileno, cantidad, "Cantidad", fila
                 ),
 
-                precio_unitario=entero_chileno(
-                    precio
+                precio_unitario=leer_numero(
+                    entero_chileno, precio, "Precio unitario", fila
                 ),
 
                 celda_origen=(

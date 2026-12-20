@@ -1,6 +1,6 @@
 # 04: Reglas desde las bases
 
-Status: ready-for-agent
+Status: closed
 Prioridad: P0
 Responsable propuesto: Ángel
 Blocked by: 02
@@ -25,3 +25,13 @@ Reemplaza en parte a "Leer las condiciones del contrato" (`.scratch/adicionales/
 - [x] TDD para el armado de la llamada y la validación de su salida.
 
 **Si a las 8:00 no es estable, no entra:** la demo usa los parámetros fijos del 02, dichos como tales.
+
+## Cierre
+
+Integrado en los PR #30 (lectura, recomendación, Excel y pantalla) y #31 (comprobación de citas y valores).
+
+Quedan para después:
+
+- El control del Excel cita siempre los puntos 15.2, 29 y 30, aunque otras bases usen otra numeración.
+- El código no distingue entre reglas del mismo tema: una tasa de multa citada como tope pasaría. La cita queda a la vista.
+- Falta confirmar la pantalla en un navegador. Se revisa en el ensayo (ticket 07).

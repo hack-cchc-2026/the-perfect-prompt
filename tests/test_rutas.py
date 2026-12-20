@@ -115,6 +115,7 @@ def test_el_ejemplo_cumple_el_esquema(cliente, analisis):
         "id", "estado", "error", "grabada", "total_contrato", "costo_directo", "gastos_generales", "utilidades",
         "gastos_generales_porcentaje", "utilidades_porcentaje", "total_adicionales", "iva", "total", "porcentaje",
         "anexo", "plazo", "bases", "recomendacion", "ejecucion", "trabajos",
+        "cotizaciones", "presupuesto_preliminar",
     }  # fmt: skip
     assert (cuerpo["id"], cuerpo["estado"], cuerpo["error"]) == (analisis, "listo", None)
     assert (cuerpo["total_contrato"], cuerpo["total"], cuerpo["porcentaje"]) == (1_880_613_260, 0, 0)
@@ -261,6 +262,7 @@ def test_caso_de_la_demo_por_http(cliente, analisis):
         if k
         not in (
             "id", "estado", "error", "grabada", "anexo", "plazo", "bases", "recomendacion", "ejecucion", "trabajos",
+        "cotizaciones", "presupuesto_preliminar",
         )  # fmt: skip
     } == {
         "total_contrato": 1_880_613_260,
@@ -274,6 +276,13 @@ def test_caso_de_la_demo_por_http(cliente, analisis):
         "total": 15_870_828,
         "porcentaje": 0.71,
     }
+    assert cuerpo["cotizaciones"] == {}
+    preliminar = cuerpo["presupuesto_preliminar"]
+    assert preliminar["costo_directo"] == 10_259_100
+    assert preliminar["total_adicionales"] == 13_336_830
+    assert preliminar["iva"] == 2_533_998
+    assert preliminar["total"] == 15_870_828
+
     resultado = cliente.patch(
         f"/analisis/{analisis}/plazo",
         json={"dias_agregados": 12, "holgura": 2, "ampliacion": 0},

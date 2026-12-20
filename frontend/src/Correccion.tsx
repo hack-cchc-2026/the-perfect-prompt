@@ -63,12 +63,25 @@ export function Correccion({ trabajo: t, guardando, onGuardar, onCancelar }: Pro
     const escrita = usaLaPeticion ? {} : { cantidad: nCantidad }
     if (!esNueva) {
       if (!partida.trim()) return setError('Escribe el ítem del presupuesto del contrato, por ejemplo 3.11.1.')
-      return onGuardar({ decision: 'pendiente', partida: partida.trim(), ...escrita })
+      return onGuardar({
+        decision: 'pendiente',
+        ...escrita,
+        ...((partida.trim() !== t.partida || t.clase === 'requiere_revision')
+          ? { partida: partida.trim() }
+          : {}),
+      })
     }
     if (nPrecio === null || !Number.isInteger(nPrecio)) {
       return setError('Escribe el precio en pesos enteros, por ejemplo 175.000.')
     }
-    onGuardar({ decision: 'pendiente', partida: null, ...escrita, precio_unitario: nPrecio })
+    onGuardar({
+      decision: 'pendiente',
+      ...escrita,
+      ...((t.partida !== null || t.clase === 'requiere_revision') ? { partida: null } : {}),
+      ...(t.partida !== null || nPrecio !== t.precio_unitario
+        ? { precio_unitario: nPrecio }
+        : {}),
+    })
   }
 
   return (

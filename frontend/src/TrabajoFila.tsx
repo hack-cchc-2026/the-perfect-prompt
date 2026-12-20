@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Correccion } from './Correccion'
 import { cantidad, monto } from './formato'
 import { Icono } from './Icono'
-import type { CambioTrabajo, Clase, Trabajo } from './tipos'
+import type { CambioTrabajo, Clase, Trabajo, CotizacionesTrabajo } from './tipos'
 
 const CLASES: Record<Clase, string> = {
   ya_cubierto: 'Ya cubierto',
@@ -27,15 +27,24 @@ const FALTANTES: Record<string, string> = {
 interface Props {
   trabajo: Trabajo
   /** Con el anexo aprobado, el trabajo solo se puede leer. */
+  cotizacion?: CotizacionesTrabajo
   bloqueado: boolean
   onCambiar: (cambio: CambioTrabajo) => Promise<void>
 }
 
-export function TrabajoFila({ trabajo: t, bloqueado, onCambiar }: Props) {
+export function TrabajoFila({ trabajo: t, cotizacion, bloqueado, onCambiar }: Props) {
   const [abierta, setAbierta] = useState(false)
   const [editando, setEditando] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  const estadosCotizacion = {
+    precio_propuesto: 'Precio de mercado propuesto',
+    requiere_validacion: 'Referencias por validar',
+    sin_precio: 'Sin precio acreditado',
+    error: 'Busqueda no disponible',
+    modificado_manualmente: 'Precio corregido manualmente',
+  }
 
   const cubierto = t.clase === 'ya_cubierto'
   const pendiente = t.decision === 'pendiente'
@@ -100,6 +109,13 @@ export function TrabajoFila({ trabajo: t, bloqueado, onCambiar }: Props) {
         </td>
         <td data-rotulo="Precio unitario" className="num">
           {t.precio_unitario !== null ? monto(t.precio_unitario) : 'Falta'}
+          {cotizacion && (
+            <p className="nota">
+              <button type="button" className="texto" onClick={alternar}>
+                {estadosCotizacion[cotizacion.estado]}
+              </button>
+            </p>
+          )}
         </td>
         <td data-rotulo="Costo directo" className="num monto">{t.monto !== null ? monto(t.monto) : 'Sin monto'}</td>
         <td className="decision">
@@ -145,6 +161,93 @@ export function TrabajoFila({ trabajo: t, bloqueado, onCambiar }: Props) {
               {abierta && (
                 <div className="razon">
                   <p>{t.motivo}</p>
+
+                  {cotizacion && (
+                    <section className="referencias-comerciales">
+                      <h3>Referencias comerciales</h3>
+                      <p>{estadosCotizacion[cotizacion.estado]}</p>
+
+                      {cotizacion.seleccionada && (
+                        <p>
+                          <b>Oferta propuesta: </b>
+                          {cotizacion.seleccionada.proveedor}
+                          {' - '}
+                          {monto(cotizacion.seleccionada.precio_neto ?? 0)}
+                          {' netos por '}
+                          {cotizacion.seleccionada.unidad}
+                        </p>
+                      )}
+
+                      {cotizacion.alternativas.length === 0 && (
+                        <p className="nota">
+                          No hay referencias comerciales disponibles.
+                        </p>
+                      )}
+
+                      {cotizacion.alternativas.map((c, i) => (
+                        <div key={i} className="cita">
+                          <p><b>{c.proveedor}</b> - {c.producto}</p>
+                          <p>
+                            Precio publicado: {monto(c.precio_publicado)}
+                            {' / '}{c.unidad}
+                          </p>
+                          <p>
+                            Precio neto: {c.precio_neto !== null
+                              ? monto(c.precio_neto)
+                              : 'No acreditado'}
+                          </p>
+                          <p>
+                            {c.incluye_iva === true
+                              ? 'IVA incluido'
+                              : c.incluye_iva === false
+                                ? 'Sin IVA'
+                                : 'IVA desconocido'}
+                          </p>
+                          {c.conversion && (
+                            <div className="conversion-comercial">
+                              <strong>Conversion comercial verificable</strong>
+                              <p>
+                                Precio neto original: {monto(c.conversion.precio_neto_original)}
+                                {' / '}{c.conversion.unidad_original}
+                              </p>
+                              <p>
+                                Dimensiones: {c.conversion.ancho_m} x {c.conversion.largo_m} m
+                              </p>
+                              <p>
+                                Superficie: {c.conversion.superficie_m2} m2
+                              </p>
+                              <p>
+                                Precio equivalente: {monto(c.conversion.precio_neto_convertido)}
+                                {' / '}{c.conversion.unidad_destino}
+                              </p>
+                              <small>
+                                Equivalencia proporcional. No incluye desperdicios,
+                                transporte ni instalacion.
+                              </small>
+                            </div>
+                          )}
+                          <p>{c.fragmento}</p>
+
+                          {(
+  c.url.toLowerCase().startsWith('https://') ||
+  c.url.toLowerCase().startsWith('http://')
+) && (
+                            <a href={c.url} target="_blank" rel="noopener noreferrer">
+                              Consultar fuente comercial
+                            </a>
+                          )}
+
+                          {c.observaciones.map((o, j) => (
+                            <p key={j} className="nota">{o}</p>
+                          ))}
+                        </div>
+                      ))}
+
+                      <p className="nota">
+                        Referencias web sujetas a revision humana.
+                      </p>
+                    </section>
+                  )}
                   {ubicacion && <p className="cita">{ubicacion}</p>}
                   {t.citas.map((c, i) => (
                     <p key={i} className="cita"><b>{DOCUMENTOS[c.documento] ?? c.documento}{c.pagina ? `, página ${c.pagina}` : ''}:</b> “{c.fragmento}”</p>

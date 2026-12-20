@@ -72,6 +72,7 @@ def test_busca_referencias_en_chile_y_detecta_precios_con_fuente():
 
 
 def test_buscar_sin_clave_falla_sin_hacer_la_solicitud(monkeypatch):
+    monkeypatch.setattr("agent.tavily.load_dotenv", lambda: None)
     monkeypatch.delenv("TAVILY_API_KEY", raising=False)
 
     with pytest.raises(TavilyNoConfigurado, match="TAVILY_API_KEY"):

@@ -21,6 +21,8 @@ Código puro, sin modelo: recibe partidas y trabajos calzados, y devuelve clase,
 - [ ] El total neto del contrato se recibe como dato; ya no se suma desde las partidas.
 - [ ] Porcentaje contra el tope de 20 % y complemento de garantía.
 - [ ] Una cantidad adicional que cabe en la del contrato se cobra completa.
+- [ ] Una duda de calce se resuelve al confirmar o cambiar la partida, sin reingresar la cantidad. Caso: hormigón G-25, sin partida y a $175.000, da $1.627.500. Hoy sigue en "requiere revisión" hasta repetir los 9,3 m3.
+- [ ] Las dudas que no son de calce, como una cita inválida o una cantidad ambigua, no se borran al confirmar la partida. Para distinguirlas, `dudas` necesita un tipo: acordarlo en [Ajustar la API al anexo](../../plan-adicionales/issues/10-ajustar-la-api-al-anexo.md).
 
 ## Avance
 

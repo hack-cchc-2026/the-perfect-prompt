@@ -19,7 +19,12 @@ Hoja "Control Bases":
 
 - [ ] Porcentaje sobre el contrato, tope de 20 %, complemento de garantía y nuevo plazo.
 - [ ] El plazo del contrato y su aumento son celdas editables; el sistema no los inventa.
-- [ ] Lo que falta gestionar: informe del ITO, aprobación del mandante y aumentos anteriores.
+- [ ] Lo que falta gestionar, con el punto de las bases:
+  - Informe técnico del ITO y de la Secretaría de Planificación (30).
+  - Aprobación del mandante por acto administrativo, con acuerdo del Concejo cuando corresponda, antes de que venza el plazo de la obra (29 a).
+  - Aviso por escrito al Ministerio (29 e).
+  - Garantía complementaria dentro de 10 días hábiles desde la total tramitación del acto que aprueba (15.2).
+  - Aumentos anteriores, que cuentan para el tope de 20 % (29 y 30).
 
 Pruebas:
 

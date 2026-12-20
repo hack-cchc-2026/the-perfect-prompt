@@ -105,7 +105,7 @@ def calcular(registro: Registro, partidas: Iterable[Partida]) -> Trabajo:
         if not e.citas:
             revisar.append("No hay una cita que respalde el trabajo.")
         if cantidad is None or cantidad <= 0:
-            revisar.append("La petición no indica una cantidad válida.")
+            revisar.append("La solicitud no indica una cantidad válida.")
         elif e.tipo_cantidad == "ambigua":
             revisar.append("No está claro si la cantidad es el total o lo que se agrega.")
 

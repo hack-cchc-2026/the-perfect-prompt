@@ -55,10 +55,38 @@ export interface Analisis {
   porcentaje: number | null
   /** Nulo si el análisis no está listo. */
   anexo: Anexo | null
+  plazo: Plazo
+  recomendacion: Recomendacion | null
   trabajos: Trabajo[]
 }
 
-/** Lo que carga la persona. La petición va en PDF o pegada, nunca las dos. */
+export interface Plazo {
+  dias_agregados: number | null
+  holgura: number | null
+  ampliacion: number | null
+}
+
+export type CambioPlazo = Partial<Plazo>
+
+export interface Metrica {
+  valor: number | null
+  origen: string
+}
+
+export interface Recomendacion {
+  estado: 'faltan_datos' | 'no_conviene' | 'conviene_condiciones' | 'conviene'
+  faltantes: string[]
+  motivos: string[]
+  dias_atraso: number | null
+  dias_ampliacion_adicional: number | null
+  utilidad: Metrica
+  multa: Metrica
+  resultado: Metrica
+  porcentaje_contrato: Metrica
+  tope_aumento: Metrica
+}
+
+/** Lo que carga la persona. La solicitud va en PDF o pegada, nunca las dos. */
 export interface Documentos {
   contrato: File | null
   formaPeticion: 'pdf' | 'texto'

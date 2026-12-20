@@ -3,18 +3,20 @@ import { descargarAnexo, modoEjemplo } from './api'
 import { monto, porcentaje } from './formato'
 import { Icono } from './Icono'
 import { Seguimiento } from './Seguimiento'
+import { RecomendacionPlazo } from './RecomendacionPlazo'
 import { TrabajoFila } from './TrabajoFila'
-import type { Analisis, CambioTrabajo, Documentos } from './tipos'
+import type { Analisis, CambioPlazo, CambioTrabajo, Documentos } from './tipos'
 
 interface Props {
   analisis: Analisis
   documentos: Documentos
   onCambiar: (trabajoId: string, cambio: CambioTrabajo) => Promise<void>
+  onCambiarPlazo: (cambio: CambioPlazo) => Promise<void>
   onActualizar: (analisis: Analisis) => void
   onVolver: () => void
 }
 
-export function Revision({ analisis, documentos: d, onCambiar, onActualizar, onVolver }: Props) {
+export function Revision({ analisis, documentos: d, onCambiar, onCambiarPlazo, onActualizar, onVolver }: Props) {
   const { trabajos } = analisis
   const hayAprobados = trabajos.some((t) => t.decision === 'aprobada')
   const faltan = trabajos.filter((t) => t.decision === 'pendiente' && t.clase !== 'ya_cubierto').length
@@ -64,14 +66,19 @@ export function Revision({ analisis, documentos: d, onCambiar, onActualizar, onV
         )}
         {d.formaPeticion === 'texto' && (
           <details className="peticion">
-            <summary>Ver la petición completa</summary>
+            <summary>Ver la solicitud completa</summary>
             <pre>{d.peticionTexto}</pre>
           </details>
         )}
         {archivos.length > 0 && <p className="nota archivos">{archivos.join('. ')}</p>}
+        <RecomendacionPlazo
+          analisis={analisis}
+          bloqueado={analisis.anexo?.estado === 'aprobado'}
+          onCambiar={onCambiarPlazo}
+        />
 
         {trabajos.length === 0 ? (
-          <p>No encontramos trabajos en la petición. Revisa que esté completa.</p>
+          <p>No encontramos trabajos en la solicitud. Revisa que esté completa.</p>
         ) : (
           <table>
             <thead>

@@ -20,7 +20,7 @@ export function Correccion({ trabajo: t, guardando, onGuardar, onCancelar }: Pro
 
   const esNueva = origen === 'nueva'
   const unidad = t.unidad ?? 'unidad'
-  // Sin cantidad escrita, el backend calcula con la de la petición. Solo se ofrece si aún
+  // Sin cantidad escrita, el backend calcula con la de la solicitud. Solo se ofrece si aún
   // no hay una calculada: borrar una ya corregida no la devuelve a la original.
   const deLaPeticion =
     t.cantidad_extra === null && !t.faltantes.includes('cantidad') ? t.cantidad_pedida : null

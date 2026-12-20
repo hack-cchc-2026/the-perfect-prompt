@@ -38,7 +38,7 @@ def crear_trabajos_demo():
             [
                 Duda(
                     tipo="calce",
-                    texto="El contrato contempla G-30 y la petición solicita G-25."
+                    texto="El presupuesto del contrato contempla G-30 y la solicitud solicita G-25."
                 )
             ]
         ),
@@ -114,7 +114,7 @@ def crear_trabajos_demo():
             None,
             None,
             "Unid",
-            "La petición no indica la cantidad.",
+            "La solicitud no indica la cantidad.",
             []
         )
     ]

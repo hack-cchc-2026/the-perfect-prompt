@@ -99,6 +99,21 @@ legend { padding: 0; }
 .peticion summary { width: fit-content; color: var(--accion); font-weight: 600; cursor: pointer; }
 .peticion pre { max-width: 75ch; margin: .75rem 0 1.5rem; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
 
+/* Recomendación de plazo */
+.recomendacion { display: grid; gap: .75rem; margin-bottom: 1.5rem; padding: 1rem; border: 1px solid var(--linea); border-radius: var(--radio); }
+.recomendacion h2 { font-size: 1.25rem; line-height: 1.3; font-weight: 650; }
+.plazo-campos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .875rem; max-width: 64rem; }
+.plazo-campos label { display: grid; gap: .25rem; font-size: .875rem; font-weight: 600; }
+.recomendacion-resultado { display: grid; gap: .5rem; padding-top: .75rem; border-top: 1px solid var(--linea); }
+.recomendacion-resultado h3 { font-size: 1.125rem; line-height: 1.3; }
+.recomendacion-resultado.faltan_datos h3 { color: var(--ambar); }
+.recomendacion-resultado.no_conviene h3 { color: var(--rojo); }
+.sustento { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .875rem 1.25rem; margin: .25rem 0 0; }
+.sustento div { min-width: 0; padding-top: .5rem; border-top: 1px solid var(--linea); }
+.sustento dt { font-weight: 600; }
+.sustento dd { margin: .125rem 0; font-size: 1.125rem; font-weight: 700; }
+.sustento small { display: block; color: var(--suave); }
+
 /* Seguimiento */
 .seguimiento { display: grid; gap: .75rem; margin-bottom: 1.5rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--linea); }
 .seguimiento-estado { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
@@ -163,6 +178,7 @@ tfoot th span { display: block; font-weight: 400; color: var(--suave); }
   .cabecera { flex-direction: column; gap: 1.25rem; }
   .acciones { justify-content: flex-start; }
   .acciones p { text-align: left; }
+  .plazo-campos, .sustento { grid-template-columns: minmax(0, 1fr); }
   thead { display: none; }
   table, tbody, tfoot, tr, td, tfoot th { display: block; width: 100%; }
   .fila { padding: .75rem 0; border-top: 1px solid var(--linea); }

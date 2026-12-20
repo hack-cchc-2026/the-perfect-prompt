@@ -7,6 +7,7 @@ from domain.bases import Bases
 from domain.ejecucion import Ejecucion
 from domain.modelos import Modelo
 from domain.reglas import Trabajo
+from domain.sugerencia import SugerenciaPlazo
 from domain.recomendacion import DatosPlazo, Recomendacion
 from domain.seguimiento import Anexo
 
@@ -79,6 +80,8 @@ class AnalisisRespuesta(Modelo):
     # Nulo si no se cargaron las bases.
     bases: Bases | None = None
     recomendacion: Recomendacion | None = None
+    # Propuesta de días, holgura y ampliación. No se guarda: se recalcula con los trabajos aprobados.
+    sugerencia: SugerenciaPlazo | None = None
     # Nulo si no hay trabajos aprobados con monto. No interviene en la recomendación.
     ejecucion: Ejecucion | None = None
 

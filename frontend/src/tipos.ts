@@ -110,6 +110,7 @@ export interface Analisis {
   /** Nulas si no se cargaron. */
   bases: Bases | null
   recomendacion: Recomendacion | null
+  sugerencia: SugerenciaPlazo | null
   /** Nula si no hay trabajos aprobados con monto. */
   ejecucion: Ejecucion | null
   presupuesto_preliminar?: PresupuestoPreliminar | null
@@ -160,6 +161,24 @@ export type CambioPlazo = Partial<Plazo>
 export interface Metrica {
   valor: number | null
   origen: string
+}
+
+export interface DiasTrabajo {
+  id: string
+  descripcion: string
+  dias: number
+  /** Cómo se calculó, por ejemplo "28 m2 ÷ 15 m2/día". */
+  calculo: string
+}
+
+/** Propuesta del agente. No se guarda: se recalcula con los trabajos aprobados. */
+export interface SugerenciaPlazo {
+  dias_agregados: Metrica
+  holgura: Metrica
+  ampliacion: Metrica
+  detalle: DiasTrabajo[]
+  /** Trabajos aprobados que no se pudieron estimar, con el motivo. */
+  no_estimados: string[]
 }
 
 export interface Recomendacion {

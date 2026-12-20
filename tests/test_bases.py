@@ -1,6 +1,7 @@
 """Reglas leídas de las bases: armado de la llamada y validación de su salida, sin red."""
 
 import json
+import re
 from decimal import Decimal
 
 import pytest
@@ -48,9 +49,15 @@ def leer(*respuestas, paginas=PAGINAS) -> Bases:
     return leer_reglas(Falso(*respuestas), paginas)
 
 
+def leer_una(nombre, valor, fragmento, paginas):
+    r = ResultadoBases(reglas=[ReglaExtraida(nombre=nombre, valor=valor, fragmento=fragmento, pagina=1)])
+    return leer(r, paginas=paginas).regla(nombre)
+
+
 def regla_de_texto(nombre, valor, texto):
-    bases = leer(ResultadoBases(reglas=[ReglaExtraida(nombre=nombre, valor=valor, fragmento=texto, pagina=1)]), paginas=[texto])
-    return bases.valor(nombre)
+    """El texto va después de un título que nombra la regla, como en unas bases."""
+    titulo = {"tope_aumento_porcentaje": "Aumentos", "garantia_porcentaje": "Garantía de fiel cumplimiento"}
+    return leer_una(nombre, valor, texto, [f"{titulo.get(nombre, 'Multas')}: {texto}"]).valor
 
 
 # Salida válida
@@ -105,9 +112,10 @@ def test_sin_respaldo_queda_como_no_encontrada(nombre, dato):
 
 
 def test_dos_valores_respaldados_para_una_regla_no_se_eligen_al_azar():
+    otra = "La garantía de fiel cumplimiento será de 8 %"
     r = respuesta()
-    r.reglas.append(ReglaExtraida(nombre="garantia_porcentaje", valor=8, fragmento="se retendrá un 8 %", pagina=1))
-    regla = leer(r).regla("garantia_porcentaje")
+    r.reglas.append(ReglaExtraida(nombre="garantia_porcentaje", valor=8, fragmento=otra, pagina=3))
+    regla = leer(r, paginas=[*PAGINAS, otra]).regla("garantia_porcentaje")
     assert regla.valor is None
     assert "más de un valor" in regla.detalle
 
@@ -126,10 +134,86 @@ def test_dos_valores_respaldados_para_una_regla_no_se_eligen_al_azar():
         ("dias_tramo_inicial", 5, "una multa de 5 %", None),
         ("dias_tramo_inicial", 2.5, "los primeros 2,5 días", None),
         ("dias_tramo_inicial", 0, "los primeros 0 días", None),
+        # Números compuestos en palabras.
+        ("tope_porcentaje", 35, "treinta y cinco por ciento", 35),
+        ("tope_porcentaje", 5, "treinta y cinco por ciento", None),
+        ("tope_porcentaje", 30, "treinta y cinco por ciento", None),
+        ("tope_porcentaje", 40, "un cuarenta por ciento", 40),
+        ("tope_porcentaje", 12, "doce por ciento", 12),
+        ("tope_porcentaje", 1.5, "uno coma cinco por ciento", 1.5),
+        ("tope_porcentaje", 5, "uno coma cinco por ciento", None),
+        ("tope_porcentaje", 5.5, "cinco y medio por ciento", 5.5),
+        ("tope_porcentaje", 5, "ciento cinco por ciento", None),
+        ("tope_porcentaje", 20, "entre diez y veinte por ciento", None),
+        ("tasa_tramo_inicial_por_mil", 0.5, "cero coma cinco por mil", 0.5),
+        ("tasa_tramo_inicial_por_mil", 5, "cero coma cinco por mil", None),
+        ("tasa_tramo_inicial_por_mil", 0.5, "medio por mil", 0.5),
+        ("tasa_tramo_inicial_por_mil", 1, "1/1000 del valor del contrato", 1),
+        ("tasa_tramo_inicial_por_mil", 1, "1/1.000 del valor del contrato", 1),
+        # Cifra y palabra juntas.
+        ("dias_tramo_inicial", 5, "los primeros 5 (cinco) días", 5),
+        ("garantia_porcentaje", 5, "5 (cinco) por ciento", 5),
+        ("garantia_porcentaje", 5, "5 (seis) por ciento", None),
+        ("garantia_porcentaje", 6, "5 (seis) por ciento", None),
+        ("dias_tramo_inicial", 5, "hasta el quinto día de atraso", 5),
+        ("dias_tramo_inicial", 6, "desde el sexto día de atraso", None),
+        # Fuera de rango.
+        ("dias_tramo_inicial", 1, "los primeros 1.000 días", None),
+        ("tope_porcentaje", 130, "hasta 130 %", None),
+        ("tope_porcentaje", 0, "hasta 0 %", None),
     ],
 )
 def test_el_valor_debe_aparecer_con_su_unidad(nombre, valor, texto, esperado):
     assert regla_de_texto(nombre, valor, texto) == esperado
+
+
+@pytest.mark.parametrize(
+    "texto, fragmento, valor",
+    [
+        ("Las multas no superarán el 30 % del contrato.", "0 % del contrato", 0),
+        ("Las multas no superarán el 35 % del contrato.", "5 % del contrato", 5),
+        ("Las multas no superarán el 2,5 % del contrato.", "5 % del contrato", 5),
+        ("Las multas no superarán el treinta y cinco por ciento.", "cinco por ciento", 5),
+        ("Las multas no superarán el veinticinco por ciento.", "cinco por ciento", 5),
+    ],
+)
+def test_una_cita_cortada_a_mitad_de_numero_no_respalda_el_valor(texto, fragmento, valor):
+    assert leer_una("tope_porcentaje", valor, fragmento, [texto]).valor is None
+
+
+def test_el_tope_cortado_del_documento_de_la_demo_no_anula_la_multa():
+    dato = (0, "0 % del valor neto del contrato", 2)
+    assert leer(respuesta(tope_porcentaje=dato)).valor("tope_porcentaje") is None
+
+
+@pytest.mark.parametrize(
+    "nombre, valor, fragmento",
+    [
+        ("garantia_porcentaje", 8, "se retendrá un 8 %"),
+        ("garantia_porcentaje", 10, "un anticipo de hasta 10 %"),
+        ("tope_aumento_porcentaje", 30, CITAS["tope_porcentaje"][1]),
+        ("tope_porcentaje", 20, CITAS["tope_aumento_porcentaje"][1]),
+        ("tope_porcentaje", 5, CITAS["garantia_porcentaje"][1]),
+    ],
+)
+def test_la_cita_debe_hablar_de_la_regla(nombre, valor, fragmento):
+    regla = leer_una(nombre, valor, fragmento, PAGINAS)
+    assert regla.valor is None
+    assert "no habla de esta regla" in regla.detalle
+
+
+@pytest.mark.parametrize(
+    "nombre, valor, texto",
+    [
+        ("garantia_porcentaje", 5, "Se retendrá un 8 % y la garantía de fiel cumplimiento será de 5 %."),
+        ("garantia_porcentaje", 5, "Un 5 % por concepto de garantía de fiel cumplimiento. La multa será de 1 %."),
+        ("garantia_porcentaje", 5, "Garantía de fiel cumplimiento y correcta ejecución de las obras: 5 %."),
+        ("garantia_porcentaje", 5, "La garantía de fiel cumplimiento es una boleta. Su monto será de 5 % del contrato."),
+    ],
+)
+def test_reconoce_la_regla_aunque_haya_otras_cerca(nombre, valor, texto):
+    fragmento = re.search(r"5 %", texto)[0]
+    assert leer_una(nombre, valor, fragmento, [texto]).valor == valor
 
 
 # Fallas del modelo

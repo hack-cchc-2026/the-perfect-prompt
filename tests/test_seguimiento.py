@@ -70,10 +70,25 @@ def test_enviar_lo_mismo_no_deja_entradas():
     assert seg.historial == []
 
 
-def test_confirmar_un_total_como_adicional_registra_lo_que_se_cobra():
-    """100 en total son 50 más que el contrato; ingresar 100 como adicional cambia el monto."""
-    _, seg = corregir(registro(cantidad=100, tipo_cantidad="total"), cantidad=100)
-    assert entradas(seg) == [("T1", "cantidad", 50, 100)]
+@pytest.mark.parametrize(
+    "datos, cambio, esperado",
+    [
+        ({"dudas": [Duda(tipo="calce", texto="Parecido.")]}, {"partida": "1"}, ("partida", "1", "1")),
+        ({"tipo_cantidad": "ambigua"}, {"cantidad": 10}, ("cantidad", 10, 10)),
+        ({"unidad": "kg"}, {"cantidad": 10}, ("cantidad", 10, 10)),
+        ({"cantidad": 100, "tipo_cantidad": "total"}, {"cantidad": 100}, ("cantidad", 100, 100)),
+    ],
+    ids=["calce dudoso", "cantidad ambigua", "otra unidad", "total como adicional"],
+)
+def test_confirmar_el_mismo_valor_se_registra_si_cambia_el_resultado(datos, cambio, esperado):
+    _, seg = corregir(registro(**datos), **cambio)
+    assert entradas(seg) == [("T1", *esperado)]
+
+
+def test_confirmar_el_calce_de_un_total_no_registra_una_cantidad_que_nadie_ingreso():
+    duda = Duda(tipo="calce", texto="Parecido.")
+    _, seg = corregir(registro(cantidad=100, tipo_cantidad="total", dudas=[duda]), partida="1")
+    assert entradas(seg) == [("T1", "partida", "1", "1")]
 
 
 def test_cambiar_de_item_registra_tambien_el_precio_vigente():

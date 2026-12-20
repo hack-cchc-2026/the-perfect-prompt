@@ -14,9 +14,18 @@ const SIN_DOCUMENTOS: Documentos = {
   especificaciones: null,
 }
 
+/** El análisis abierto queda en la URL: se retoma al recargar o al llegar la respuesta del mandante. */
+function idEnUrl(): string | null {
+  return modoEjemplo ? null : location.hash.slice(1) || null
+}
+
+function dejarEnUrl(id: string | null) {
+  if (!modoEjemplo) history.replaceState(null, '', id ? `#${id}` : location.pathname + location.search)
+}
+
 export default function App() {
   const [documentos, setDocumentos] = useState(SIN_DOCUMENTOS)
-  const [idEnCurso, setIdEnCurso] = useState<string | null>(null)
+  const [idEnCurso, setIdEnCurso] = useState<string | null>(idEnUrl)
   const [enviando, setEnviando] = useState(false)
   const [analisis, setAnalisis] = useState<Analisis | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -35,7 +44,10 @@ export default function App() {
           return
         }
         if (a.estado === 'error') setError(a.error ?? 'No se pudo analizar la petición. Vuelve a intentar.')
-        else setAnalisis(a)
+        else {
+          setAnalisis(a)
+          dejarEnUrl(a.id)
+        }
       } catch (e) {
         if (!activo) return
         setError((e as Error).message)
@@ -83,7 +95,10 @@ export default function App() {
           documentos={documentos}
           onCambiar={cambiar}
           onActualizar={setAnalisis}
-          onVolver={() => setAnalisis(null)}
+          onVolver={() => {
+            setAnalisis(null)
+            dejarEnUrl(null)
+          }}
         />
       ) : (
         <Carga

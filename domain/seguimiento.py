@@ -61,7 +61,13 @@ def corregir_trabajo(
     anexo = seguimiento.anexo
     if anexo.estado == "rechazado" and nuevo != registro:
         anexo = Anexo()
-    entradas = _comparar(registro.extraido.id, _vigente(registro, partidas), _vigente(nuevo, partidas), ahora)
+    entradas = _comparar(
+        registro.extraido.id,
+        _vigente(registro, partidas),
+        _vigente(nuevo, partidas),
+        ahora,
+        confirmados=_confirmados(registro, nuevo, cambio, partidas),
+    )
     return nuevo, _registrar(seguimiento, anexo, entradas, ahora)
 
 
@@ -95,27 +101,34 @@ def _registrar(seguimiento: Seguimiento, anexo: Anexo, entradas: list[Entrada], 
 
 
 def _comparar(
-    trabajo_id: str | None, antes: dict[str, Valor], despues: dict[str, Valor], ahora: datetime
+    trabajo_id: str | None,
+    antes: dict[str, Valor],
+    despues: dict[str, Valor],
+    ahora: datetime,
+    confirmados: Iterable[str] = (),
 ) -> list[Entrada]:
     return [
         Entrada(trabajo_id=trabajo_id, campo=c, valor_anterior=antes[c], valor_nuevo=despues[c], fecha=ahora)
         for c in antes
-        if antes[c] != despues[c]
+        if antes[c] != despues[c] or c in confirmados
     ]
+
+
+def _confirmados(registro: Registro, nuevo: Registro, cambio: Cambio, partidas: list[Partida]) -> set[str]:
+    """Enviar el mismo ítem o cantidad también es una corrección si cambia la clase o el monto."""
+    antes, despues = calcular(registro, partidas), calcular(nuevo, partidas)
+    if (antes.clase, antes.monto) == (despues.clase, despues.monto):
+        return set()
+    return cambio.model_fields_set & {"partida", "cantidad"}
 
 
 def _vigente(registro: Registro, partidas: list[Partida]) -> dict[str, Valor]:
     """Lo corregido o, si no hay corrección, lo extraído. El precio es el del ítem o el convenido."""
     e, c = registro.extraido, registro.correccion
-    trabajo = calcular(registro, partidas)
-    cantidad = c.cantidad if c.cantidad is not None else e.cantidad
-    # Un total pedido incluye lo contratado: lo que se cobra es solo la diferencia.
-    if c.cantidad is None and e.tipo_cantidad == "total" and trabajo.cantidad_extra is not None:
-        cantidad = trabajo.cantidad_extra
     return {
         "partida": c.partida if c.cambia_partida else e.partida,
-        "cantidad": cantidad,
-        "precio_unitario": trabajo.precio_unitario,
+        "cantidad": c.cantidad if c.cantidad is not None else e.cantidad,
+        "precio_unitario": calcular(registro, partidas).precio_unitario,
         "decision": registro.decision,
     }
 

@@ -16,4 +16,6 @@ Blocked by: 07, decisión "Elegir la base de datos en la nube"
 - El seguimiento y el historial se guardan en SQLite, dentro de cada análisis. Los análisis anteriores abren como pendientes.
 - `PATCH /analisis/{id}/anexo` cambia el estado. Con el anexo aprobado no se corrigen trabajos; si estaba rechazado, corregir uno lo deja pendiente.
 - El historial también registra los cambios de estado y del documento. No se muestra en la API ni en pantalla.
+- Confirmar el mismo ítem o cantidad queda en el historial si cambia la clase o el monto.
+- El ID del análisis queda en la URL: al recargar o abrir el enlace se retoma.
 - Falta elegir la base de datos en la nube (decisión 07) y guardar ahí los análisis y las correcciones.

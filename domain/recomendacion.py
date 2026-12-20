@@ -6,7 +6,7 @@ from typing import Literal
 from pydantic import Field
 
 from domain.modelos import Modelo, Partida
-from domain.reglas import Registro, Resumen, TOPE_AUMENTO, UTILIDADES, calcular
+from domain.reglas import Registro, Resumen, TOPE_AUMENTO, calcular
 
 
 class DatosPlazo(Modelo):
@@ -70,7 +70,7 @@ def recomendar(
 ) -> Recomendacion:
     utilidad = Metrica(
         valor=resumen.utilidades,
-        origen=f"Presupuesto: {UTILIDADES} % del costo directo aprobado.",
+        origen=f"Presupuesto: {_formatear_porcentaje(resumen.utilidades_porcentaje)} % del costo directo aprobado.",
     )
     porcentaje = Metrica(
         valor=resumen.porcentaje,
@@ -213,6 +213,10 @@ def _origen_multa(reglas: ReglasMulta) -> str:
         f"{tasa_siguiente} % diario desde el día {dias_tramo + 1} y "
         f"tope de {tope_porcentaje} % del contrato neto."
     )
+
+
+def _formatear_porcentaje(porcentaje: Decimal) -> str:
+    return format(porcentaje.normalize(), "f").replace(".", ",")
 
 
 def _reglas_completas(reglas: ReglasMulta) -> tuple[int, int, int, int]:

@@ -1,4 +1,5 @@
 ﻿import zipfile
+from decimal import Decimal
 
 import pytest
 
@@ -60,6 +61,8 @@ def presupuesto(tmp_path):
         None,
         8000000
     ])
+    hoja.append([None, "Gastos Generales (10%)"])
+    hoja.append([None, "Utilidades (20%)"])
 
     libro.save(ruta)
     libro.close()
@@ -121,6 +124,8 @@ def test_encabezado_ausente(tmp_path):
         5000,
         50000
     ])
+    hoja.append([None, "Gastos Generales (10%)"])
+    hoja.append([None, "Utilidades (20%)"])
 
     hoja.append([
         None,
@@ -200,7 +205,7 @@ def crear(tmp_path):
 
     """Planilla con los titulos del presupuesto de la demo."""
 
-    def _crear(*filas, titulos=None, total=1000):
+    def _crear(*filas, titulos=None, total=1000, porcentajes=("10", "20")):
 
         ruta = tmp_path / "planilla.xlsx"
 
@@ -217,6 +222,9 @@ def crear(tmp_path):
         hoja.append([None, "TOTAL COSTO DIRECTO", None, None, None, 700])
         hoja.append([None, "TOTAL NETO", None, None, None, total])
         hoja.append([None, "TOTAL", None, None, None, 1190])
+        for etiqueta, porcentaje in zip(("Gastos Generales", "Utilidades"), porcentajes):
+            if porcentaje is not None:
+                hoja.append([None, f"{etiqueta} ({porcentaje}%)"])
 
         libro.save(ruta)
         libro.close()
@@ -232,6 +240,7 @@ BUENA = ["1.1", "Pintura", "m2", 10, 50, 500]
 def test_demo_total_y_encabezado(demo):
 
     assert demo.total_neto == 1880613260
+    assert (demo.gastos_generales_porcentaje, demo.utilidades_porcentaje) == (Decimal("10"), Decimal("20"))
     assert demo.mandante == "MUNICIPALIDAD DE QUEBRADA CLARA"
     assert demo.proyecto == (
         "Construcción Centro Cultural, comuna de Quebrada Clara"
@@ -346,6 +355,30 @@ def test_total_neto_tolera_ruido_decimal(crear):
     contrato = leer_presupuesto(crear(BUENA, total=14515799.999999998))
 
     assert contrato.total_neto == 14515800
+
+
+def test_lee_porcentajes_decimales_con_coma(crear):
+    contrato = leer_presupuesto(crear(BUENA, porcentajes=("12,5", "7,25")))
+
+    assert (contrato.gastos_generales_porcentaje, contrato.utilidades_porcentaje) == (
+        Decimal("12.5"),
+        Decimal("7.25"),
+    )
+
+
+@pytest.mark.parametrize(
+    "porcentajes, faltante",
+    [
+        ((None, "20"), "gastos generales"),
+        (("10", None), "utilidades"),
+        ((None, None), "gastos generales y utilidades"),
+    ],
+)
+def test_porcentaje_no_declarado_indica_cual_falta(crear, porcentajes, faltante):
+    with pytest.raises(ValueError) as error:
+        leer_presupuesto(crear(BUENA, porcentajes=porcentajes))
+
+    assert f"Falta declarar el porcentaje de {faltante}" in str(error.value)
 
 
 @pytest.mark.parametrize("caso", ["texto", "vacio", "truncado", "zip"])

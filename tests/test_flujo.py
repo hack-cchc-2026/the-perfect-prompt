@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import pytest
+from openpyxl import Workbook
 from fastapi.testclient import TestClient
 
 from agent.extractor import ResultadoExtraccion
@@ -113,4 +114,23 @@ def test_un_documento_danado_dice_cual_es(entorno, tmp_path, campo, texto):
     cuerpo = entorno(modelo, archivos | {campo: danado})
     assert cuerpo["estado"] == "error"
     assert texto in cuerpo["error"]
+    assert modelo.prompts == []
+
+
+def test_un_porcentaje_ausente_detiene_el_analisis_con_el_nombre(entorno, tmp_path):
+    ruta = tmp_path / "contrato.xlsx"
+    libro = Workbook()
+    hoja = libro.active
+    hoja.append(["Item", "Partida", "Unidad", "Cantidad", "Precio unitario", "Total"])
+    hoja.append(["1.1", "Pintura", "m2", 10, 5000, 50000])
+    hoja.append([None, "TOTAL NETO", None, None, None, 50000])
+    hoja.append([None, "Gastos Generales (10%)"])
+    libro.save(ruta)
+    libro.close()
+
+    modelo = Modelo()
+    cuerpo = entorno(modelo, {"contrato": ruta, "peticion_archivo": PETICION})
+
+    assert cuerpo["estado"] == "error"
+    assert "Falta declarar el porcentaje de utilidades" in cuerpo["error"]
     assert modelo.prompts == []

@@ -83,6 +83,8 @@ class Resumen(BaseModel):
     costo_directo: int
     gastos_generales: int
     utilidades: int
+    gastos_generales_porcentaje: Decimal
+    utilidades_porcentaje: Decimal
     total_adicionales: int
     iva: int
     total: int
@@ -185,12 +187,20 @@ def aplicar_cambio(registro: Registro, cambio: Cambio, partidas: Iterable[Partid
     return nuevo
 
 
-def resumir(registros: Iterable[Registro], partidas: Iterable[Partida], total_contrato: int) -> Resumen:
+def resumir(
+    registros: Iterable[Registro],
+    partidas: Iterable[Partida],
+    total_contrato: int,
+    gastos_generales_porcentaje: Decimal | int | float = GASTOS_GENERALES,
+    utilidades_porcentaje: Decimal | int | float = UTILIDADES,
+) -> Resumen:
     """Suma solo lo aprobado. `total_contrato` es el total neto leído de la planilla."""
     partidas = list(partidas)
     costo_directo = sum(calcular(r, partidas).monto or 0 for r in registros if r.decision == "aprobada")
-    gastos_generales = _porcentaje_de(costo_directo, GASTOS_GENERALES)
-    utilidades = _porcentaje_de(costo_directo, UTILIDADES)
+    gastos_generales_porcentaje = Decimal(str(gastos_generales_porcentaje))
+    utilidades_porcentaje = Decimal(str(utilidades_porcentaje))
+    gastos_generales = _porcentaje_de(costo_directo, gastos_generales_porcentaje)
+    utilidades = _porcentaje_de(costo_directo, utilidades_porcentaje)
     neto = costo_directo + gastos_generales + utilidades
     iva = _porcentaje_de(neto, IVA)
     total = neto + iva
@@ -199,6 +209,8 @@ def resumir(registros: Iterable[Registro], partidas: Iterable[Partida], total_co
         costo_directo=costo_directo,
         gastos_generales=gastos_generales,
         utilidades=utilidades,
+        gastos_generales_porcentaje=gastos_generales_porcentaje,
+        utilidades_porcentaje=utilidades_porcentaje,
         total_adicionales=neto,
         iva=iva,
         total=total,
@@ -220,8 +232,8 @@ def _buscar(codigo: str | None, partidas: Iterable[Partida]) -> Partida | None:
     return next((p for p in partidas if p.codigo == codigo), None)
 
 
-def _porcentaje_de(monto: int, porcentaje: int) -> int:
-    return _pesos(Decimal(monto) * porcentaje / 100)
+def _porcentaje_de(monto: int, porcentaje: Decimal | int | float) -> int:
+    return _pesos(Decimal(monto) * Decimal(str(porcentaje)) / 100)
 
 
 def _pesos(monto: Decimal) -> int:

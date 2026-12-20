@@ -160,6 +160,29 @@ def test_caso_de_la_spec(caso_demo):
     assert control(libro, "Complemento de la garantía") == 793_541
 
 
+def test_porcentajes_del_contrato_cambian_rotulos_y_formulas(caso_demo):
+    datos, registros = caso_demo
+    datos.gastos_generales_porcentaje = Decimal("12.5")
+    datos.utilidades_porcentaje = Decimal("7.25")
+
+    libro = abrir(generar_anexo(datos, registros))
+    hoja = libro["General"]
+    fila_generales = fila_de(hoja, "Gastos generales", "B")
+    fila_utilidades = fila_de(hoja, "Utilidades", "B")
+    esperado = resumir(
+        registros,
+        datos.partidas,
+        datos.total_neto,
+        gastos_generales_porcentaje=Decimal("12.5"),
+        utilidades_porcentaje=Decimal("7.25"),
+    )
+
+    assert hoja[f"B{fila_generales}"].value == "Gastos generales (12,5 %)"
+    assert hoja[f"B{fila_utilidades}"].value == "Utilidades (7,25 %)"
+    assert evaluar(hoja, f"F{fila_generales}") == esperado.gastos_generales
+    assert evaluar(hoja, f"F{fila_utilidades}") == esperado.utilidades
+
+
 def test_encabezado_copia_lo_leido_y_marca_lo_que_falta(caso_demo):
     hoja = abrir(generar_anexo(*caso_demo))["General"]
     valores = {hoja[f"A{n}"].value: hoja[f"B{n}"] for n in range(2, 8)}

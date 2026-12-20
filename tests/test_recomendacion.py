@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 import pytest
 from pydantic import ValidationError
 
@@ -165,6 +167,26 @@ def test_el_sustento_identifica_el_origen_de_cada_cifra():
         resultado.tope_aumento,
     ):
         assert metrica.origen
+
+
+def test_origen_de_utilidad_muestra_el_porcentaje_del_contrato():
+    contrato, registros, _ = caso_demo()
+    resumen = resumir(
+        registros,
+        contrato.partidas,
+        contrato.total_neto,
+        gastos_generales_porcentaje=Decimal("12.5"),
+        utilidades_porcentaje=Decimal("7.25"),
+    )
+    resultado = recomendar(
+        DatosPlazo(),
+        None,
+        registros,
+        contrato.partidas,
+        resumen,
+    )
+
+    assert resultado.utilidad.origen == "Presupuesto: 7,25 % del costo directo aprobado."
 
 
 @pytest.mark.parametrize("campo", ["dias_agregados", "holgura", "ampliacion"])

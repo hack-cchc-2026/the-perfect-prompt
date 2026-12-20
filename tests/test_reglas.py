@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 import pytest
 from pydantic import ValidationError
 
@@ -266,6 +268,24 @@ def test_cada_recargo_se_redondea_a_pesos_enteros():
     assert (resumen.iva, resumen.total, resumen.garantia_complementaria) == (4, 24, 1)
 
 
+def test_calcula_recargos_con_porcentajes_decimales_del_contrato():
+    r = cambiar(registro(partida=None, cantidad=1), precio_unitario=1000, decision="aprobada")
+
+    resumen = resumir(
+        [r],
+        PARTIDAS,
+        10_000,
+        gastos_generales_porcentaje=Decimal("12.5"),
+        utilidades_porcentaje=Decimal("7.25"),
+    )
+
+    assert (resumen.gastos_generales, resumen.utilidades, resumen.total_adicionales) == (125, 73, 1198)
+    assert (resumen.gastos_generales_porcentaje, resumen.utilidades_porcentaje) == (
+        Decimal("12.5"),
+        Decimal("7.25"),
+    )
+
+
 # Caso de la spec: escenario exterior, con las cantidades del presupuesto de la demo.
 
 CONTRATO_DEMO = [
@@ -310,6 +330,8 @@ def test_caso_de_la_demo():
         "costo_directo": 10_259_100,
         "gastos_generales": 1_025_910,
         "utilidades": 2_051_820,
+        "gastos_generales_porcentaje": Decimal("10"),
+        "utilidades_porcentaje": Decimal("20"),
         "total_adicionales": 13_336_830,
         "iva": 2_533_998,
         "total": 15_870_828,

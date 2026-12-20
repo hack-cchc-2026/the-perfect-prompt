@@ -14,6 +14,8 @@ import type {
 } from './tipos'
 
 const TOTAL_CONTRATO = 1_880_613_260
+const GASTOS_GENERALES_PORCENTAJE = 10
+const UTILIDADES_PORCENTAJE = 20
 
 interface Partida {
   descripcion: string
@@ -217,8 +219,8 @@ function analisis(): Analisis {
   const costoDirecto = trabajos
     .filter((t) => t.decision === 'aprobada')
     .reduce((suma, t) => suma + (t.monto ?? 0), 0)
-  const gastosGenerales = recargo(costoDirecto, 10)
-  const utilidades = recargo(costoDirecto, 20)
+  const gastosGenerales = recargo(costoDirecto, GASTOS_GENERALES_PORCENTAJE)
+  const utilidades = recargo(costoDirecto, UTILIDADES_PORCENTAJE)
   const neto = costoDirecto + gastosGenerales + utilidades
   const iva = recargo(neto, 19)
   return {
@@ -229,7 +231,9 @@ function analisis(): Analisis {
     total_contrato: TOTAL_CONTRATO,
     costo_directo: costoDirecto,
     gastos_generales: gastosGenerales,
+    gastos_generales_porcentaje: GASTOS_GENERALES_PORCENTAJE,
     utilidades,
+    utilidades_porcentaje: UTILIDADES_PORCENTAJE,
     total_adicionales: neto,
     iva,
     total: neto + iva,
@@ -331,7 +335,9 @@ export async function consultar(): Promise<Analisis> {
     total_contrato: null,
     costo_directo: null,
     gastos_generales: null,
+    gastos_generales_porcentaje: null,
     utilidades: null,
+    utilidades_porcentaje: null,
     total_adicionales: null,
     iva: null,
     total: null,

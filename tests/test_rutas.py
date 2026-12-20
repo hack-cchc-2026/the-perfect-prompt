@@ -106,7 +106,8 @@ def test_el_ejemplo_cumple_el_esquema(cliente, analisis):
     AnalisisRespuesta.model_validate(cuerpo)
     assert set(cuerpo) == {
         "id", "estado", "error", "grabada", "total_contrato", "costo_directo", "gastos_generales", "utilidades",
-        "total_adicionales", "iva", "total", "porcentaje", "anexo", "plazo", "recomendacion", "trabajos",
+        "gastos_generales_porcentaje", "utilidades_porcentaje", "total_adicionales", "iva", "total", "porcentaje",
+        "anexo", "plazo", "recomendacion", "trabajos",
     }  # fmt: skip
     assert (cuerpo["id"], cuerpo["estado"], cuerpo["error"]) == (analisis, "listo", None)
     assert (cuerpo["total_contrato"], cuerpo["total"], cuerpo["porcentaje"]) == (1_880_613_260, 0, 0)
@@ -161,6 +162,30 @@ def test_cambiar_un_analisis_o_trabajo_inexistente(cliente, analisis):
         respuesta = cliente.patch(ruta, json={"decision": "aprobada"})
         assert respuesta.status_code == 404
         assert isinstance(respuesta.json()["detail"], str)
+
+
+def test_las_tasas_del_contrato_se_usan_en_los_totales(cliente, analisis):
+    persistencia.modificar(
+        analisis,
+        lambda datos: datos
+        | {
+            "contrato": datos["contrato"]
+            | {
+                "gastos_generales_porcentaje": "12.5",
+                "utilidades_porcentaje": "7.25",
+            }
+        },
+    )
+
+    cuerpo = cliente.patch(f"/analisis/{analisis}/trabajos/T1", json={"decision": "aprobada"}).json()
+
+    assert (
+        cuerpo["gastos_generales_porcentaje"],
+        cuerpo["gastos_generales"],
+        cuerpo["utilidades_porcentaje"],
+        cuerpo["utilidades"],
+        cuerpo["total_adicionales"],
+    ) == (12.5, 49_700, 7.25, 28_826, 476_126)
 
 
 @pytest.mark.parametrize("estado", ["procesando", "error"])
@@ -231,6 +256,8 @@ def test_caso_de_la_demo_por_http(cliente, analisis):
         "costo_directo": 10_259_100,
         "gastos_generales": 1_025_910,
         "utilidades": 2_051_820,
+        "gastos_generales_porcentaje": 10.0,
+        "utilidades_porcentaje": 20.0,
         "total_adicionales": 13_336_830,
         "iva": 2_533_998,
         "total": 15_870_828,
@@ -285,11 +312,14 @@ def test_datos_de_plazo_no_se_cambian_con_el_presupuesto_aprobado(cliente, anali
 
 
 def test_analisis_antiguos_abren_con_faltan_datos(cliente):
+    contrato = crear_contrato_demo().model_dump(mode="json")
+    contrato.pop("gastos_generales_porcentaje")
+    contrato.pop("utilidades_porcentaje")
     persistencia.guardar({
         "id": "anterior",
         "estado": "listo",
         "error": None,
-        "contrato": crear_contrato_demo().model_dump(mode="json"),
+        "contrato": contrato,
         "registros": [Registro(extraido=t).model_dump(mode="json") for t in crear_trabajos_demo()],
     })
 
@@ -299,3 +329,7 @@ def test_analisis_antiguos_abren_con_faltan_datos(cliente):
     assert respuesta.json()["plazo"] == {"dias_agregados": None, "holgura": None, "ampliacion": None}
     assert respuesta.json()["recomendacion"]["estado"] == "faltan_datos"
     assert "reglas de multa" in respuesta.json()["recomendacion"]["faltantes"]
+    assert (
+        respuesta.json()["gastos_generales_porcentaje"],
+        respuesta.json()["utilidades_porcentaje"],
+    ) == (10, 20)

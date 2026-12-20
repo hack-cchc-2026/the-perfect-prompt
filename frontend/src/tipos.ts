@@ -48,6 +48,8 @@ export interface Analisis {
   costo_directo: number | null
   gastos_generales: number | null
   utilidades: number | null
+  gastos_generales_porcentaje: number | null
+  utilidades_porcentaje: number | null
   /** Total neto del anexo. */
   total_adicionales: number | null
   iva: number | null

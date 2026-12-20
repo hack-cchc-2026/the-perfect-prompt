@@ -1,6 +1,7 @@
 ﻿import math
 import re
 import unicodedata
+from decimal import Decimal, InvalidOperation
 
 from pathlib import Path
 from openpyxl import load_workbook
@@ -30,6 +31,8 @@ INCLUIDO = re.compile(r"(inc|incl|incluid[oa]s?)\b")
 INCLUIDO_EN_GASTOS = re.compile(
     r"incluid[oa]s? en gastos? generales"
 )
+
+PORCENTAJE = re.compile(r"(?<![\d.,])([+-]?\d+(?:[.,]\d+)?)\s*%")
 
 
 def normalizar(valor):
@@ -159,6 +162,26 @@ def leer_numero(convertir, valor, nombre, fila):
         ) from error
 
 
+def leer_porcentaje(textos, nombre, fila):
+    texto = " ".join(textos)
+    if nombre not in texto:
+        return None
+
+    coincidencias = PORCENTAJE.findall(texto)
+    if not coincidencias:
+        return None
+    if len(coincidencias) != 1:
+        raise ValueError(f"Se declara más de un porcentaje de {nombre} en fila {fila}")
+
+    try:
+        porcentaje = Decimal(coincidencias[0].replace(",", "."))
+    except InvalidOperation as error:
+        raise ValueError(f"Porcentaje de {nombre} no válido en fila {fila}") from error
+    if not porcentaje.is_finite() or porcentaje < 0:
+        raise ValueError(f"Porcentaje de {nombre} no válido en fila {fila}")
+    return porcentaje
+
+
 def leer_encabezado(hoja, fila_encabezado):
 
     datos = {
@@ -223,6 +246,7 @@ def leer_presupuesto(ruta):
         partidas = []
         codigos = set()
         total_neto = None
+        porcentajes = {"gastos generales": None, "utilidades": None}
 
         for fila in range(
             encabezado + 1,
@@ -259,6 +283,14 @@ def leer_presupuesto(ruta):
                 normalizar(valor).rstrip(":")
                 for valor in valores_fila
             ]
+
+            for nombre in porcentajes:
+                porcentaje = leer_porcentaje(textos, nombre, fila)
+                if porcentaje is None:
+                    continue
+                if porcentajes[nombre] is not None:
+                    raise ValueError(f"Existe más de una declaración del porcentaje de {nombre}")
+                porcentajes[nombre] = porcentaje
 
             # Leer el total declarado en el presupuesto.
 
@@ -404,11 +436,29 @@ def leer_presupuesto(ruta):
                 "No se encontro la fila TOTAL NETO"
             )
 
+        faltan_porcentajes = [
+            nombre
+            for nombre, porcentaje in porcentajes.items()
+            if porcentaje is None
+        ]
+        if faltan_porcentajes:
+            raise ValueError(
+                "Falta declarar el porcentaje de "
+                f"{' y '.join(faltan_porcentajes)}"
+            )
+
+        gastos_generales_porcentaje = porcentajes["gastos generales"]
+        utilidades_porcentaje = porcentajes["utilidades"]
+
         return ContratoLeido(
 
             partidas=partidas,
 
             total_neto=total_neto,
+
+            gastos_generales_porcentaje=gastos_generales_porcentaje,
+
+            utilidades_porcentaje=utilidades_porcentaje,
 
             mandante=datos["mandante"],
 

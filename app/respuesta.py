@@ -24,7 +24,13 @@ def armar_respuesta(datos: dict) -> AnalisisRespuesta:
 
     contrato, registros = leer_registros(datos)
     # El tope y la garantía aún no están acordados para la API.
-    resumen_completo = resumir(registros, contrato.partidas, contrato.total_neto)
+    resumen_completo = resumir(
+        registros,
+        contrato.partidas,
+        contrato.total_neto,
+        contrato.gastos_generales_porcentaje,
+        contrato.utilidades_porcentaje,
+    )
     resumen = resumen_completo.model_dump(
         exclude={"supera_tope", "garantia_complementaria"}
     )

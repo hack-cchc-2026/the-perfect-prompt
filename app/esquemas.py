@@ -30,6 +30,8 @@ class AnalisisRespuesta(Modelo):
     costo_directo: int | None = None
     gastos_generales: int | None = None
     utilidades: int | None = None
+    gastos_generales_porcentaje: float | None = None
+    utilidades_porcentaje: float | None = None
     total_adicionales: int | None = None
     iva: int | None = None
     total: int | None = None

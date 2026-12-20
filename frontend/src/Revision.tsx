@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { descargarAnexo, modoEjemplo } from './api'
-import { monto, porcentaje } from './formato'
+import { cantidad, monto, porcentaje } from './formato'
 import { Icono } from './Icono'
 import { Seguimiento } from './Seguimiento'
 import { RecomendacionPlazo } from './RecomendacionPlazo'
@@ -117,12 +117,18 @@ export function Revision({ analisis, documentos: d, onCambiar, onCambiarPlazo, o
                 <td />
               </tr>
               <tr>
-                <th scope="row" colSpan={4}>Gastos generales (10 %)</th>
+                <th scope="row" colSpan={4}>
+                  Gastos generales{analisis.gastos_generales_porcentaje !== null &&
+                    ` (${cantidad(analisis.gastos_generales_porcentaje)} %)`}
+                </th>
                 <td className="num">{monto(analisis.gastos_generales ?? 0)}</td>
                 <td />
               </tr>
               <tr>
-                <th scope="row" colSpan={4}>Utilidades (20 %)</th>
+                <th scope="row" colSpan={4}>
+                  Utilidades{analisis.utilidades_porcentaje !== null &&
+                    ` (${cantidad(analisis.utilidades_porcentaje)} %)`}
+                </th>
                 <td className="num">{monto(analisis.utilidades ?? 0)}</td>
                 <td />
               </tr>

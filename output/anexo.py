@@ -46,10 +46,10 @@ GESTIONES = [
         "Garantía complementaria dentro de 10 días hábiles desde la total tramitación del acto que aprueba.",
         "15.2",
     ),
-    (f"Aumentos anteriores: revisar si los hay, porque cuentan para el tope de {TOPE_AUMENTO} %.", "29 y 30"),
+    ("Aumentos anteriores: revisar si los hay, porque cuentan para el tope{tope}.", "29 y 30"),
 ]
 ADVERTENCIAS = [
-    f"El control del tope de {TOPE_AUMENTO} % supone que no hay aumentos anteriores del contrato.",
+    "El control del tope{tope} supone que no hay aumentos anteriores del contrato.",
     "El sistema no comprueba que el cambio no modifique el diseño original: revísalo antes de enviar el presupuesto.",
     "Este documento no reemplaza el informe técnico del ITO ni la aprobación del mandante, "
     "y por sí solo no habilita el cobro.",
@@ -60,8 +60,16 @@ class SinTrabajosAprobados(ValueError):
     """El mensaje se muestra a la persona."""
 
 
-def generar_anexo(contrato: ContratoLeido, registros: Iterable[Registro]) -> bytes:
-    """Devuelve el .xlsx con los trabajos aprobados y con precio."""
+def generar_anexo(
+    contrato: ContratoLeido,
+    registros: Iterable[Registro],
+    tope: Decimal | int | None = TOPE_AUMENTO,
+    garantia: Decimal | int | None = GARANTIA,
+) -> bytes:
+    """Devuelve el .xlsx con los trabajos aprobados y con precio.
+
+    Un `tope` o una `garantia` nulos no se encontraron en las bases y quedan por completar.
+    """
     trabajos = [calcular(r, contrato.partidas) for r in registros if r.decision == "aprobada"]
     trabajos = [t for t in trabajos if t.monto]
     if not trabajos:
@@ -72,7 +80,7 @@ def generar_anexo(contrato: ContratoLeido, registros: Iterable[Registro]) -> byt
 
     libro = Workbook()
     neto, total = _hoja_general(libro.active, contrato, trabajos)
-    _hoja_control(libro.create_sheet("Control Bases"), contrato, neto, total)
+    _hoja_control(libro.create_sheet("Control Bases"), contrato, neto, total, tope, garantia)
     libro.calculation.fullCalcOnLoad = True
     salida = BytesIO()
     libro.save(salida)
@@ -173,7 +181,18 @@ def _hoja_general(hoja, contrato: ContratoLeido, trabajos: list[Trabajo]) -> tup
     return neto, total
 
 
-def _hoja_control(hoja, contrato: ContratoLeido, neto: str, total: str) -> None:
+def _hoja_control(
+    hoja,
+    contrato: ContratoLeido,
+    neto: str,
+    total: str,
+    tope: Decimal | int | None,
+    garantia: Decimal | int | None,
+) -> None:
+    de_tope = "" if tope is None else f" de {_formatear_porcentaje(Decimal(tope))} %"
+    de_garantia = "porcentaje no encontrado en las bases" if garantia is None else (
+        f"{_formatear_porcentaje(Decimal(garantia))} % del presupuesto con IVA"
+    )
     _anchos(hoja, {"A": 78, "B": 24})
     _texto(hoja, "A1", "CONTROL DEL PRESUPUESTO SEGÚN LAS BASES (PUNTOS 15.2, 29 Y 30)", NEGRITA)
     hoja.merge_cells("A1:B1")
@@ -186,16 +205,20 @@ def _hoja_control(hoja, contrato: ContratoLeido, neto: str, total: str) -> None:
         ("Total del presupuesto con IVA", f"=General!{total}", PESOS),
         ("Total neto del presupuesto del contrato", conocido, PESOS),
         ("Porcentaje del presupuesto sobre el presupuesto del contrato (netos)", f'=IF(B5>0,B3/B5,"{POR_COMPLETAR}")', "0.00%"),
-        ("Tope de aumento del contrato", TOPE_AUMENTO / 100, "0%"),
+        (
+            "Tope de aumento del contrato" if tope is not None else "Tope de aumento del contrato (no encontrado en las bases)",
+            None if tope is None else float(Decimal(tope) / 100),
+            "0%" if tope is None or Decimal(tope) % 1 == 0 else "0.00%",
+        ),
         # La resta redondeada evita que un decimal binario deje fuera el límite exacto.
         (
-            f"¿Dentro del tope de {TOPE_AUMENTO} %? (supone que no hay aumentos anteriores)",
-            f'=IF(B5>0,IF(ROUND(B3-B5*B7,2)<=0,"Sí","No: supera el tope"),"{POR_COMPLETAR}")',
+            f"¿Dentro del tope{de_tope}? (supone que no hay aumentos anteriores)",
+            f'=IF(COUNT(B7:B7)=1,IF(B5>0,IF(ROUND(B3-B5*B7,2)<=0,"Sí","No: supera el tope"),"{POR_COMPLETAR}"),"{POR_COMPLETAR}")',
             "General",
         ),
         (
-            f"Complemento de la garantía de fiel cumplimiento ({GARANTIA} % del presupuesto con IVA)",
-            _porcentaje_de("B4", GARANTIA),
+            f"Complemento de la garantía de fiel cumplimiento ({de_garantia})",
+            None if garantia is None else _porcentaje_de("B4", garantia),
             PESOS,
         ),
         ("Plazo del contrato (días corridos)", None, DIAS),
@@ -225,14 +248,14 @@ def _hoja_control(hoja, contrato: ContratoLeido, neto: str, total: str) -> None:
     _texto(hoja, f"B{fila}", "Punto de las bases", NEGRITA, GRIS)
     for gestion, punto in GESTIONES:
         fila += 1
-        _texto(hoja, f"A{fila}", gestion)
+        _texto(hoja, f"A{fila}", gestion.format(tope=de_tope))
         _texto(hoja, f"B{fila}", punto)
 
     fila += 2
     _texto(hoja, f"A{fila}", "Advertencias", NEGRITA, borde=False)
     for advertencia in [*ADVERTENCIAS, "Las celdas amarillas están por completar."]:
         fila += 1
-        _texto(hoja, f"A{fila}", advertencia, borde=False)
+        _texto(hoja, f"A{fila}", advertencia.format(tope=de_tope), borde=False)
         _combinar(hoja, fila, "A", "B", 110)
     _impresion(hoja, f"A1:B{fila}")
 

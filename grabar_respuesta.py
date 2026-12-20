@@ -1,15 +1,18 @@
 """Vuelve a grabar el respaldo de la demo con Gemini. Necesita GEMINI_API_KEY en .env y red.
 
     python grabar_respuesta.py
+    python grabar_respuesta.py --solo-bases   # conserva lo grabado de la solicitud
 
 Hay que correrlo si cambian las reglas del prompt o los documentos de la demo. Solo guarda
-si los dos casos (petición en PDF y pegada) dan el resultado esperado de la spec.
+si los dos casos (petición en PDF y pegada) dan el resultado esperado de la spec y si las bases
+dan los valores esperados en tres corridas seguidas.
 """
 
 import sys
 import tempfile
 from pathlib import Path
 
+from agent.bases import leer_reglas
 from agent.extractor import AgenteExtractor
 from agent.gemini_provider import GeminiProvider
 from agent.grabado import RUTA, Grabador, ProveedorGrabado
@@ -21,6 +24,7 @@ from ingest.pdf_reader import leer_pdf
 
 MUESTRA = Path(__file__).resolve().parent / "data" / "sample"
 MAXIMO_LLAMADAS = 5
+CORRIDAS_BASES = 3
 
 # Tabla de .scratch/adicionales/spec.md: clase, ítem, cantidad y unidad, en el orden de la petición.
 ESPERADO = [
@@ -35,6 +39,16 @@ ESPERADO = [
     ("cantidad_extra", "4.3.1", 12, "m2"),
     ("requiere_revision", None, None, "Unid"),
 ]
+
+# Valor y página de cada regla en data/sample/bases-centro-cultural.pdf.
+ESPERADO_BASES = {
+    "dias_tramo_inicial": (5, 2),
+    "tasa_tramo_inicial_por_mil": (1, 2),
+    "tasa_desde_sexto_porcentaje": (1, 2),
+    "tope_porcentaje": (30, 2),
+    "tope_aumento_porcentaje": (20, 2),
+    "garantia_porcentaje": (5, 1),
+}
 
 
 class ConLimite:
@@ -90,14 +104,48 @@ def grabar(contrato, peticion, especificaciones) -> dict | None:
     return None
 
 
+def grabar_bases(paginas) -> dict | None:
+    """La última de las corridas, si todas dieron lo esperado."""
+    proveedor = ConLimite(GeminiProvider())
+    for corrida in range(1, CORRIDAS_BASES + 1):
+        grabador = Grabador(proveedor)
+        bases = leer_reglas(grabador, paginas)
+        obtenido = {r.nombre: (r.valor, r.cita.pagina if r.cita else None) for r in bases.reglas}
+        if obtenido != ESPERADO_BASES:
+            print(f"  Corrida {corrida}: {bases.error or [r.model_dump() for r in bases.reglas]}")
+            return None
+        print(f"  Corrida {corrida} de {CORRIDAS_BASES}: correcta")
+    return grabador.respuestas
+
+
 def main() -> int:
+    final = Grabador(None)
+    if "--solo-bases" in sys.argv[1:]:
+        final.respuestas |= ProveedorGrabado().respuestas
+    elif not grabar_solicitud(final):
+        return 1
+    print("Bases")
+    try:
+        respuestas = grabar_bases(leer_pdf(MUESTRA / "bases-centro-cultural.pdf"))
+    except ErrorProveedor as error:
+        print(f"  {error}")
+        respuestas = None
+    if respuestas is None:
+        print("No se grabó nada; queda la grabación anterior.")
+        return 1
+    final.respuestas |= respuestas
+    final.guardar()
+    print(f"Guardado en {RUTA}")
+    return 0
+
+
+def grabar_solicitud(final: Grabador) -> bool:
     contrato = leer_presupuesto(MUESTRA / "presupuesto-centro-cultural.xlsx")
     especificaciones = leer_pdf(MUESTRA / "especificaciones-centro-cultural.pdf")
     casos = {
         "Petición en PDF": leer_pdf(MUESTRA / "peticion-escenario.pdf"),
         "Petición pegada": limpiar_texto((MUESTRA / "peticion-escenario.txt").read_text(encoding="utf-8-sig")),
     }
-    final = Grabador(None)
     for nombre, peticion in casos.items():
         print(nombre)
         try:
@@ -107,11 +155,9 @@ def main() -> int:
             respuestas = None
         if respuestas is None:
             print("No se grabó nada; queda la grabación anterior.")
-            return 1
+            return False
         final.respuestas |= respuestas
-    final.guardar()
-    print(f"Guardado en {RUTA}")
-    return 0
+    return True
 
 
 if __name__ == "__main__":

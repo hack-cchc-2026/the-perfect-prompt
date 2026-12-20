@@ -35,7 +35,8 @@ async def crear_analisis(
     contrato: UploadFile = File(...),
     peticion: str | None = Form(None),
     peticion_archivo: UploadFile | None = File(None),
-    especificaciones: UploadFile | None = File(None)
+    especificaciones: UploadFile | None = File(None),
+    bases: UploadFile | None = File(None)
 ):
 
     extension = Path(
@@ -70,7 +71,8 @@ async def crear_analisis(
 
     for archivo in (
         peticion_archivo,
-        especificaciones
+        especificaciones,
+        bases
     ):
 
         if archivo is not None:
@@ -83,7 +85,7 @@ async def crear_analisis(
 
                 raise HTTPException(
                     status_code=400,
-                    detail="La solicitud y las especificaciones deben estar en PDF."
+                    detail="La solicitud, las especificaciones y las bases deben estar en PDF."
                 )
 
     identificador = str(uuid4())
@@ -95,7 +97,8 @@ async def crear_analisis(
     for nombre, archivo in (
         ("contrato.xlsx", contrato),
         ("peticion.pdf", peticion_archivo),
-        ("especificaciones.pdf", especificaciones)
+        ("especificaciones.pdf", especificaciones),
+        ("bases.pdf", bases)
     ):
 
         if archivo is not None:

@@ -18,12 +18,13 @@ from agent.provider import ErrorProveedor
 from app import analizar, persistencia
 from app.main import app
 from domain.modelos import TrabajoExtraido
-from grabar_respuesta import ESPERADO
+from grabar_respuesta import ESPERADO, ESPERADO_BASES
 
 MUESTRA = Path("data/sample")
 CONTRATO = MUESTRA / "presupuesto-centro-cultural.xlsx"
 PETICION = MUESTRA / "peticion-escenario.pdf"
 ESPECIFICACIONES = MUESTRA / "especificaciones-centro-cultural.pdf"
+BASES = MUESTRA / "bases-centro-cultural.pdf"
 
 RESULTADO = ResultadoExtraccion(
     trabajos=[TrabajoExtraido(id="t1", descripcion="Deck", tipo_cantidad="adicional", motivo="No está.", citas=[])]
@@ -130,7 +131,7 @@ def peticion_pegada():
 @pytest.mark.parametrize("pegada", [False, True], ids=["petición en PDF", "petición pegada"])
 def test_la_demo_completa_sin_red(cliente, monkeypatch, pegada):
     monkeypatch.setenv("RESPUESTA_GRABADA", "1")
-    archivos = {"contrato": CONTRATO, "especificaciones": ESPECIFICACIONES}
+    archivos = {"contrato": CONTRATO, "especificaciones": ESPECIFICACIONES, "bases": BASES}
     if pegada:
         cuerpo = analizar_por_http(cliente, archivos, {"peticion": peticion_pegada()})
     else:
@@ -139,6 +140,9 @@ def test_la_demo_completa_sin_red(cliente, monkeypatch, pegada):
     assert (cuerpo["estado"], cuerpo["error"], cuerpo["grabada"]) == ("listo", None, True)
     trabajos = cuerpo["trabajos"]
     assert [(t["clase"], t["partida"], t["cantidad_pedida"], t["unidad"]) for t in trabajos] == ESPERADO
+
+    assert cuerpo["bases"]["error"] is None
+    assert {r["nombre"]: (r["valor"], r["cita"]["pagina"]) for r in cuerpo["bases"]["reglas"]} == ESPERADO_BASES
 
     datos = {
         1: {"precio_unitario": 12_500},
@@ -157,6 +161,11 @@ def test_la_demo_completa_sin_red(cliente, monkeypatch, pegada):
         10_259_100, 13_336_830, 15_870_828, 0.71,
     )  # fmt: skip
     assert final["grabada"] is True
+
+    for ampliacion, esperado in ((0, ("no_conviene", 103_433_729)), (10, ("conviene_condiciones", 0))):
+        plazo = {"dias_agregados": 12, "holgura": 2, "ampliacion": ampliacion}
+        recomendacion = cliente.patch(f"/analisis/{cuerpo['id']}/plazo", json=plazo).json()["recomendacion"]
+        assert (recomendacion["estado"], recomendacion["multa"]["valor"]) == esperado
 
 
 def test_con_otros_documentos_muestra_el_error_y_ningun_trabajo(cliente, monkeypatch):

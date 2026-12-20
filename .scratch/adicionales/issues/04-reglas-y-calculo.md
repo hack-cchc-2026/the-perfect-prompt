@@ -12,7 +12,7 @@ Código puro, sin modelo: recibe partidas y trabajos calzados, y devuelve clase,
 - [x] Unidades distintas o cantidad ambigua: requiere revisión.
 - [x] Recalcula al cambiar partida, cantidad o precio.
 - [x] Una cita inválida o una duda marcada por `agent/` da "requiere revisión".
-- [ ] `PATCH /analisis/{id}/trabajos/{trabajo_id}` guarda el cambio y devuelve el análisis recalculado.
+- [x] `PATCH /analisis/{id}/trabajos/{trabajo_id}` guarda el cambio y devuelve el análisis recalculado.
 - [ ] Sin precio no hay monto, y el trabajo no entra en la solicitud.
 
 ## Cambio por el anexo
@@ -26,18 +26,21 @@ Código puro, sin modelo: recibe partidas y trabajos calzados, y devuelve clase,
 
 ## Avance
 
-Las reglas están en `domain/reglas.py`. Faltan el `PATCH` y la solicitud, que esperan el esqueleto (01). Al llegar `domain/modelos.py`, se borra `domain/modelos_provisorios.py` y se cambia el import.
+Las reglas están en `domain/reglas.py`. El `PATCH` está en `app/rutas_trabajos.py`. Falta la solicitud (06).
 
 - En el `PATCH`, `cantidad` es la cantidad adicional que se cobra. Ingresarla resuelve las dudas de cantidad y de cita; las de calce se resuelven al enviar `partida`, aunque sea la misma.
 - Con partida, el precio es el del contrato; la persona solo pone precio en partidas nuevas.
 - No se aprueba un trabajo sin monto, y corregir uno aprobado lo deja pendiente.
 - Se guarda un `Registro` por trabajo (lo extraído, la corrección y la decisión); clase y montos se recalculan siempre.
-- `resumir` recibe el total neto del contrato y entrega los totales del anexo. `total_adicionales` es el total neto. `supera_tope` y `garantia_complementaria` son campos nuevos, aún no acordados para la API.
+- `resumir` recibe el total neto del contrato y entrega los totales del anexo. `total_adicionales` es el total neto. `supera_tope` y `garantia_complementaria` son campos nuevos, aún no acordados: la API no los entrega.
 
 ## Revisión del 19-12-2026
 
-El esqueleto ya está en `main`, así que nada bloquea lo que falta:
+Corregido:
 
-- `PATCH`: hoy responde 404.
-- Borrar `domain/modelos_provisorios.py` y usar `domain/modelos.py`. Con los provisorios se pierden `capitulo` y la página de la cita.
-- Agregar `capitulo` a `Trabajo`.
+- `PATCH` guarda y devuelve el análisis recalculado. Errores: 400 si el cambio no es válido, 404 si no existe el análisis o el trabajo, 409 si el análisis no está listo.
+- Dos `PATCH` a la vez al mismo análisis no pierden cambios: se lee, modifica y guarda en una sola transacción.
+- Las reglas usan `domain/modelos.py`; `capitulo` y la página de la cita llegan a la respuesta.
+- El caso de la demo se comprueba completo por HTTP: total $15.870.828 y 0,71 %.
+
+Falta comprobar que un trabajo sin precio no entra en la solicitud, cuando exista: [Solicitud descargable](06-solicitud-descargable.md).

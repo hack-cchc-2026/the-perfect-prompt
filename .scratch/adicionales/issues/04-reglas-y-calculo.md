@@ -15,6 +15,13 @@ Código puro, sin modelo: recibe partidas y trabajos calzados, y devuelve clase,
 - [ ] `PATCH /analisis/{id}/trabajos/{trabajo_id}` guarda el cambio y devuelve el análisis recalculado.
 - [ ] Sin precio no hay monto, y el trabajo no entra en la solicitud.
 
+## Cambio por el anexo
+
+- [ ] Costo directo, gastos generales, utilidades, total neto, IVA y total, comprobados con el caso de la spec.
+- [ ] El total neto del contrato se recibe como dato; ya no se suma desde las partidas.
+- [ ] Porcentaje contra el tope de 20 % y complemento de garantía.
+- [ ] Una cantidad adicional que cabe en la del contrato se cobra completa.
+
 ## Avance
 
 Las reglas están en `domain/reglas.py`. Faltan el `PATCH` y la solicitud, que esperan el esqueleto (01). Al llegar `domain/modelos.py`, se borra `domain/modelos_provisorios.py` y se cambia el import.

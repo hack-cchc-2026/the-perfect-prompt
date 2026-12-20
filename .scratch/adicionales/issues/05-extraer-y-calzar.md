@@ -11,6 +11,8 @@ Entran las partidas y el texto de la petición; salen los trabajos con partida p
 - [ ] La salida se valida: la partida existe y el fragmento citado está en el documento.
 - [ ] Si la validación falla, se pide una corrección al modelo; si vuelve a fallar, el trabajo sale marcado con la duda y `domain/` lo clasifica como "requiere revisión".
 - [ ] El modelo no devuelve montos ni clases.
-- [ ] Marca cada cantidad como total, adicional o ambigua, según las definiciones de la spec, y las disminuciones como duda. "Falta pintar los muros que dan a los vecinos. Son 140 m²" es total: si sale como adicional, se cobran $770.000 de más.
+- [ ] Marca cada cantidad como total, adicional o ambigua, según la spec. Una obra extraordinaria es siempre adicional: si sale como total, queda en $0 porque cabe en el contrato.
+- [ ] Desglosa la petición en partidas, con capítulo, unidad y cantidad. No agrega partidas que la petición no menciona.
+- [ ] Si hay un ítem parecido pero no equivalente, lo propone y marca la duda (hormigón G-25 contra G-30).
 - [ ] Una petición con instrucciones dirigidas al agente no cambia su comportamiento.
-- [ ] Con Gemini, el caso ficticio da, al pasar por las reglas, las cuatro clases esperadas en tres corridas seguidas.
+- [ ] Con Gemini, el caso de la demo da el resultado esperado de la spec en tres corridas seguidas.

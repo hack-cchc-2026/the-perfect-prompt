@@ -125,8 +125,21 @@ export interface Ejecucion {
   aviso: string | null
 }
 
+export type TipoDocumento = 'contrato' | 'especificaciones' | 'bases'
+
+/** Obra guardada con sus documentos: sirve para varias solicitudes. */
+export interface Obra {
+  id: string
+  nombre: string
+  /** Fecha y hora ISO en UTC. */
+  creada_en: string
+  documentos: { tipo: TipoDocumento; nombre: string }[]
+}
+
 /** Lo que carga la persona. La solicitud va en PDF o pegada, nunca las dos. */
 export interface Documentos {
+  /** Con una obra guardada no se usan `contrato`, `especificaciones` ni `bases`. */
+  obra: Obra | null
   contrato: File | null
   formaPeticion: 'pdf' | 'texto'
   peticionArchivo: File | null

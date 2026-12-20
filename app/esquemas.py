@@ -17,6 +17,18 @@ EstadoAnalisis = Literal[
 ]
 
 
+class DocumentoObra(Modelo):
+    tipo: Literal["contrato", "especificaciones", "bases"]
+    nombre: str
+
+
+class Obra(Modelo):
+    id: str
+    nombre: str
+    creada_en: str
+    documentos: list[DocumentoObra]
+
+
 class AnalisisCreado(Modelo):
     id: str
 

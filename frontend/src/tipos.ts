@@ -68,6 +68,15 @@ export interface Analisis {
   trabajos: Trabajo[]
 }
 
+export interface ResultadoPrecioWeb {
+  titulo: string
+  url: string
+  fragmento: string
+  precio_mencionado: string | null
+  monto_detectado: number | null
+  moneda_detectada: string | null
+}
+
 export type NombreRegla =
   | 'dias_tramo_inicial'
   | 'tasa_tramo_inicial_por_mil'

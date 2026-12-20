@@ -22,11 +22,12 @@ La pantalla tiene cuatro pasos: Documentos, Revisión, Recomendación y Respuest
 2. Carga de la solicitud del mandante, en PDF o como texto.
 3. Extracción y desglose de los trabajos mediante Gemini.
 4. Identificación de partidas y precios contractuales.
-5. Clasificación de trabajos y detección de información faltante.
-6. Revisión, corrección y aprobación humana.
-7. Cálculo del impacto económico y recomendación según el plazo, con las reglas de multa y los topes citados de las bases.
-8. Generación del presupuesto en Excel.
-9. Generación de la carta al mandante en Word, que la persona revisa y envía por su cuenta.
+5. Búsqueda opcional de referencias de precios en internet mediante Tavily.
+6. Clasificación de trabajos y detección de información faltante.
+7. Revisión, corrección y aprobación humana.
+8. Cálculo del impacto económico y recomendación según el plazo, con las reglas de multa y los topes citados de las bases.
+9. Generación del presupuesto en Excel.
+10. Generación de la carta al mandante en Word, que la persona revisa y envía por su cuenta.
 
 El alcance completo del producto se encuentra definido en la [especificación técnica](.scratch/adicionales/spec.md).
 
@@ -98,6 +99,12 @@ GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
 No publicar ni compartir la API key.
+
+### Búsqueda opcional de precios con Tavily
+
+Agregar `TAVILY_API_KEY` al archivo `.env` de la raíz. El backend carga la clave al iniciar y nunca la expone al navegador.
+La búsqueda prioriza resultados en Chile; los montos detectados son referencias web, no cotizaciones. Antes de usarlos,
+revisar la fuente, moneda, unidad, IVA, despacho y vigencia. No poner esta clave en `frontend/.env`.
 
 ## Ejecución
 

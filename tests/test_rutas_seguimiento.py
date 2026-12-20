@@ -106,7 +106,7 @@ def test_con_el_anexo_aprobado_hay_que_volver_a_pendiente_para_corregir(cliente,
     antes = persistencia.cargar("a1")
     respuesta = corregir(cliente, cantidad=5)
     assert respuesta.status_code == 409
-    assert "vuelve el anexo a pendiente" in respuesta.json()["detail"]
+    assert "vuelve el presupuesto a pendiente" in respuesta.json()["detail"]
     assert persistencia.cargar("a1") == antes
 
     assert marcar(cliente, {"estado": "pendiente"}).json()["anexo"] == PENDIENTE
@@ -148,8 +148,8 @@ def test_correcciones_simultaneas_dejan_todas_sus_entradas(cliente, ruta_base):
 @pytest.mark.parametrize(
     "datos, texto",
     [
-        ({}, "El estado del anexo debe ser pendiente, aprobado o rechazado."),
-        ({"estado": "enviado"}, "El estado del anexo debe ser pendiente, aprobado o rechazado."),
+        ({}, "El estado del presupuesto debe ser pendiente, aprobado o rechazado."),
+        ({"estado": "enviado"}, "El estado del presupuesto debe ser pendiente, aprobado o rechazado."),
         (APROBADO | {"documento_numero": 12}, "El número del documento debe ser un texto."),
         (APROBADO | {"documento_fecha": "31-02-2026"}, "La fecha del documento no es válida."),
     ],

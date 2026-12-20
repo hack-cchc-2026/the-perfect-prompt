@@ -49,7 +49,7 @@ GESTIONES = [
 ]
 ADVERTENCIAS = [
     f"El control del tope de {TOPE_AUMENTO} % supone que no hay aumentos anteriores del contrato.",
-    "El sistema no comprueba que el cambio no modifique el diseño original: revísalo antes de enviar el anexo.",
+    "El sistema no comprueba que el cambio no modifique el diseño original: revísalo antes de enviar el presupuesto.",
     "Este documento no reemplaza el informe técnico del ITO ni la aprobación del mandante, "
     "y por sí solo no habilita el cobro.",
 ]
@@ -66,7 +66,7 @@ def generar_anexo(contrato: ContratoLeido, registros: Iterable[Registro]) -> byt
     if not trabajos:
         raise SinTrabajosAprobados(
             "No hay trabajos aprobados con precio. Aprueba al menos un trabajo, con su cantidad y su precio, "
-            "para descargar el anexo."
+            "para descargar el presupuesto."
         )
 
     libro = Workbook()
@@ -82,7 +82,7 @@ def _hoja_general(hoja, contrato: ContratoLeido, trabajos: list[Trabajo]) -> tup
     """Devuelve las celdas del total neto y del total con IVA."""
     hoja.title = "General"
     _anchos(hoja, {"A": 24, "B": 58, "C": 9, "D": 11, "E": 15, "F": 19})
-    _texto(hoja, "A1", "PRESUPUESTO DE ANEXO – OBRA EXTRAORDINARIA", NEGRITA)
+    _texto(hoja, "A1", "PRESUPUESTO – OBRA EXTRAORDINARIA", NEGRITA)
     hoja.merge_cells("A1:F1")
     hoja["A1"].alignment = Alignment(horizontal="center", vertical="center")
     hoja.row_dimensions[1].height = 24
@@ -92,7 +92,7 @@ def _hoja_general(hoja, contrato: ContratoLeido, trabajos: list[Trabajo]) -> tup
         "PROYECTO": contrato.proyecto,
         "DIRECCIÓN": contrato.direccion,
         "OBRA EXTRAORDINARIA": None,
-        "ANEXO N°": None,
+        "PRESUPUESTO N°": None,
         "FECHA": None,
     }
     for fila, (rotulo, valor) in enumerate(encabezado.items(), start=2):
@@ -126,8 +126,8 @@ def _hoja_general(hoja, contrato: ContratoLeido, trabajos: list[Trabajo]) -> tup
             _valor(hoja, f"E{fila}", trabajo.precio_unitario, PESOS)
             _valor(hoja, f"F{fila}", f"=ROUND(D{fila}*E{fila},0)", PESOS)
             if trabajo.partida is not None:
-                nota = f"Precio del contrato, ítem {trabajo.partida}: {descripciones[trabajo.partida]}"
-                hoja[f"E{fila}"].comment = Comment(_limpiar(nota)[:1000], "Anexo", width=320, height=90)
+                nota = f"Precio del presupuesto del contrato, ítem {trabajo.partida}: {descripciones[trabajo.partida]}"
+                hoja[f"E{fila}"].comment = Comment(_limpiar(nota)[:1000], "Presupuesto", width=320, height=90)
 
     # La fila en blanco entra en la suma: un trabajo agregado al final también cuenta.
     primera, fila = fila_titulos + 1, fila + 2
@@ -150,7 +150,7 @@ def _hoja_general(hoja, contrato: ContratoLeido, trabajos: list[Trabajo]) -> tup
         fila += 1
 
     for leyenda in (
-        "Un precio con nota es el precio unitario del contrato; la nota indica su ítem. "
+        "Un precio con nota es el precio unitario del presupuesto del contrato; la nota indica su ítem. "
         "Un precio sin nota es un precio convenido, que debe aceptar el mandante.",
         "Las celdas amarillas están por completar.",
     ):
@@ -168,17 +168,17 @@ def _hoja_general(hoja, contrato: ContratoLeido, trabajos: list[Trabajo]) -> tup
 
 def _hoja_control(hoja, contrato: ContratoLeido, neto: str, total: str) -> None:
     _anchos(hoja, {"A": 78, "B": 24})
-    _texto(hoja, "A1", "CONTROL DEL ANEXO SEGÚN LAS BASES (PUNTOS 15.2, 29 Y 30)", NEGRITA)
+    _texto(hoja, "A1", "CONTROL DEL PRESUPUESTO SEGÚN LAS BASES (PUNTOS 15.2, 29 Y 30)", NEGRITA)
     hoja.merge_cells("A1:B1")
     hoja["A1"].alignment = Alignment(vertical="center")
     hoja.row_dimensions[1].height = 24
 
     conocido = contrato.total_neto or None
     filas = [
-        ("Total neto del anexo", f"=General!{neto}", PESOS),
-        ("Total del anexo con IVA", f"=General!{total}", PESOS),
-        ("Total neto del contrato", conocido, PESOS),
-        ("Porcentaje del anexo sobre el contrato (netos)", f'=IF(B5>0,B3/B5,"{POR_COMPLETAR}")', "0.00%"),
+        ("Total neto del presupuesto", f"=General!{neto}", PESOS),
+        ("Total del presupuesto con IVA", f"=General!{total}", PESOS),
+        ("Total neto del presupuesto del contrato", conocido, PESOS),
+        ("Porcentaje del presupuesto sobre el presupuesto del contrato (netos)", f'=IF(B5>0,B3/B5,"{POR_COMPLETAR}")', "0.00%"),
         ("Tope de aumento del contrato", TOPE_AUMENTO / 100, "0%"),
         # La resta redondeada evita que un decimal binario deje fuera el límite exacto.
         (
@@ -187,12 +187,12 @@ def _hoja_control(hoja, contrato: ContratoLeido, neto: str, total: str) -> None:
             "General",
         ),
         (
-            f"Complemento de la garantía de fiel cumplimiento ({GARANTIA} % del anexo con IVA)",
+            f"Complemento de la garantía de fiel cumplimiento ({GARANTIA} % del presupuesto con IVA)",
             _porcentaje_de("B4", GARANTIA),
             PESOS,
         ),
         ("Plazo del contrato (días corridos)", None, DIAS),
-        ("Aumento de plazo por el anexo (días corridos; si no hay, escribe 0)", None, DIAS),
+        ("Aumento de plazo solicitado en el presupuesto (días corridos; si no hay, escribe 0)", None, DIAS),
         ("Nuevo plazo (días corridos)", f'=IF(COUNT(B10:B11)=2,B10+B11,"{POR_COMPLETAR}")', DIAS),
     ]
     for fila, (rotulo, valor, formato) in enumerate(filas, start=3):

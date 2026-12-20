@@ -15,7 +15,7 @@ router = APIRouter()
 def cambiar_estado_anexo(identificador: str, cambio: CambioAnexo):
     def aplicar(datos: dict) -> dict:
         if datos["estado"] != "listo":
-            raise HTTPException(409, "El análisis no está listo, así que todavía no hay un anexo que marcar.")
+            raise HTTPException(409, "El análisis no está listo, así que todavía no hay un presupuesto que marcar.")
         contrato, registros = leer_registros(datos)
         try:
             seguimiento = cambiar_anexo(

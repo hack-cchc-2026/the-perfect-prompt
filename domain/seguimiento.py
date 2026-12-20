@@ -55,7 +55,7 @@ def corregir_trabajo(
 ) -> tuple[Registro, Seguimiento]:
     """Aplica el cambio y lo registra. Cambiar un anexo rechazado lo deja pendiente otra vez."""
     if seguimiento.anexo.estado == "aprobado":
-        raise AnexoAprobado("El anexo está aprobado. Para cambiar un trabajo, primero vuelve el anexo a pendiente.")
+        raise AnexoAprobado("El presupuesto está aprobado. Para cambiar un trabajo, primero vuelve el presupuesto a pendiente.")
     partidas = list(partidas)
     nuevo = aplicar_cambio(registro, cambio, partidas)
     anexo = seguimiento.anexo
@@ -88,10 +88,10 @@ def cambiar_anexo(
             if valor is None
         ]
         if faltan:
-            raise CambioInvalido(f"Para aprobar el anexo falta {' y '.join(faltan)} del documento del mandante.")
+            raise CambioInvalido(f"Para aprobar el presupuesto falta {' y '.join(faltan)} del documento del mandante.")
         partidas = list(partidas)
         if not any(r.decision == "aprobada" and calcular(r, partidas).monto for r in registros):
-            raise CambioInvalido("Para aprobar el anexo debe haber al menos un trabajo aprobado con monto.")
+            raise CambioInvalido("Para aprobar el presupuesto debe haber al menos un trabajo aprobado con monto.")
     return _registrar(seguimiento, anexo, [], ahora)
 
 

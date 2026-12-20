@@ -76,10 +76,10 @@ export function Carga({ documentos: d, analizando, error, onCambiar, onAnalizar 
     <>
       <header className="cabecera">
         <div>
-          <h1>¿Lo que te piden ya está en tu contrato?</h1>
+          <h1>¿Lo que te piden ya está en el presupuesto del contrato?</h1>
           <p>
-            Carga el presupuesto del contrato y la petición del mandante. Verás qué precios ya están en el contrato,
-            cuáles debes convenir y cuánto suma el anexo.
+            Carga el presupuesto del contrato y la solicitud del mandante. Verás qué precios ya están en el presupuesto del contrato,
+            cuáles debes convenir y cuánto suma el presupuesto.
           </p>
         </div>
       </header>
@@ -94,7 +94,7 @@ export function Carga({ documentos: d, analizando, error, onCambiar, onAnalizar 
               extension=".xlsx"
               archivo={d.contrato}
               ayuda="Excel (.xlsx) con unidad, cantidad y precio unitario."
-              noAdmitido="El presupuesto debe estar en Excel (.xlsx). Si lo tienes en PDF, copia las partidas a una planilla."
+              noAdmitido="El presupuesto del contrato debe estar en Excel (.xlsx). Si lo tienes en PDF, copia las partidas a una planilla."
               onElegir={(contrato) => onCambiar({ contrato })}
             />
           </div>
@@ -149,7 +149,7 @@ export function Carga({ documentos: d, analizando, error, onCambiar, onAnalizar 
               nombre="Especificaciones técnicas (opcional)"
               extension=".pdf"
               archivo={d.especificaciones}
-              ayuda="PDF con texto. Ayuda a reconocer ítems que el presupuesto nombra solo por su marca."
+              ayuda="PDF con texto. Ayuda a reconocer ítems que el presupuesto del contrato nombra solo por su marca."
               noAdmitido="Las especificaciones deben estar en PDF."
               opcional
               onElegir={(especificaciones) => onCambiar({ especificaciones })}
@@ -163,9 +163,9 @@ export function Carga({ documentos: d, analizando, error, onCambiar, onAnalizar 
           </button>
           <p className="nota" role="status">
             {analizando
-              ? 'Comparando cada trabajo pedido con las partidas del contrato.'
+              ? 'Comparando cada trabajo pedido con las partidas del presupuesto del contrato.'
               : !listo
-                ? `Falta ${[!d.contrato && 'el presupuesto del contrato', !hayPeticion && 'la petición'].filter(Boolean).join(' y ')}.`
+                ? `Falta ${[!d.contrato && 'el presupuesto del contrato', !hayPeticion && 'la solicitud'].filter(Boolean).join(' y ')}.`
                 : ''}
           </p>
         </fieldset>

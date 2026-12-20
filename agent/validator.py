@@ -103,7 +103,7 @@ def revisar(trabajo: TrabajoExtraido, documentos: Documentos) -> tuple[TrabajoEx
             citas.append(Cita(documento="contrato", fragmento=documentos.partidas[codigo].descripcion))
 
     if not any(c.documento == "peticion" for c in citas) and not any(e.tipo == "cita" for e in errores):
-        errores.append(Duda(tipo="cita", texto="Falta una cita de la petición que respalde el trabajo."))
+        errores.append(Duda(tipo="cita", texto="Falta una cita de la solicitud que respalde el trabajo."))
 
     t.citas = citas
     t.dudas = _sin_repetir(t.dudas)

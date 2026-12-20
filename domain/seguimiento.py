@@ -11,7 +11,7 @@ from domain.recomendacion import CambioPlazo, DatosPlazo, actualizar_plazo
 from domain.reglas import Cambio, CambioInvalido, Registro, aplicar_cambio, calcular
 
 EstadoAnexo = Literal["pendiente", "aprobado", "rechazado"]
-Valor = str | int | float | None
+Valor = str | bool | int | float | None
 
 
 class AnexoAprobado(Exception):
@@ -54,13 +54,17 @@ class Seguimiento(BaseModel):
 def corregir_trabajo(
     seguimiento: Seguimiento, registro: Registro, cambio: Cambio, partidas: Iterable[Partida], ahora: datetime
 ) -> tuple[Registro, Seguimiento]:
-    """Aplica el cambio y lo registra. Cambiar un anexo rechazado lo deja pendiente otra vez."""
+    """Aplica el cambio y lo registra. Cambiar un anexo rechazado lo deja pendiente otra vez.
+
+    Marcar quién ejecuta no cuenta: es un dato interno que no cambia lo que vio el mandante.
+    """
     if seguimiento.anexo.estado == "aprobado":
         raise AnexoAprobado("El presupuesto está aprobado. Para cambiar un trabajo, primero vuelve el presupuesto a pendiente.")
     partidas = list(partidas)
     nuevo = aplicar_cambio(registro, cambio, partidas)
     anexo = seguimiento.anexo
-    if anexo.estado == "rechazado" and nuevo != registro:
+    cambia_presupuesto = nuevo.model_copy(update={"subcontratado": registro.subcontratado}) != registro
+    if anexo.estado == "rechazado" and cambia_presupuesto:
         anexo = Anexo()
     entradas = _comparar(
         registro.extraido.id,
@@ -137,6 +141,7 @@ def _vigente(registro: Registro, partidas: list[Partida]) -> dict[str, Valor]:
         "cantidad": c.cantidad if c.cantidad is not None else e.cantidad,
         "precio_unitario": calcular(registro, partidas).precio_unitario,
         "decision": registro.decision,
+        "subcontratado": registro.subcontratado,
     }
 
 

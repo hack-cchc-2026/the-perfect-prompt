@@ -114,7 +114,7 @@ def test_el_ejemplo_cumple_el_esquema(cliente, analisis):
     assert set(cuerpo) == {
         "id", "estado", "error", "grabada", "total_contrato", "costo_directo", "gastos_generales", "utilidades",
         "gastos_generales_porcentaje", "utilidades_porcentaje", "total_adicionales", "iva", "total", "porcentaje",
-        "anexo", "plazo", "bases", "recomendacion", "trabajos",
+        "anexo", "plazo", "bases", "recomendacion", "ejecucion", "trabajos",
     }  # fmt: skip
     assert (cuerpo["id"], cuerpo["estado"], cuerpo["error"]) == (analisis, "listo", None)
     assert (cuerpo["total_contrato"], cuerpo["total"], cuerpo["porcentaje"]) == (1_880_613_260, 0, 0)
@@ -208,6 +208,7 @@ def test_no_se_cambia_un_analisis_que_no_esta_listo(cliente, estado):
         ('{"decision": "quizás"}', "La decisión debe ser pendiente, aprobada o descartada."),
         ('{"cantidad": "mucho"}', "La cantidad debe ser un número."),
         ('{"cantidad": NaN}', "La cantidad debe ser un número."),
+        ('{"subcontratado": "quizás"}', "Indica si el trabajo es propio o subcontratado."),
         ('{"precio_unitario": 10.5}', "El precio debe ser un número entero de pesos."),
         ("{", "Los datos enviados no son válidos."),
         ("", "Los datos enviados no son válidos."),
@@ -257,7 +258,10 @@ def test_caso_de_la_demo_por_http(cliente, analisis):
     assert {
         k: v
         for k, v in cuerpo.items()
-        if k not in ("id", "estado", "error", "grabada", "anexo", "plazo", "bases", "recomendacion", "trabajos")
+        if k
+        not in (
+            "id", "estado", "error", "grabada", "anexo", "plazo", "bases", "recomendacion", "ejecucion", "trabajos",
+        )  # fmt: skip
     } == {
         "total_contrato": 1_880_613_260,
         "costo_directo": 10_259_100,

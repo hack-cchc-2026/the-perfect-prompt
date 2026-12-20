@@ -106,6 +106,17 @@ Agregar `TAVILY_API_KEY` al archivo `.env` de la raíz. El backend carga la clav
 La búsqueda prioriza resultados en Chile; los montos detectados son referencias web, no cotizaciones. Antes de usarlos,
 revisar la fuente, moneda, unidad, IVA, despacho y vigencia. No poner esta clave en `frontend/.env`.
 
+## Datos de la demo
+
+Para mostrar AnexOS como si ya se hubiera usado (4 obras, 7 solicitudes en distintos estados):
+
+```bash
+.venv/bin/python scripts/sembrar_demo.py
+```
+
+Reemplaza `data/analisis.sqlite3` (deja una copia al lado). No usa Gemini. Los documentos ficticios están en `data/demo/`
+y se regeneran con `uv run --with reportlab --with openpyxl python scripts/generar_documentos_demo.py`.
+
 ## Ejecución
 
 ### Backend en Windows

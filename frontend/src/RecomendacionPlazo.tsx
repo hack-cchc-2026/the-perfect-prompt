@@ -38,40 +38,54 @@ export function RecomendacionPlazo({ analisis, bloqueado, onCambiar }: Props) {
     holgura: analisis.plazo.holgura?.toString() ?? '',
     ampliacion: analisis.plazo.ampliacion?.toString() ?? '',
   })
-  const [error, setError] = useState<string | null>(null)
+  // Con un texto a medias ("-") el navegador entrega un valor vacío; sin esto se tomaría por un campo en blanco.
+  const [ilegibles, setIlegibles] = useState<Partial<Record<Campo, boolean>>>({})
+  const [errorGuardado, setErrorGuardado] = useState<string | null>(null)
   const { sugerencia } = analisis
   const propuesta = valoresPropuestos(sugerencia)
   // Los campos solo se muestran al ajustar, o si la persona ya guardó valores distintos de la propuesta.
   const [ajustando, setAjustando] = useState(() => hayValoresPropios(analisis.plazo, propuesta))
-  const aceptada = propuesta !== null && CAMPOS.every(({ campo }) => analisis.plazo[campo] === propuesta[campo])
+  // Aprobado el presupuesto, se muestra lo guardado: lo que quedó a medio escribir ya no se puede corregir.
+  const invalidos = bloqueado ? [] : CAMPOS.filter(({ campo }) => ilegibles[campo] || !esValido(valores[campo]))
+  const errorVisible = bloqueado ? null : errorGuardado
+  const coincide = propuesta !== null && CAMPOS.every(({ campo }) => analisis.plazo[campo] === propuesta[campo])
+  // Si lo escrito no es válido o no se guardó, se puede volver a aceptar la propuesta para recuperarla.
+  const aceptada = coincide && invalidos.length === 0 && !errorVisible
   const cola = useRef<Promise<void>>(Promise.resolve())
+  // Lo que falló al guardar se reenvía con el cambio siguiente, para que el resultado calce con todos los campos.
+  const sinGuardar = useRef<CambioPlazo>({})
   const { recomendacion, ejecucion } = analisis
 
-  function cambiar(campo: Campo, texto: string) {
+  function guardar(cambio: CambioPlazo) {
+    cola.current = cola.current.then(async () => {
+      const pendiente = { ...sinGuardar.current, ...cambio }
+      try {
+        await onCambiar(pendiente)
+        sinGuardar.current = {}
+        setErrorGuardado(null)
+      } catch (e) {
+        sinGuardar.current = pendiente
+        setErrorGuardado((e as Error).message)
+      }
+    })
+  }
+
+  function cambiar(campo: Campo, texto: string, ilegible: boolean) {
     setValores((actuales) => ({ ...actuales, [campo]: texto }))
-    if (texto !== '' && !/^\d+$/.test(texto)) {
-      setError('Ingresa días como un entero igual o mayor que cero.')
-      return
-    }
-    setError(null)
-    const valor = texto === '' ? null : Number(texto)
-    const cambio: CambioPlazo = { [campo]: valor }
-    const guardado = cola.current.catch(() => undefined).then(() => onCambiar(cambio))
-    cola.current = guardado
-    void guardado.catch((e) => setError((e as Error).message))
+    setIlegibles((actuales) => ({ ...actuales, [campo]: ilegible }))
+    if (ilegible || !esValido(texto)) return
+    guardar({ [campo]: texto === '' ? null : Number(texto) })
   }
 
   function aceptar() {
     if (!propuesta) return
-    setError(null)
+    setIlegibles({})
     setValores({
       dias_agregados: String(propuesta.dias_agregados),
       holgura: String(propuesta.holgura),
       ampliacion: String(propuesta.ampliacion),
     })
-    const guardado = cola.current.catch(() => undefined).then(() => onCambiar(propuesta))
-    cola.current = guardado
-    void guardado.catch((e) => setError((e as Error).message))
+    guardar(propuesta)
   }
 
   return (
@@ -86,6 +100,7 @@ export function RecomendacionPlazo({ analisis, bloqueado, onCambiar }: Props) {
         <PropuestaPlazo
           sugerencia={sugerencia}
           aceptada={aceptada}
+          coincide={coincide}
           guardado={analisis.plazo}
           ajustando={ajustando}
           onAceptar={aceptar}
@@ -94,7 +109,9 @@ export function RecomendacionPlazo({ analisis, bloqueado, onCambiar }: Props) {
       )}
       {(ajustando || !sugerencia || bloqueado) && (
       <div className="plazo-campos">
-        {CAMPOS.map(({ campo, titulo }) => (
+        {CAMPOS.map(({ campo, titulo }) => {
+          const invalido = invalidos.some((c) => c.campo === campo)
+          return (
           <label key={campo}>
             {titulo}
             <input
@@ -102,18 +119,32 @@ export function RecomendacionPlazo({ analisis, bloqueado, onCambiar }: Props) {
               min="0"
               step="1"
               inputMode="numeric"
-              value={valores[campo]}
+              value={bloqueado ? analisis.plazo[campo]?.toString() ?? '' : valores[campo]}
               disabled={bloqueado}
-              aria-invalid={Boolean(error)}
-              onChange={(e) => cambiar(campo, e.currentTarget.value)}
+              aria-invalid={invalido}
+              aria-describedby={invalido ? idError(campo) : undefined}
+              // onInput y no onChange: React omite onChange al borrar un "-", porque el valor sigue vacío.
+              onInput={(e) => cambiar(campo, e.currentTarget.value, e.currentTarget.validity.badInput)}
             />
           </label>
-        ))}
+          )
+        })}
       </div>
       )}
-      {error && <p className="error" role="alert">{error}</p>}
+      {invalidos.map(({ campo, titulo }) => (
+        <p key={campo} id={idError(campo)} className="error" role="alert">
+          {titulo}: ingresa días como un entero igual o mayor que cero.
+        </p>
+      ))}
+      {errorVisible && <p className="error" role="alert">{errorVisible}</p>}
       {recomendacion && (
-        <div className={`recomendacion-resultado ${recomendacion.estado}`} aria-live="polite">
+        <div aria-live="polite">
+        {invalidos.length > 0 ? (
+          <p className="nota">Corrige los días para ver la recomendación.</p>
+        ) : errorVisible ? (
+          <p className="nota">Los días no se guardaron. Vuelve a intentarlo para ver la recomendación.</p>
+        ) : (
+        <div className={`recomendacion-resultado ${recomendacion.estado}`}>
           <h3>{TITULOS[recomendacion.estado]}</h3>
           {recomendacion.faltantes.length > 0 && (
             <p>Falta completar: {recomendacion.faltantes.join(', ')}.</p>
@@ -122,18 +153,24 @@ export function RecomendacionPlazo({ analisis, bloqueado, onCambiar }: Props) {
           <dl className="sustento">
             <div>
               <dt>Utilidad del presupuesto</dt>
-              <dd>{recomendacion.utilidad.valor === null ? '—' : monto(recomendacion.utilidad.valor)}</dd>
-              <small>{recomendacion.utilidad.origen}</small>
+              <dd>
+                {recomendacion.utilidad.valor === null ? '—' : monto(recomendacion.utilidad.valor)}
+                <small>{recomendacion.utilidad.origen}</small>
+              </dd>
             </div>
             <div>
               <dt>Multa estimada</dt>
-              <dd>{recomendacion.multa.valor === null ? '—' : monto(recomendacion.multa.valor)}</dd>
-              <small>{recomendacion.multa.origen}</small>
+              <dd>
+                {recomendacion.multa.valor === null ? '—' : monto(recomendacion.multa.valor)}
+                <small>{recomendacion.multa.origen}</small>
+              </dd>
             </div>
             <div>
               <dt>Resultado</dt>
-              <dd>{recomendacion.resultado.valor === null ? '—' : monto(recomendacion.resultado.valor)}</dd>
-              <small>{recomendacion.resultado.origen}</small>
+              <dd>
+                {recomendacion.resultado.valor === null ? '—' : monto(recomendacion.resultado.valor)}
+                <small>{recomendacion.resultado.origen}</small>
+              </dd>
             </div>
             <div>
               <dt>Porcentaje del presupuesto sobre el contrato</dt>
@@ -141,8 +178,8 @@ export function RecomendacionPlazo({ analisis, bloqueado, onCambiar }: Props) {
                 {recomendacion.porcentaje_contrato.valor === null
                   ? '—'
                   : porcentaje(recomendacion.porcentaje_contrato.valor)}
+                <small>{recomendacion.porcentaje_contrato.origen}</small>
               </dd>
-              <small>{recomendacion.porcentaje_contrato.origen}</small>
             </div>
             <div>
               <dt>Tope de aumento</dt>
@@ -150,14 +187,16 @@ export function RecomendacionPlazo({ analisis, bloqueado, onCambiar }: Props) {
                 {recomendacion.tope_aumento.valor === null
                   ? '—'
                   : porcentaje(recomendacion.tope_aumento.valor)}
+                <small>{recomendacion.tope_aumento.origen}</small>
               </dd>
-              <small>{recomendacion.tope_aumento.origen}</small>
             </div>
             {recomendacion.dias_atraso !== null && (
               <div>
                 <dt>Atraso estimado</dt>
-                <dd>{cantidad(recomendacion.dias_atraso)} días</dd>
-                <small>Días agregados − holgura − ampliación solicitada; mínimo 0.</small>
+                <dd>
+                  {cantidad(recomendacion.dias_atraso)} días
+                  <small>Días agregados − holgura − ampliación solicitada; mínimo 0.</small>
+                </dd>
               </div>
             )}
           </dl>
@@ -165,21 +204,34 @@ export function RecomendacionPlazo({ analisis, bloqueado, onCambiar }: Props) {
             <dl className="sustento">
               <div>
                 <dt>Trabajo propio</dt>
-                <dd>{porcentaje(ejecucion.propio_porcentaje)}</dd>
-                <small>Del costo directo de los trabajos aprobados.</small>
+                <dd>
+                  {porcentaje(ejecucion.propio_porcentaje)}
+                  <small>Del costo directo de los trabajos aprobados.</small>
+                </dd>
               </div>
               <div>
                 <dt>Trabajo subcontratado</dt>
-                <dd>{porcentaje(ejecucion.subcontratado_porcentaje)}</dd>
-                <small>Del costo directo de los trabajos aprobados. No cambia la recomendación.</small>
+                <dd>
+                  {porcentaje(ejecucion.subcontratado_porcentaje)}
+                  <small>Del costo directo de los trabajos aprobados. No cambia la recomendación.</small>
+                </dd>
               </div>
             </dl>
           )}
           {ejecucion?.aviso && <p className="aviso-subcontratado">{ejecucion.aviso}</p>}
         </div>
+        )}
+        </div>
       )}
     </section>
   )
+}
+
+const idError = (campo: Campo) => `plazo-error-${campo}`
+
+/** Vacío es válido: significa que el dato aún falta. */
+function esValido(texto: string): boolean {
+  return /^\d*$/.test(texto)
 }
 
 type Propuesta = Record<Campo, number>
@@ -199,13 +251,15 @@ function hayValoresPropios(plazo: Plazo, propuesta: Propuesta | null): boolean {
 interface PropuestaProps {
   sugerencia: SugerenciaPlazo
   aceptada: boolean
+  /** Los valores guardados son los de la propuesta, aunque lo escrito en los campos sea otra cosa. */
+  coincide: boolean
   guardado: Plazo
   ajustando: boolean
   onAceptar: () => void
   onAjustar: () => void
 }
 
-function PropuestaPlazo({ sugerencia, aceptada, guardado, ajustando, onAceptar, onAjustar }: PropuestaProps) {
+function PropuestaPlazo({ sugerencia, aceptada, coincide, guardado, ajustando, onAceptar, onAjustar }: PropuestaProps) {
   const { dias_agregados: dias, holgura, ampliacion, detalle, no_estimados: noEstimados } = sugerencia
   const puedeAceptar = dias.valor !== null
   return (
@@ -215,18 +269,24 @@ function PropuestaPlazo({ sugerencia, aceptada, guardado, ajustando, onAceptar, 
         <dl className="sustento">
           <div>
             <dt>Días que agregan los trabajos</dt>
-            <dd>{cantidad(dias.valor as number)} días</dd>
-            <small>{dias.origen}</small>
+            <dd>
+              {cantidad(dias.valor as number)} días
+              <small>{dias.origen}</small>
+            </dd>
           </div>
           <div>
             <dt>Holgura</dt>
-            <dd>{cantidad(holgura.valor as number)} días</dd>
-            <small>{holgura.origen}</small>
+            <dd>
+              {cantidad(holgura.valor as number)} días
+              <small>{holgura.origen}</small>
+            </dd>
           </div>
           <div>
             <dt>Ampliación de plazo que se pedirá</dt>
-            <dd>{cantidad(ampliacion.valor as number)} días</dd>
-            <small>{ampliacion.origen}</small>
+            <dd>
+              {cantidad(ampliacion.valor as number)} días
+              <small>{ampliacion.origen}</small>
+            </dd>
           </div>
         </dl>
       ) : (
@@ -245,7 +305,7 @@ function PropuestaPlazo({ sugerencia, aceptada, guardado, ajustando, onAceptar, 
       {noEstimados.length > 0 && (
         <p className="nota">No se contaron: {noEstimados.join(' ')}</p>
       )}
-      {!aceptada && CAMPOS.some(({ campo }) => guardado[campo] !== null) && (
+      {!coincide && CAMPOS.some(({ campo }) => guardado[campo] !== null) && (
         <p className="nota">
           La recomendación usa los valores guardados ({CAMPOS.map(({ campo }) => guardado[campo] ?? '—').join(' · ')}
           {' '}días agregados · holgura · ampliación), que difieren de esta propuesta.
@@ -274,10 +334,12 @@ export function ReglasBases({ bases }: { bases: Bases }) {
           {bases.reglas.map((r) => (
             <div key={r.nombre}>
               <dt>{REGLAS[r.nombre]}</dt>
-              <dd>{r.valor === null ? 'No encontrada' : `${cantidad(r.valor)} ${r.unidad}`}</dd>
-              <small>
-                {r.cita ? `Bases, página ${r.cita.pagina}: “${r.cita.fragmento}”` : r.detalle}
-              </small>
+              <dd>
+                {r.valor === null ? 'No encontrada' : `${cantidad(r.valor)} ${r.unidad}`}
+                <small>
+                  {r.cita ? `Bases, página ${r.cita.pagina}: “${r.cita.fragmento}”` : r.detalle}
+                </small>
+              </dd>
             </div>
           ))}
         </dl>

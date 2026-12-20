@@ -28,6 +28,25 @@ from app.respuesta import armar_respuesta
 
 router = APIRouter()
 
+LARGO_TITULO = 80
+
+
+def titular(peticion: str | None, archivo: str | None) -> str | None:
+    """Nombre corto de la solicitud para el historial: el asunto, la primera línea o el nombre del PDF."""
+
+    if peticion and peticion.strip():
+
+        lineas = [linea.strip() for linea in peticion.splitlines() if linea.strip()]
+
+        titulo = next(
+            (l.split(":", 1)[1].strip() for l in lineas if l.lower().startswith("asunto:") and l.split(":", 1)[1].strip()),
+            lineas[0]
+        )
+
+        return titulo if len(titulo) <= LARGO_TITULO else titulo[:LARGO_TITULO - 1] + "…"
+
+    return Path(archivo).stem if archivo else None
+
 # Nombres que espera `procesar`.
 NOMBRES = {
     "contrato": "contrato.xlsx",
@@ -123,6 +142,8 @@ async def crear_analisis(
         "id": identificador,
         "estado": "procesando",
         "error": None,
+        "obra_id": obra_id,
+        "titulo": titular(peticion, peticion_archivo.filename if peticion_archivo else None),
         "contrato": None,
         "registros": []
     })

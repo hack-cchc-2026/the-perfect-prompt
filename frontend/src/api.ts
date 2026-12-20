@@ -7,6 +7,7 @@ import type {
   Documentos,
   Obra,
   ResultadoPrecioWeb,
+  ResumenSolicitud,
   TipoDocumento,
 } from './tipos'
 
@@ -72,6 +73,11 @@ function agregarDocumentosDeObra(datos: FormData, d: Documentos) {
 /** La última guardada va primero. El modo ejemplo no guarda obras. */
 export async function listarObras(): Promise<Obra[]> {
   return modoEjemplo ? [] : pedir('/obras')
+}
+
+/** Las solicitudes ya analizadas de una obra, la última primero. */
+export async function listarSolicitudes(obraId: string): Promise<ResumenSolicitud[]> {
+  return modoEjemplo ? [] : pedir(`/obras/${obraId}/analisis`)
 }
 
 export function guardarObra(d: Documentos): Promise<Obra> {

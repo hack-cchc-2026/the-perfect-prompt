@@ -70,6 +70,7 @@ input:not([type='file'], [type='radio'], [type='checkbox']), select, textarea {
   width: 100%; min-height: 2.5rem; padding: .375rem .625rem; font: inherit; color: inherit; background: #fff;
   border: 1px solid var(--borde-control); border-radius: var(--radio); caret-color: var(--accion);
 }
+input[aria-invalid='true'] { border-color: var(--rojo); }
 textarea { display: block; padding-block: .625rem; resize: vertical; }
 textarea::placeholder { color: var(--suave); opacity: 1; }
 
@@ -148,9 +149,9 @@ input[type='file'] { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .sustento { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .875rem 1.25rem; margin: .25rem 0 0; }
 .sustento div { min-width: 0; padding-top: .5rem; border-top: 1px solid var(--linea); }
 .sustento dt { font-weight: 600; }
-.sustento dd { margin: .125rem 0; font-size: 1.125rem; font-weight: 700; }
+.sustento dd { margin: .125rem 0 0; font-size: 1.125rem; font-weight: 700; }
 .aviso-subcontratado { font-weight: 600; }
-.sustento small { display: block; color: var(--suave); }
+.sustento small { display: block; margin-top: .125rem; font-size: .8333rem; font-weight: 400; color: var(--suave); }
 
 .cifra { font-size: 2rem; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; }
 .cifra small { display: block; margin-top: .25rem; font-size: .875rem; font-weight: 400; letter-spacing: 0; color: var(--suave); }
@@ -244,6 +245,12 @@ tfoot :is(th, td) { padding: 1rem .75rem 0; vertical-align: baseline; border-top
   .pie > div { margin-left: 0; }
 }
 
+/* Los tres estados unidos no caben con su tamaño normal. */
+@media (max-width: 23rem) {
+  .estados { width: 100%; }
+  .estados button { flex: 1 1 auto; padding-inline: .375rem; font-size: .875rem; }
+}
+
 @media (max-width: 76rem) {
   thead { display: none; }
   table, tbody, tfoot, tr, td, tfoot th { display: block; width: 100%; }
@@ -273,3 +280,15 @@ tfoot :is(th, td) { padding: 1rem .75rem 0; vertical-align: baseline; border-top
 .docs-obra li { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .5rem .625rem; background: var(--tenue); border-radius: var(--radio); }
 .docs-obra li.faltante { border: 1px dashed var(--borde-control); }
 .docs-obra small { display: block; overflow-wrap: anywhere; color: var(--suave); }
+
+/* Historial de solicitudes de la obra */
+.historial { margin-top: 1.25rem; }
+.lista-solicitudes { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; padding: 0; margin: 0; list-style: none; }
+.solicitud { display: grid; grid-template-columns: minmax(0, 1fr); gap: .25rem; width: 100%; padding: .75rem .875rem; text-align: left; font-weight: 400; white-space: normal; overflow-wrap: anywhere; }
+.solicitud-titulo { font-weight: 650; }
+.solicitud-datos { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.etiqueta { padding: .125rem .5rem; font-size: .8125rem; font-weight: 650; background: var(--apagado); border-radius: 999px; }
+.etiqueta.conviene { color: var(--verde); background: var(--verde-claro); }
+.etiqueta.conviene_condiciones, .etiqueta.anexo-pendiente, .etiqueta.faltan_datos { color: var(--ambar); background: var(--ambar-claro); }
+.etiqueta.no_conviene, .etiqueta.anexo-rechazado { color: var(--rojo); background: var(--rojo-claro); }
+.etiqueta.anexo-aprobado { color: var(--accion); background: var(--accion-clara); }

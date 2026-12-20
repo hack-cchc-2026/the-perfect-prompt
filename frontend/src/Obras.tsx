@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { guardarObra, modoEjemplo, reemplazarDocumento } from './api'
-import { CampoArchivo, TIPOS } from './Carga'
+import { CampoArchivo, EstadoLista, TIPOS, type ListaObras } from './Carga'
 import type { Obra, TipoDocumento } from './tipos'
 
 const ORDEN: TipoDocumento[] = ['contrato', 'especificaciones', 'bases']
@@ -9,14 +9,17 @@ const EXTENSION: Record<TipoDocumento, string> = { contrato: '.xlsx', especifica
 
 interface Props {
   obras: Obra[]
+  lista: ListaObras
   onGuardada: (obra: Obra) => void
   onReemplazada: (obra: Obra) => void
 }
 
-export function Obras({ obras, onGuardada, onReemplazada }: Props) {
+export function Obras({ obras, lista, onGuardada, onReemplazada }: Props) {
   const [agregando, setAgregando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [ocupada, setOcupada] = useState<string | null>(null)
+  // Sin la lista completa no se sabe si es la primera.
+  const primera = obras.length === 0 && !lista.cargando && !lista.error
 
   async function reemplazar(obra: Obra, tipo: TipoDocumento, archivo: File) {
     setError(null)
@@ -36,6 +39,10 @@ export function Obras({ obras, onGuardada, onReemplazada }: Props) {
 
   return (
     <div className="pila">
+      {/* Siempre montada: al reintentar repone el foco cuando ya no queda nada que mostrar. */}
+      <section className="tarjeta" aria-label="Estado de la lista de obras" hidden={!lista.cargando && !lista.error}>
+        <EstadoLista {...lista} />
+      </section>
       {obras.length > 0 && (
         <section className="tarjeta" aria-label="Obras guardadas">
           <p className="nota">Las solicitudes ya analizadas no cambian.</p>
@@ -72,9 +79,9 @@ export function Obras({ obras, onGuardada, onReemplazada }: Props) {
         </section>
       )}
 
-      {obras.length === 0 || agregando ? (
+      {primera || agregando ? (
         <AltaObra
-          primera={obras.length === 0}
+          primera={primera}
           onGuardada={(o) => {
             setAgregando(false)
             onGuardada(o)

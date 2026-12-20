@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { fecha } from './formato'
 import type { Documentos, Obra, TipoDocumento } from './tipos'
 
@@ -75,9 +75,57 @@ export const TIPOS: Record<TipoDocumento, string> = {
   bases: 'bases',
 }
 
+/** Cómo va la carga de las obras guardadas. Sin carga ni error, `obras` está completa. */
+export interface ListaObras {
+  cargando: boolean
+  error: string | null
+  onReintentar: () => void
+}
+
+/** Mientras la lista no llega, avisa; si falló, ofrece reintentar. */
+export function EstadoLista({ cargando, error, onReintentar }: ListaObras) {
+  const [reintento, setReintento] = useState(false)
+  const enEspera = useRef(false)
+  const aviso = useRef<HTMLDivElement>(null)
+
+  // Al cargar, el botón pulsado desaparece: el foco pasa al primer control de lo que llegó.
+  useEffect(() => {
+    if (!enEspera.current || cargando) return
+    enEspera.current = false
+    if (error || document.activeElement !== document.body) return
+    aviso.current?.closest('.pantalla')
+      ?.querySelector<HTMLElement>('select, button, input:not([hidden])')
+      ?.focus()
+  }, [cargando, error])
+
+  return (
+    <div ref={aviso} className="pila" hidden={!cargando && !error}>
+      {cargando && <p className="nota" role="status">Cargando las obras guardadas…</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+      {(error || (cargando && reintento)) && (
+        <div>
+          <button
+            type="button"
+            aria-disabled={cargando}
+            onClick={() => {
+              if (cargando) return
+              setReintento(true)
+              enEspera.current = true
+              onReintentar()
+            }}
+          >
+            Reintentar
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 interface Props {
   /** Las guardadas; la última va primero. */
   obras: Obra[]
+  lista: ListaObras
   documentos: Documentos
   analizando: boolean
   error: string | null
@@ -86,7 +134,7 @@ interface Props {
   onAdministrar: () => void
 }
 
-export function Carga({ obras, documentos: d, analizando, error, onCambiar, onAnalizar, onAdministrar }: Props) {
+export function Carga({ obras, lista, documentos: d, analizando, error, onCambiar, onAnalizar, onAdministrar }: Props) {
   const enPdf = d.formaPeticion === 'pdf'
   const hayPeticion = enPdf ? d.peticionArchivo !== null : d.peticionTexto.trim() !== ''
   const hayObra = d.obra !== null
@@ -106,6 +154,7 @@ export function Carga({ obras, documentos: d, analizando, error, onCambiar, onAn
               <h2 id="obra-titulo">Obra</h2>
               <p className="nota">Sus documentos quedan guardados para las próximas solicitudes.</p>
             </div>
+            <EstadoLista {...lista} />
             {obras.length > 0 ? (
               <div className="campo">
                 <label htmlFor="obra-elegida">Obra de la solicitud</label>
@@ -126,7 +175,7 @@ export function Carga({ obras, documentos: d, analizando, error, onCambiar, onAn
                 )}
                 <button type="button" className="texto" onClick={onAdministrar}>Administrar obras</button>
               </div>
-            ) : (
+            ) : !lista.cargando && !lista.error && (
               <div className="campo">
                 <p className="nota">Todavía no hay obras guardadas.</p>
                 <button type="button" onClick={onAdministrar}>Carga tu primera obra</button>

@@ -31,6 +31,20 @@ class Obra(Modelo):
     documentos: list[DocumentoObra]
 
 
+class ResumenSolicitud(Modelo):
+    """Una fila del historial de la obra. Sin montos ni recomendación si el análisis no quedó listo."""
+
+    id: str
+    titulo: str | None
+    creado_en: str
+    estado: EstadoAnalisis
+    anexo_estado: Literal["pendiente", "aprobado", "rechazado"] | None = None
+    trabajos: int = 0
+    total_adicionales: int | None = None
+    porcentaje: float | None = None
+    recomendacion: Literal["faltan_datos", "no_conviene", "conviene_condiciones", "conviene"] | None = None
+
+
 class AnalisisCreado(Modelo):
     id: str
 

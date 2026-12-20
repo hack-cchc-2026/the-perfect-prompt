@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Correccion } from './Correccion'
 import { cantidad, monto } from './formato'
 import { Icono } from './Icono'
@@ -37,6 +37,23 @@ export function TrabajoFila({ trabajo: t, cotizacion, bloqueado, onCambiar }: Pr
   const [editando, setEditando] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const fila = useRef<HTMLTableRowElement>(null)
+  /** Foco por reponer tras el próximo render. Si falló, vuelve a `origen`, el control pulsado. */
+  const reponer = useRef<{ origen: Element | null; fallo: boolean; desplazar: boolean } | null>(null)
+
+  // Decidir o cerrar la corrección desmonta o deshabilita el control pulsado.
+  useEffect(() => {
+    if (!reponer.current || guardando) return
+    const { origen, fallo, desplazar } = reponer.current
+    reponer.current = null
+    const actual = document.activeElement
+    // `origen` puede seguir enfocado: React reutiliza el mismo botón con otra acción.
+    if (actual && actual !== document.body && actual !== origen) return
+    const destino = fallo && origen instanceof HTMLElement && origen.isConnected
+      ? origen
+      : fila.current?.querySelector<HTMLElement>('.decision button') ?? fila.current?.querySelector<HTMLElement>('.abrir')
+    destino?.focus({ preventScroll: !desplazar })
+  })
 
   const estadosCotizacion = {
     precio_propuesto: 'Precio de mercado propuesto',
@@ -58,13 +75,27 @@ export function TrabajoFila({ trabajo: t, cotizacion, bloqueado, onCambiar }: Pr
   async function guardar(cambio: CambioTrabajo) {
     setError(null)
     setGuardando(true)
+    const origen = document.activeElement
+    let seMovio = false
+    const marcar = () => {
+      seMovio = true
+    }
+    document.addEventListener('focusin', marcar)
+    document.addEventListener('pointerdown', marcar)
+    let fallo = false
     try {
       await onCambiar(cambio)
       // Marcar quién ejecuta no cierra una corrección a medio escribir.
       if (cambio.subcontratado === undefined) setEditando(false)
     } catch (e) {
+      fallo = true
       setError((e as Error).message)
     } finally {
+      document.removeEventListener('focusin', marcar)
+      document.removeEventListener('pointerdown', marcar)
+      if (cambio.subcontratado === undefined && !seMovio) {
+        reponer.current = { origen, fallo, desplazar: editando }
+      }
       setGuardando(false)
     }
   }
@@ -82,7 +113,7 @@ export function TrabajoFila({ trabajo: t, cotizacion, bloqueado, onCambiar }: Pr
 
   return (
     <>
-      <tr className={`fila ${t.decision} ${abierta ? 'abierta' : ''}`}>
+      <tr ref={fila} className={`fila ${t.decision} ${abierta ? 'abierta' : ''}`}>
         <td className="nombre">
           <button type="button" className="abrir" aria-expanded={abierta} onClick={alternar}>
             <Icono tipo="abajo" />
@@ -261,6 +292,7 @@ export function TrabajoFila({ trabajo: t, cotizacion, bloqueado, onCambiar }: Pr
                     guardando={guardando}
                     onGuardar={guardar}
                     onCancelar={() => {
+                      reponer.current = { origen: document.activeElement, fallo: false, desplazar: true }
                       setError(null)
                       setEditando(false)
                     }}

@@ -295,6 +295,37 @@ class AlmacenAnalisis:
         return next(o for o in self.listar_obras() if o["id"] == obra_id)
 
 
+    def listar_analisis(self, obra_id):
+        """Los análisis de una obra como (datos, creado_en), el último primero."""
+
+        with self._conexion() as conexion:
+
+            filas = conexion.execute(
+                "SELECT datos, creado_en FROM analisis ORDER BY creado_en DESC, rowid DESC"
+            ).fetchall()
+
+        encontrados = []
+
+        for contenido, creado_en in filas:
+
+            datos = json.loads(contenido)
+
+            if datos.get("obra_id") == obra_id:
+
+                encontrados.append((datos, creado_en))
+
+        return encontrados
+
+
+    def existe_obra(self, obra_id):
+
+        with self._conexion() as conexion:
+
+            return conexion.execute(
+                "SELECT 1 FROM obras WHERE id = ?", (obra_id,)
+            ).fetchone() is not None
+
+
     def cargar_documentos(self, obra_id):
         """Contenido de cada documento por tipo, o None si la obra no existe."""
 
@@ -326,6 +357,16 @@ def reemplazar_documento(obra_id, tipo, nombre, contenido):
 def cargar_documentos(obra_id):
 
     return AlmacenAnalisis().cargar_documentos(obra_id)
+
+
+def listar_analisis(obra_id):
+
+    return AlmacenAnalisis().listar_analisis(obra_id)
+
+
+def existe_obra(obra_id):
+
+    return AlmacenAnalisis().existe_obra(obra_id)
 
 
 def guardar(datos):

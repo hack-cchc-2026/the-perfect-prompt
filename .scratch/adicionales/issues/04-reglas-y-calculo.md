@@ -33,3 +33,11 @@ Las reglas están en `domain/reglas.py`. Faltan el `PATCH` y la solicitud, que e
 - No se aprueba un trabajo sin monto, y corregir uno aprobado lo deja pendiente.
 - Se guarda un `Registro` por trabajo (lo extraído, la corrección y la decisión); clase y montos se recalculan siempre.
 - `resumir` recibe el total neto del contrato y entrega los totales del anexo. `total_adicionales` es el total neto. `supera_tope` y `garantia_complementaria` son campos nuevos, aún no acordados para la API.
+
+## Revisión del 19-12-2026
+
+El esqueleto ya está en `main`, así que nada bloquea lo que falta:
+
+- `PATCH`: hoy responde 404.
+- Borrar `domain/modelos_provisorios.py` y usar `domain/modelos.py`. Con los provisorios se pierden `capitulo` y la página de la cita.
+- Agregar `capitulo` a `Trabajo`.

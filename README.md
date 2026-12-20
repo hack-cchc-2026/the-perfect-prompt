@@ -218,7 +218,7 @@ El PR #22 reporta 248 pruebas aprobadas y la validación del flujo completo con 
 
 **THE PERFECT PROMPT**
 
-**Producto:** Anex OS
+**Producto:** AnexOS
 
 **Evento:** Hack 2026 CChC
 

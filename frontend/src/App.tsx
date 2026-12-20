@@ -79,6 +79,7 @@ export default function App() {
           analisis={analisis}
           documentos={documentos}
           onCambiar={cambiar}
+          onActualizar={setAnalisis}
           onVolver={() => setAnalisis(null)}
         />
       ) : (

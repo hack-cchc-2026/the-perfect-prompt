@@ -33,7 +33,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-body, h1, p, pre, fieldset { margin: 0; }
+body, h1, h2, p, pre, fieldset { margin: 0; }
 fieldset { min-width: 0; padding: 0; border: 0; }
 p { text-wrap: pretty; overflow-wrap: anywhere; }
 ::selection { color: #fff; background: var(--accion); }
@@ -97,6 +97,23 @@ legend { padding: 0; }
 .peticion, .archivos, .error-descarga { margin-bottom: 1rem; }
 .peticion summary { width: fit-content; color: var(--accion); font-weight: 600; cursor: pointer; }
 .peticion pre { max-width: 75ch; margin: .75rem 0 1.5rem; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Seguimiento */
+.seguimiento { display: grid; gap: .75rem; margin-bottom: 1.5rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--linea); }
+.seguimiento-estado { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.seguimiento h2 { font-size: 1.125rem; line-height: 1.3; font-weight: 650; }
+.seguimiento-texto { display: grid; justify-items: start; gap: .375rem; }
+.seguimiento-texto p { max-width: 75ch; }
+.seguimiento form { max-width: 40rem; }
+.seguimiento .formulario { align-items: end; }
+.estados { display: flex; }
+.estados button { border-radius: 0; }
+.estados button + button { margin-left: -1px; }
+.estados button:first-child { border-radius: var(--radio) 0 0 var(--radio); }
+.estados button:last-child { border-radius: 0 var(--radio) var(--radio) 0; }
+.estados button:is(:hover, :focus-visible, [aria-pressed='true']) { position: relative; }
+.estados [aria-pressed='true'], .estados [aria-pressed='true']:hover:not(:disabled) { color: #fff; background: var(--accion); border-color: var(--accion); }
+.aviso-pendiente { padding: .375rem .625rem; font-weight: 600; color: var(--ambar); background: var(--ambar-claro); border-radius: 3px; }
 
 table { width: 100%; border-collapse: collapse; }
 th { text-align: left; font-weight: 600; }

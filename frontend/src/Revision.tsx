@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { descargarAnexo, modoEjemplo } from './api'
 import { monto, porcentaje } from './formato'
 import { Icono } from './Icono'
+import { Seguimiento } from './Seguimiento'
 import { TrabajoFila } from './TrabajoFila'
 import type { Analisis, CambioTrabajo, Documentos } from './tipos'
 
@@ -9,10 +10,11 @@ interface Props {
   analisis: Analisis
   documentos: Documentos
   onCambiar: (trabajoId: string, cambio: CambioTrabajo) => Promise<void>
+  onActualizar: (analisis: Analisis) => void
   onVolver: () => void
 }
 
-export function Revision({ analisis, documentos: d, onCambiar, onVolver }: Props) {
+export function Revision({ analisis, documentos: d, onCambiar, onActualizar, onVolver }: Props) {
   const { trabajos } = analisis
   const hayAprobados = trabajos.some((t) => t.decision === 'aprobada')
   const faltan = trabajos.filter((t) => t.decision === 'pendiente' && t.clase !== 'ya_cubierto').length
@@ -57,6 +59,9 @@ export function Revision({ analisis, documentos: d, onCambiar, onVolver }: Props
 
       <main>
         {error && <p className="error error-descarga" role="alert">{error}</p>}
+        {analisis.anexo && (
+          <Seguimiento id={analisis.id} anexo={analisis.anexo} hayAprobados={hayAprobados} onActualizar={onActualizar} />
+        )}
         {d.formaPeticion === 'texto' && (
           <details className="peticion">
             <summary>Ver la petición completa</summary>
@@ -81,7 +86,12 @@ export function Revision({ analisis, documentos: d, onCambiar, onVolver }: Props
             </thead>
             <tbody>
               {trabajos.map((t) => (
-                <TrabajoFila key={t.id} trabajo={t} onCambiar={(cambio) => onCambiar(t.id, cambio)} />
+                <TrabajoFila
+                  key={t.id}
+                  trabajo={t}
+                  bloqueado={analisis.anexo?.estado === 'aprobado'}
+                  onCambiar={(cambio) => onCambiar(t.id, cambio)}
+                />
               ))}
             </tbody>
             <tfoot aria-live="polite">

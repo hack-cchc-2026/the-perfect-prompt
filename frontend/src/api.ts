@@ -1,5 +1,5 @@
 import * as ejemplo from './ejemplo'
-import type { Analisis, CambioTrabajo, Documentos } from './tipos'
+import type { Analisis, CambioAnexo, CambioTrabajo, Documentos } from './tipos'
 
 const BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
 
@@ -14,6 +14,9 @@ const CAMPOS: Record<string, string> = {
   cantidad: 'la cantidad',
   precio_unitario: 'el precio',
   decision: 'la decisión',
+  estado: 'el estado del anexo',
+  documento_numero: 'el número del documento',
+  documento_fecha: 'la fecha del documento',
 }
 
 /** `detail` es un texto o, en un 422 de FastAPI, una lista de errores por campo. */
@@ -67,6 +70,15 @@ export function consultarAnalisis(id: string): Promise<Analisis> {
 export function cambiarTrabajo(id: string, trabajoId: string, cambio: CambioTrabajo): Promise<Analisis> {
   if (modoEjemplo) return ejemplo.cambiar(trabajoId, cambio)
   return pedir(`/analisis/${id}/trabajos/${trabajoId}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(cambio),
+  })
+}
+
+export function cambiarAnexo(id: string, cambio: CambioAnexo): Promise<Analisis> {
+  if (modoEjemplo) return ejemplo.cambiarAnexo(cambio)
+  return pedir(`/analisis/${id}/anexo`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(cambio),

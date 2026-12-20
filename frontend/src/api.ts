@@ -1,5 +1,5 @@
 import * as ejemplo from './ejemplo'
-import type { Analisis, CambioAnexo, CambioTrabajo, Documentos } from './tipos'
+import type { Analisis, CambioAnexo, CambioPlazo, CambioTrabajo, Documentos } from './tipos'
 
 const BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
 
@@ -79,6 +79,15 @@ export function cambiarTrabajo(id: string, trabajoId: string, cambio: CambioTrab
 export function cambiarAnexo(id: string, cambio: CambioAnexo): Promise<Analisis> {
   if (modoEjemplo) return ejemplo.cambiarAnexo(cambio)
   return pedir(`/analisis/${id}/anexo`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(cambio),
+  })
+}
+
+export function cambiarPlazo(id: string, cambio: CambioPlazo): Promise<Analisis> {
+  if (modoEjemplo) return ejemplo.cambiarPlazo(cambio)
+  return pedir(`/analisis/${id}/plazo`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(cambio),

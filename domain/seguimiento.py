@@ -7,6 +7,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from domain.modelos import Modelo, Partida
+from domain.recomendacion import CambioPlazo, DatosPlazo, actualizar_plazo
 from domain.reglas import Cambio, CambioInvalido, Registro, aplicar_cambio, calcular
 
 EstadoAnexo = Literal["pendiente", "aprobado", "rechazado"]
@@ -93,6 +94,12 @@ def cambiar_anexo(
         if not any(r.decision == "aprobada" and calcular(r, partidas).monto for r in registros):
             raise CambioInvalido("Para aprobar el presupuesto debe haber al menos un trabajo aprobado con monto.")
     return _registrar(seguimiento, anexo, [], ahora)
+
+
+def cambiar_plazo(seguimiento: Seguimiento, plazo: DatosPlazo, cambio: CambioPlazo) -> DatosPlazo:
+    if seguimiento.anexo.estado == "aprobado":
+        raise AnexoAprobado("El presupuesto está aprobado. Para cambiar el plazo, primero vuelve a pendiente.")
+    return actualizar_plazo(plazo, cambio)
 
 
 def _registrar(seguimiento: Seguimiento, anexo: Anexo, entradas: list[Entrada], ahora: datetime) -> Seguimiento:

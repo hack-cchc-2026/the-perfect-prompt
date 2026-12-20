@@ -1,8 +1,21 @@
 // Backend simulado con el caso ficticio de la spec. Solo se usa sin VITE_API_URL.
 // Repite las reglas que el caso necesita; las reales viven en domain/reglas.py.
-import type { Analisis, Anexo, CambioAnexo, CambioTrabajo, Cita, Decision, Trabajo } from './tipos'
+import type {
+  Analisis,
+  Anexo,
+  CambioAnexo,
+  CambioPlazo,
+  CambioTrabajo,
+  Cita,
+  Decision,
+  Plazo,
+  Recomendacion,
+  Trabajo,
+} from './tipos'
 
 const TOTAL_CONTRATO = 1_880_613_260
+const GASTOS_GENERALES_PORCENTAJE = 10
+const UTILIDADES_PORCENTAJE = 20
 
 interface Partida {
   descripcion: string
@@ -155,6 +168,7 @@ const ANEXO_PENDIENTE: Anexo = { estado: 'pendiente', documento_numero: null, do
 
 let registros: Registro[] = []
 let anexo = ANEXO_PENDIENTE
+let plazo: Plazo = { dias_agregados: null, holgura: null, ampliacion: null }
 let listoDesde = 0
 
 // `toFixed` quita el error binario (9,3 × 175.000) antes de redondear a pesos.
@@ -170,7 +184,7 @@ function calcular(r: Registro): Trabajo {
 
   const revisar: string[] = []
   if (e.dudaCalce && r.partida === undefined) revisar.push(e.dudaCalce)
-  if (cantidad === null) revisar.push('La petición no indica una cantidad válida.')
+  if (cantidad === null) revisar.push('La solicitud no indica una cantidad válida.')
   if (partida && unidad !== partida.unidad) {
     revisar.push(`La cantidad está en ${unidad} y el presupuesto del contrato usa ${partida.unidad}.`)
   }
@@ -205,8 +219,8 @@ function analisis(): Analisis {
   const costoDirecto = trabajos
     .filter((t) => t.decision === 'aprobada')
     .reduce((suma, t) => suma + (t.monto ?? 0), 0)
-  const gastosGenerales = recargo(costoDirecto, 10)
-  const utilidades = recargo(costoDirecto, 20)
+  const gastosGenerales = recargo(costoDirecto, GASTOS_GENERALES_PORCENTAJE)
+  const utilidades = recargo(costoDirecto, UTILIDADES_PORCENTAJE)
   const neto = costoDirecto + gastosGenerales + utilidades
   const iva = recargo(neto, 19)
   return {
@@ -217,19 +231,96 @@ function analisis(): Analisis {
     total_contrato: TOTAL_CONTRATO,
     costo_directo: costoDirecto,
     gastos_generales: gastosGenerales,
+    gastos_generales_porcentaje: GASTOS_GENERALES_PORCENTAJE,
     utilidades,
+    utilidades_porcentaje: UTILIDADES_PORCENTAJE,
     total_adicionales: neto,
     iva,
     total: neto + iva,
     porcentaje: Math.round((neto / TOTAL_CONTRATO) * 10_000) / 100,
     anexo,
+    plazo,
+    recomendacion: recomendarEjemplo(trabajos, utilidades, neto),
     trabajos,
+  }
+}
+
+function recomendarEjemplo(trabajos: Trabajo[], utilidad: number, neto: number): Recomendacion {
+  const faltantes = [
+    plazo.dias_agregados === null && 'días que agregan los trabajos',
+    plazo.holgura === null && 'holgura',
+    plazo.ampliacion === null && 'ampliación de plazo',
+  ].filter((valor): valor is string => Boolean(valor))
+  const pendientes = trabajos.filter((t) => t.decision === 'pendiente' && t.clase !== 'ya_cubierto').length
+  if (pendientes) faltantes.push(`${pendientes} ${pendientes === 1 ? 'trabajo' : 'trabajos'} por decidir`)
+  if (!trabajos.some((t) => t.decision === 'aprobada')) faltantes.push('ningún trabajo aprobado')
+
+  const atraso =
+    plazo.dias_agregados !== null && plazo.holgura !== null && plazo.ampliacion !== null
+      ? Math.max(0, plazo.dias_agregados - plazo.holgura - plazo.ampliacion)
+      : null
+  const ampliacion = plazo.ampliacion ?? 0
+  const reglasOrigen =
+    'Contrato neto × parámetros del caso: 1 ‰ diario los primeros 5 días, 1 % diario desde el día 6 y tope de 30 % del contrato neto.'
+  const comun = {
+    utilidad: { valor: utilidad, origen: 'Presupuesto: 20 % del costo directo aprobado.' },
+    porcentaje_contrato: {
+      valor: Math.round((neto / TOTAL_CONTRATO) * 10_000) / 100,
+      origen: 'Total neto del presupuesto aprobado dividido por el total neto del contrato.',
+    },
+    tope_aumento: { valor: 20, origen: 'Parámetro del caso: máximo 20 % del contrato neto.' },
+    dias_atraso: atraso,
+    dias_ampliacion_adicional: atraso || null,
+  }
+  if (faltantes.length || atraso === null) {
+    return {
+      estado: 'faltan_datos',
+      faltantes,
+      motivos: [],
+      ...comun,
+      multa: { valor: null, origen: 'No se puede calcular hasta completar los datos y las reglas de multa.' },
+      resultado: { valor: null, origen: 'Utilidad del presupuesto menos multa estimada.' },
+    }
+  }
+
+  const tramoInicial = Math.min(atraso, 5)
+  const desdeElSiguiente = Math.max(0, atraso - 5)
+  const bruto = TOTAL_CONTRATO * (tramoInicial / 1000 + desdeElSiguiente / 100)
+  const multa = Math.round(Math.min(bruto, TOTAL_CONTRATO * 0.3))
+  const resultado = utilidad - multa
+  const superaTope = neto * 100 > TOTAL_CONTRATO * 20
+  const motivos: string[] = []
+  if (resultado <= 0) motivos.push('El resultado estimado es cero o negativo.')
+  if (superaTope) motivos.push('El presupuesto supera el tope de aumento de 20 % del contrato.')
+  if (resultado <= 0 && atraso > 0) {
+    motivos.push(`El atraso estimado es de ${atraso} días; pide ${atraso} días adicionales de ampliación para eliminarlo.`)
+  }
+  let estado: Recomendacion['estado']
+  if (motivos.length) estado = 'no_conviene'
+  else if (atraso > 0 || ampliacion > 0) {
+    estado = 'conviene_condiciones'
+    if (atraso > 0) {
+      motivos.push(`Hay ${atraso} días de atraso; pide ${atraso} días adicionales de ampliación para eliminarlo.`)
+    }
+    if (ampliacion > 0) {
+      motivos.push(`La ampliación solicitada de ${ampliacion} días queda sujeta a aceptación del mandante.`)
+    }
+  } else estado = 'conviene'
+
+  return {
+    estado,
+    faltantes: [],
+    motivos,
+    ...comun,
+    multa: { valor: multa, origen: reglasOrigen },
+    resultado: { valor: resultado, origen: 'Utilidad del presupuesto menos multa estimada.' },
   }
 }
 
 export async function crear(): Promise<string> {
   registros = EXTRAIDOS.map((extraido, i) => ({ id: `T${i + 1}`, extraido, decision: 'pendiente' }))
   anexo = ANEXO_PENDIENTE
+  plazo = { dias_agregados: null, holgura: null, ampliacion: null }
   listoDesde = Date.now() + 1500
   return 'ejemplo'
 }
@@ -244,12 +335,16 @@ export async function consultar(): Promise<Analisis> {
     total_contrato: null,
     costo_directo: null,
     gastos_generales: null,
+    gastos_generales_porcentaje: null,
     utilidades: null,
+    utilidades_porcentaje: null,
     total_adicionales: null,
     iva: null,
     total: null,
     porcentaje: null,
     anexo: null,
+    plazo,
+    recomendacion: null,
     trabajos: [],
   }
 }
@@ -268,6 +363,19 @@ export async function cambiarAnexo(cambio: CambioAnexo): Promise<Analisis> {
     throw new Error('Para aprobar el presupuesto debe haber al menos un trabajo aprobado con monto.')
   }
   anexo = { estado: 'aprobado', documento_numero: numero, documento_fecha: cambio.documento_fecha }
+  return analisis()
+}
+
+export async function cambiarPlazo(cambio: CambioPlazo): Promise<Analisis> {
+  if (anexo.estado === 'aprobado') {
+    throw new Error('El presupuesto está aprobado. Para cambiar el plazo, primero vuelve a pendiente.')
+  }
+  for (const valor of Object.values(cambio)) {
+    if (valor !== null && (!Number.isInteger(valor) || valor < 0)) {
+      throw new Error('Los días de plazo deben ser enteros iguales o mayores que cero.')
+    }
+  }
+  plazo = { ...plazo, ...cambio }
   return analisis()
 }
 

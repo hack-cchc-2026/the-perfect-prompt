@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { cambiarTrabajo, consultarAnalisis, crearAnalisis, modoEjemplo } from './api'
+import { cambiarPlazo, cambiarTrabajo, consultarAnalisis, crearAnalisis, modoEjemplo } from './api'
 import { Carga } from './Carga'
 import { Revision } from './Revision'
-import type { Analisis, CambioTrabajo, Documentos } from './tipos'
+import type { Analisis, CambioPlazo, CambioTrabajo, Documentos } from './tipos'
 
 const ESPERA_MS = 2000
 
@@ -43,7 +43,7 @@ export default function App() {
           reloj = setTimeout(() => consultar(id), ESPERA_MS)
           return
         }
-        if (a.estado === 'error') setError(a.error ?? 'No se pudo analizar la petición. Vuelve a intentar.')
+        if (a.estado === 'error') setError(a.error ?? 'No se pudo analizar la solicitud. Vuelve a intentar.')
         else {
           setAnalisis(a)
           dejarEnUrl(a.id)
@@ -79,6 +79,11 @@ export default function App() {
     setAnalisis(await cambiarTrabajo(analisis.id, trabajoId, cambio))
   }
 
+  async function guardarPlazo(cambio: CambioPlazo) {
+    if (!analisis) return
+    setAnalisis(await cambiarPlazo(analisis.id, cambio))
+  }
+
   return (
     <>
       {modoEjemplo && (
@@ -94,6 +99,7 @@ export default function App() {
           analisis={analisis}
           documentos={documentos}
           onCambiar={cambiar}
+          onCambiarPlazo={guardarPlazo}
           onActualizar={setAnalisis}
           onVolver={() => {
             setAnalisis(null)

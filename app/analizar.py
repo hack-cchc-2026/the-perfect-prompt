@@ -11,6 +11,7 @@ from agent.grabado import ProveedorGrabado
 from agent.provider import ErrorProveedor
 from app.persistencia import guardar
 from domain.reglas import Registro
+from domain.recomendacion import DatosPlazo, parametros_multa_del_caso
 from ingest.excel_reader import leer_presupuesto
 from ingest.pdf_reader import leer_pdf
 
@@ -31,7 +32,16 @@ def limpiar_texto(texto: str) -> str:
 
 def procesar(identificador: str, carpeta: Path, peticion: str | None) -> None:
     """`carpeta` trae `contrato.xlsx` y, si se cargaron, `peticion.pdf` y `especificaciones.pdf`. Se borra al final."""
-    datos = {"id": identificador, "estado": "error", "error": None, "contrato": None, "registros": [], "grabada": False}
+    datos = {
+        "id": identificador,
+        "estado": "error",
+        "error": None,
+        "contrato": None,
+        "registros": [],
+        "grabada": False,
+        "plazo": DatosPlazo().model_dump(mode="json"),
+        "reglas_multa": parametros_multa_del_caso().model_dump(mode="json"),
+    }
     try:
         contrato = leer_presupuesto(carpeta / "contrato.xlsx")
         texto = limpiar_texto(peticion or "") or _leer("La solicitud", carpeta / "peticion.pdf")

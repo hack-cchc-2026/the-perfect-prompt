@@ -4,6 +4,7 @@ from pydantic import Field
 
 from domain.modelos import Modelo
 from domain.reglas import Trabajo
+from domain.recomendacion import DatosPlazo, Recomendacion
 from domain.seguimiento import Anexo
 
 
@@ -29,12 +30,16 @@ class AnalisisRespuesta(Modelo):
     costo_directo: int | None = None
     gastos_generales: int | None = None
     utilidades: int | None = None
+    gastos_generales_porcentaje: float | None = None
+    utilidades_porcentaje: float | None = None
     total_adicionales: int | None = None
     iva: int | None = None
     total: int | None = None
     porcentaje: float | None = None
 
     anexo: Anexo | None = None
+    plazo: DatosPlazo = Field(default_factory=DatosPlazo)
+    recomendacion: Recomendacion | None = None
 
     trabajos: list[Trabajo] = Field(
         default_factory=list

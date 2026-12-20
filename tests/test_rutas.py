@@ -9,6 +9,7 @@ from ejemplo_demo import crear_contrato_demo, crear_trabajos_demo
 from app.esquemas import AnalisisRespuesta
 from app.main import app
 from domain.reglas import Registro
+from domain.recomendacion import DatosPlazo, parametros_multa_del_caso
 
 EXCEL = ("contrato.xlsx", b"contenido")
 PDF = ("peticion.pdf", b"contenido")
@@ -32,6 +33,8 @@ def analisis_de_ejemplo(monkeypatch):
             "error": None,
             "contrato": crear_contrato_demo().model_dump(mode="json"),
             "registros": [Registro(extraido=t).model_dump(mode="json") for t in crear_trabajos_demo()],
+            "plazo": DatosPlazo().model_dump(mode="json"),
+            "reglas_multa": parametros_multa_del_caso().model_dump(mode="json"),
         })
 
     monkeypatch.setattr(rutas, "procesar", procesar)
@@ -103,7 +106,8 @@ def test_el_ejemplo_cumple_el_esquema(cliente, analisis):
     AnalisisRespuesta.model_validate(cuerpo)
     assert set(cuerpo) == {
         "id", "estado", "error", "grabada", "total_contrato", "costo_directo", "gastos_generales", "utilidades",
-        "total_adicionales", "iva", "total", "porcentaje", "anexo", "trabajos",
+        "gastos_generales_porcentaje", "utilidades_porcentaje", "total_adicionales", "iva", "total", "porcentaje",
+        "anexo", "plazo", "recomendacion", "trabajos",
     }  # fmt: skip
     assert (cuerpo["id"], cuerpo["estado"], cuerpo["error"]) == (analisis, "listo", None)
     assert (cuerpo["total_contrato"], cuerpo["total"], cuerpo["porcentaje"]) == (1_880_613_260, 0, 0)
@@ -158,6 +162,30 @@ def test_cambiar_un_analisis_o_trabajo_inexistente(cliente, analisis):
         respuesta = cliente.patch(ruta, json={"decision": "aprobada"})
         assert respuesta.status_code == 404
         assert isinstance(respuesta.json()["detail"], str)
+
+
+def test_las_tasas_del_contrato_se_usan_en_los_totales(cliente, analisis):
+    persistencia.modificar(
+        analisis,
+        lambda datos: datos
+        | {
+            "contrato": datos["contrato"]
+            | {
+                "gastos_generales_porcentaje": "12.5",
+                "utilidades_porcentaje": "7.25",
+            }
+        },
+    )
+
+    cuerpo = cliente.patch(f"/analisis/{analisis}/trabajos/T1", json={"decision": "aprobada"}).json()
+
+    assert (
+        cuerpo["gastos_generales_porcentaje"],
+        cuerpo["gastos_generales"],
+        cuerpo["utilidades_porcentaje"],
+        cuerpo["utilidades"],
+        cuerpo["total_adicionales"],
+    ) == (12.5, 49_700, 7.25, 28_826, 476_126)
 
 
 @pytest.mark.parametrize("estado", ["procesando", "error"])
@@ -219,13 +247,89 @@ def test_caso_de_la_demo_por_http(cliente, analisis):
     assert [t["monto"] for t in cuerpo["trabajos"]] == [
         397_600, 350_000, 1_627_500, 798_000, 1_728_000, 2_210_000, 456_000, 1_568_000, 384_000, 740_000,
     ]  # fmt: skip
-    assert {k: v for k, v in cuerpo.items() if k not in ("id", "estado", "error", "grabada", "anexo", "trabajos")} == {
+    assert {
+        k: v
+        for k, v in cuerpo.items()
+        if k not in ("id", "estado", "error", "grabada", "anexo", "plazo", "recomendacion", "trabajos")
+    } == {
         "total_contrato": 1_880_613_260,
         "costo_directo": 10_259_100,
         "gastos_generales": 1_025_910,
         "utilidades": 2_051_820,
+        "gastos_generales_porcentaje": 10.0,
+        "utilidades_porcentaje": 20.0,
         "total_adicionales": 13_336_830,
         "iva": 2_533_998,
         "total": 15_870_828,
         "porcentaje": 0.71,
     }
+    resultado = cliente.patch(
+        f"/analisis/{analisis}/plazo",
+        json={"dias_agregados": 12, "holgura": 2, "ampliacion": 0},
+    ).json()["recomendacion"]
+    assert (resultado["estado"], resultado["multa"]["valor"]) == ("no_conviene", 103_433_729)
+    resultado = cliente.patch(
+        f"/analisis/{analisis}/plazo",
+        json={"ampliacion": 10},
+    ).json()["recomendacion"]
+    assert (resultado["estado"], resultado["multa"]["valor"]) == ("conviene_condiciones", 0)
+
+
+def test_datos_de_plazo_se_guardan_y_se_recuperan(cliente, analisis):
+    cambio = {"dias_agregados": 12, "holgura": 2, "ampliacion": 10}
+    respuesta = cliente.patch(f"/analisis/{analisis}/plazo", json=cambio)
+
+    assert respuesta.status_code == 200
+    assert respuesta.json()["plazo"] == cambio
+    assert cliente.get(f"/analisis/{analisis}").json() == respuesta.json()
+
+
+@pytest.mark.parametrize(
+    "cambio, texto",
+    [
+        ({"dias_agregados": -1}, "Los días agregados deben ser un entero igual o mayor que cero."),
+        ({"holgura": 1.5}, "La holgura debe ser un entero igual o mayor que cero."),
+        ({"ampliacion": "2"}, "La ampliación debe ser un entero igual o mayor que cero."),
+    ],
+)
+def test_datos_de_plazo_invalidos_se_rechazan(cliente, analisis, cambio, texto):
+    respuesta = cliente.patch(f"/analisis/{analisis}/plazo", json=cambio)
+
+    assert respuesta.status_code == 422
+    assert respuesta.json() == {"detail": texto}
+
+
+def test_datos_de_plazo_no_se_cambian_con_el_presupuesto_aprobado(cliente, analisis):
+    persistencia.modificar(
+        analisis,
+        lambda datos: datos
+        | {"anexo": {"estado": "aprobado", "documento_numero": "A-1", "documento_fecha": "2026-12-20"}},
+    )
+    respuesta = cliente.patch(f"/analisis/{analisis}/plazo", json={"dias_agregados": 12})
+
+    assert respuesta.status_code == 409
+    assert "presupuesto está aprobado" in respuesta.json()["detail"]
+
+
+def test_analisis_antiguos_abren_con_faltan_datos(cliente):
+    contrato = crear_contrato_demo().model_dump(mode="json")
+    contrato.pop("gastos_generales_porcentaje")
+    contrato.pop("utilidades_porcentaje")
+    persistencia.guardar({
+        "id": "anterior",
+        "estado": "listo",
+        "error": None,
+        "contrato": contrato,
+        "registros": [Registro(extraido=t).model_dump(mode="json") for t in crear_trabajos_demo()],
+    })
+
+    respuesta = cliente.get("/analisis/anterior")
+
+    assert respuesta.status_code == 200
+    assert respuesta.json()["plazo"] == {"dias_agregados": None, "holgura": None, "ampliacion": None}
+    assert respuesta.json()["recomendacion"]["estado"] == "faltan_datos"
+    assert "reglas de multa" in respuesta.json()["recomendacion"]["faltantes"]
+    assert (
+        respuesta.json()["gastos_generales_porcentaje"],
+        respuesta.json()["utilidades_porcentaje"],
+    ) == (10, 20)

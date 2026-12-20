@@ -100,7 +100,7 @@ export function Carga({ documentos: d, analizando, error, onCambiar, onAnalizar 
           </div>
 
           <fieldset className="campo">
-            <legend>Petición del mandante</legend>
+            <legend>Solicitud del mandante</legend>
             <div className="opciones">
               <label>
                 <input
@@ -124,16 +124,16 @@ export function Carga({ documentos: d, analizando, error, onCambiar, onAnalizar 
             {enPdf ? (
               <CampoArchivo
                 id="peticion-archivo"
-                nombre="Petición en PDF"
+                nombre="Solicitud en PDF"
                 extension=".pdf"
                 archivo={d.peticionArchivo}
                 ayuda="PDF con texto, no escaneado."
-                noAdmitido="La petición debe estar en PDF. Si la tienes en otro formato, pega el texto."
+                noAdmitido="La solicitud debe estar en PDF. Si la tienes en otro formato, pega el texto."
                 onElegir={(peticionArchivo) => onCambiar({ peticionArchivo })}
               />
             ) : (
               <textarea
-                aria-label="Texto de la petición"
+                aria-label="Texto de la solicitud"
                 rows={12}
                 value={d.peticionTexto}
                 placeholder="Pega aquí el correo o documento completo"
@@ -159,7 +159,7 @@ export function Carga({ documentos: d, analizando, error, onCambiar, onAnalizar 
           {error && <p className="error" role="alert">{error}</p>}
 
           <button className="principal" type="submit" disabled={!listo}>
-            {analizando ? 'Analizando…' : 'Analizar petición'}
+            {analizando ? 'Analizando…' : 'Analizar solicitud'}
           </button>
           <p className="nota" role="status">
             {analizando

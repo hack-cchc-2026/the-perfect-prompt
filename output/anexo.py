@@ -6,6 +6,7 @@ puede editar una cantidad y todo se recalcula. openpyxl no calcula: Excel lo hac
 
 import re
 from collections.abc import Iterable
+from decimal import Decimal
 from io import BytesIO
 from math import ceil
 
@@ -15,7 +16,7 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.worksheet.datavalidation import DataValidation
 
 from domain.modelos import ContratoLeido
-from domain.reglas import GARANTIA, GASTOS_GENERALES, IVA, TOPE_AUMENTO, UTILIDADES, Registro, Trabajo, calcular
+from domain.reglas import GARANTIA, IVA, TOPE_AUMENTO, Registro, Trabajo, calcular
 
 POR_COMPLETAR = "Por completar"
 SIN_CAPITULO = "Sin capítulo"
@@ -134,8 +135,14 @@ def _hoja_general(hoja, contrato: ContratoLeido, trabajos: list[Trabajo]) -> tup
     directo, generales, utilidades, neto, iva, total = (f"F{fila + n}" for n in range(6))
     filas = [
         ("TOTAL COSTO DIRECTO", f"=SUM(F{primera}:F{fila - 1})"),
-        (f"Gastos generales ({GASTOS_GENERALES} %)", _porcentaje_de(directo, GASTOS_GENERALES)),
-        (f"Utilidades ({UTILIDADES} %)", _porcentaje_de(directo, UTILIDADES)),
+        (
+            f"Gastos generales ({_formatear_porcentaje(contrato.gastos_generales_porcentaje)} %)",
+            _porcentaje_de(directo, contrato.gastos_generales_porcentaje),
+        ),
+        (
+            f"Utilidades ({_formatear_porcentaje(contrato.utilidades_porcentaje)} %)",
+            _porcentaje_de(directo, contrato.utilidades_porcentaje),
+        ),
         ("TOTAL NETO", f"=SUM({directo}:{utilidades})"),
         (f"IVA ({IVA} %)", _porcentaje_de(neto, IVA)),
         ("TOTAL", f"={neto}+{iva}"),
@@ -239,9 +246,13 @@ def _por_capitulo(trabajos: list[Trabajo]) -> list[tuple[str, list[Trabajo]]]:
     return list(grupos.values())
 
 
-def _porcentaje_de(celda: str, porcentaje: int) -> str:
+def _porcentaje_de(celda: str, porcentaje: Decimal | int) -> str:
     # Multiplicar antes de dividir da el medio peso exacto, igual que en `domain.reglas`.
     return f"=ROUND({celda}*{porcentaje}/100,0)"
+
+
+def _formatear_porcentaje(porcentaje: Decimal) -> str:
+    return format(porcentaje.normalize(), "f").replace(".", ",")
 
 
 def _limpiar(texto: str | None) -> str:

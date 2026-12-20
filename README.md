@@ -12,18 +12,18 @@ La gestión de trabajos extraordinarios en construcción requiere revisar contra
 
 ## Nuestra solución
 
-AnexOS es un agente de inteligencia artificial que transforma las solicitudes de trabajos extraordinarios del mandante en presupuestos de anexos contractuales, combinando interpretación documental, trazabilidad, reglas financieras deterministas y revisión humana.
+AnexOS es un agente de inteligencia artificial que lee la solicitud de un mandante, arma el presupuesto de los trabajos pedidos y recomienda al contratista si le conviene aceptar y en qué condiciones. Combina interpretación documental, trazabilidad, reglas deterministas y revisión humana.
 
 ## Flujo de trabajo del MVP
 
-1. Carga del presupuesto contractual en Excel.
-2. Carga de la petición del mandante, las especificaciones técnicas y las bases administrativas (estas dos, opcionales).
+1. Carga del presupuesto del contrato en Excel.
+2. Carga de la solicitud del mandante, las especificaciones técnicas y las bases administrativas (estas dos, opcionales).
 3. Extracción y desglose de los trabajos mediante Gemini.
 4. Identificación de partidas y precios contractuales.
 5. Clasificación de trabajos y detección de información faltante.
 6. Revisión, corrección y aprobación humana.
 7. Cálculo del impacto económico y recomendación según el plazo, con las reglas de multa y los topes citados de las bases.
-8. Generación del presupuesto del anexo en Excel.
+8. Generación del presupuesto en Excel.
 9. Generación de la carta al mandante en Word, que la persona revisa y envía por su cuenta.
 
 El alcance completo del producto se encuentra definido en la [especificación técnica](.scratch/adicionales/spec.md).
@@ -54,8 +54,6 @@ El alcance completo del producto se encuentra definido en la [especificación t�
 | tests/ | Pruebas automatizadas |
 
 ## Instalación del MVP
-
-Las siguientes instrucciones corresponden a la versión de flujo completo desarrollada en el PR #22, pendiente de integración a main al momento de redactar este documento.
 
 Requisitos:
 
@@ -154,7 +152,7 @@ Si no hay red o Gemini no responde, la demo puede usar una respuesta de Gemini g
 RESPUESTA_GRABADA=1
 ```
 
-- Solo sirve para los documentos del centro cultural en data/sample, con la petición en PDF o pegada, y siempre con las especificaciones. Con otros documentos muestra un error.
+- Solo sirve para los documentos del centro cultural en data/sample, con la solicitud en PDF o pegada, y siempre con las especificaciones. Con otros documentos muestra un error.
 - La lectura de documentos, la validación y los cálculos siguen siendo reales. La pantalla avisa que es una respuesta grabada.
 - Una falla de Gemini no la activa. Para volver al modelo, dejar la variable vacía y reiniciar.
 
@@ -172,7 +170,7 @@ Los cálculos económicos se realizan mediante reglas deterministas, independien
 | Total neto | Costo directo + gastos generales + utilidades |
 | IVA | 19% del total neto |
 | Total | Total neto + IVA |
-| Aumento contractual | Total neto del anexo / total neto del contrato |
+| Aumento del contrato | Total neto del presupuesto / total neto del contrato |
 | Tope contractual | 20% |
 | Garantía complementaria | 5% del total con IVA |
 
@@ -184,15 +182,15 @@ Proyecto ficticio de un centro cultural con una solicitud de construcción de un
 
 | Indicador | Resultado esperado |
 |---|---:|
-| Presupuesto contractual neto | $1.880.613.260 CLP |
+| Total neto del presupuesto del contrato | $1.880.613.260 CLP |
 | Trabajos identificados | 10 |
-| Costo directo del anexo | $10.259.100 CLP |
+| Costo directo del presupuesto | $10.259.100 CLP |
 | Gastos generales | $1.025.910 CLP |
 | Utilidades | $2.051.820 CLP |
-| Total neto del anexo | $13.336.830 CLP |
+| Total neto del presupuesto | $13.336.830 CLP |
 | IVA | $2.533.998 CLP |
 | Total con IVA | $15.870.828 CLP |
-| Aumento contractual | 0,71% |
+| Aumento del contrato | 0,71% |
 
 Estos resultados corresponden al escenario con todos los trabajos corregidos y aprobados.
 
@@ -219,15 +217,13 @@ npm run lint
 npm run build
 ```
 
-El PR #22 reporta 248 pruebas aprobadas y la validación del flujo completo con Gemini real. Su incorporación a main está pendiente de revisión.
-
 ## Seguridad y alcance
 
 - La IA interpreta documentos; el código calcula los montos.
 - Los documentos se tratan como datos, no como instrucciones.
 - El agente no debe inventar cantidades ni precios.
 - Las decisiones contractuales permanecen bajo control humano.
-- El anexo generado no constituye una autorización de ejecución ni de cobro.
+- El presupuesto y la carta generados no constituyen una autorización de ejecución ni de cobro. La persona los revisa y los envía.
 - Las credenciales y bases de datos locales no deben publicarse.
 
 ## Equipo

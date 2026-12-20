@@ -54,7 +54,7 @@ class Seguimiento(BaseModel):
 def corregir_trabajo(
     seguimiento: Seguimiento, registro: Registro, cambio: Cambio, partidas: Iterable[Partida], ahora: datetime
 ) -> tuple[Registro, Seguimiento]:
-    """Aplica el cambio y lo registra. Cambiar un anexo rechazado lo deja pendiente otra vez.
+    """Aplica el cambio y lo registra. Cambiar un presupuesto rechazado lo deja pendiente otra vez.
 
     Marcar quién ejecuta no cuenta: es un dato interno que no cambia lo que vio el mandante.
     """

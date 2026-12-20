@@ -465,7 +465,7 @@ export async function cambiar(trabajoId: string, cambio: CambioTrabajo): Promise
     }
   }
 
-  // Cambiar un anexo rechazado lo deja pendiente otra vez, salvo que solo cambie quién ejecuta.
+  // Cambiar un presupuesto rechazado lo deja pendiente otra vez, salvo que solo cambie quién ejecuta.
   if (anexo.estado === 'rechazado' && JSON.stringify(nuevo) !== JSON.stringify(actual)) anexo = ANEXO_PENDIENTE
   if (cambio.subcontratado !== undefined) nuevo.subcontratado = cambio.subcontratado
   registros[i] = nuevo

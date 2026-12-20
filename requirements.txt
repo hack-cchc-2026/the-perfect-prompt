@@ -1,0 +1,16 @@
+# Backend
+fastapi==0.168.3
+uvicorn==0.58.0
+pydantic==2.14.4
+
+# Inteligencia artificial
+google-genai==3.12.0
+python-dotenv==1.2.4
+
+# Procesamiento de documentos
+openpyxl==3.1.5
+python-multipart==0.0.37
+
+# Pruebas
+pytest==9.2.0
+httpx==0.29.0

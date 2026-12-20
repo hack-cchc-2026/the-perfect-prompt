@@ -12,6 +12,7 @@ const SIN_DOCUMENTOS: Documentos = {
   peticionArchivo: null,
   peticionTexto: '',
   especificaciones: null,
+  bases: null,
 }
 
 /** El análisis abierto queda en la URL: se retoma al recargar o al llegar la respuesta del mandante. */

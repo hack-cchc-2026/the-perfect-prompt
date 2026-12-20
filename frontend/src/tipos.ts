@@ -58,8 +58,33 @@ export interface Analisis {
   /** Nulo si el análisis no está listo. */
   anexo: Anexo | null
   plazo: Plazo
+  /** Nulas si no se cargaron. */
+  bases: Bases | null
   recomendacion: Recomendacion | null
   trabajos: Trabajo[]
+}
+
+export type NombreRegla =
+  | 'dias_tramo_inicial'
+  | 'tasa_tramo_inicial_por_mil'
+  | 'tasa_desde_sexto_porcentaje'
+  | 'tope_porcentaje'
+  | 'tope_aumento_porcentaje'
+  | 'garantia_porcentaje'
+
+/** Regla leída de las bases. Sin `valor` no se encontró, y `detalle` dice por qué. */
+export interface ReglaBases {
+  nombre: NombreRegla
+  unidad: 'días' | '‰' | '%'
+  valor: number | null
+  cita: Cita | null
+  detalle: string | null
+}
+
+export interface Bases {
+  /** Por qué no se pudieron leer. */
+  error: string | null
+  reglas: ReglaBases[]
 }
 
 export interface Plazo {
@@ -95,6 +120,7 @@ export interface Documentos {
   peticionArchivo: File | null
   peticionTexto: string
   especificaciones: File | null
+  bases: File | null
 }
 
 /** Cuerpo del PATCH del anexo. Aprobar exige número y fecha. */

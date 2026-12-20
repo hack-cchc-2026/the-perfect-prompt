@@ -27,6 +27,7 @@ export function Revision({ analisis, documentos: d, onCambiar, onCambiarPlazo, o
   const archivos = [
     d.formaPeticion === 'pdf' && d.peticionArchivo && `Solicitud: ${d.peticionArchivo.name}`,
     d.especificaciones && `Especificaciones: ${d.especificaciones.name}`,
+    d.bases && `Bases: ${d.bases.name}`,
   ].filter(Boolean)
 
   async function descargar() {

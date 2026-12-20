@@ -1,6 +1,8 @@
 // Backend simulado con el caso ficticio de la spec. Solo se usa sin VITE_API_URL.
 // Repite las reglas que el caso necesita; las reales viven en domain/reglas.py.
 import type {
+  Bases,
+  NombreRegla,
   Analisis,
   Anexo,
   CambioAnexo,
@@ -10,6 +12,7 @@ import type {
   Decision,
   Plazo,
   Recomendacion,
+  ReglaBases,
   Trabajo,
 } from './tipos'
 
@@ -214,6 +217,24 @@ function calcular(r: Registro): Trabajo {
   }
 }
 
+function regla(
+  nombre: NombreRegla, valor: number, unidad: ReglaBases['unidad'], fragmento: string, pagina: number,
+): ReglaBases {
+  return { nombre, valor, unidad, cita: { documento: 'bases', fragmento, pagina }, detalle: null }
+}
+
+const BASES: Bases = {
+  error: null,
+  reglas: [
+    regla('dias_tramo_inicial', 5, 'días', 'por cada día corrido de atraso durante los primeros 5 días', 2),
+    regla('tasa_tramo_inicial_por_mil', 1, '‰', 'se aplicará una multa de 1 ‰ del valor neto del contrato', 2),
+    regla('tasa_desde_sexto_porcentaje', 1, '%', 'la multa será de 1 % del valor neto del contrato', 2),
+    regla('tope_porcentaje', 30, '%', 'El total de las multas no podrá superar el 30 % del valor neto del contrato', 2),
+    regla('tope_aumento_porcentaje', 20, '%', 'no podrán superar el 20 % del valor neto del contrato original', 2),
+    regla('garantia_porcentaje', 5, '%', 'La garantía de fiel cumplimiento será de 5 % del valor del contrato', 1),
+  ],
+}
+
 function analisis(): Analisis {
   const trabajos = registros.map(calcular)
   const costoDirecto = trabajos
@@ -240,6 +261,7 @@ function analisis(): Analisis {
     porcentaje: Math.round((neto / TOTAL_CONTRATO) * 10_000) / 100,
     anexo,
     plazo,
+    bases: BASES,
     recomendacion: recomendarEjemplo(trabajos, utilidades, neto),
     trabajos,
   }
@@ -261,14 +283,14 @@ function recomendarEjemplo(trabajos: Trabajo[], utilidad: number, neto: number):
       : null
   const ampliacion = plazo.ampliacion ?? 0
   const reglasOrigen =
-    'Contrato neto × parámetros del caso: 1 ‰ diario los primeros 5 días, 1 % diario desde el día 6 y tope de 30 % del contrato neto.'
+    'Contrato neto × las bases: 1 ‰ diario los primeros 5 días, 1 % diario desde el día 6 y tope de 30 % del contrato neto.'
   const comun = {
     utilidad: { valor: utilidad, origen: 'Presupuesto: 20 % del costo directo aprobado.' },
     porcentaje_contrato: {
       valor: Math.round((neto / TOTAL_CONTRATO) * 10_000) / 100,
       origen: 'Total neto del presupuesto aprobado dividido por el total neto del contrato.',
     },
-    tope_aumento: { valor: 20, origen: 'Parámetro del caso: máximo 20 % del contrato neto.' },
+    tope_aumento: { valor: 20, origen: 'Según las bases: máximo 20 % del contrato neto.' },
     dias_atraso: atraso,
     dias_ampliacion_adicional: atraso || null,
   }
@@ -344,6 +366,7 @@ export async function consultar(): Promise<Analisis> {
     porcentaje: null,
     anexo: null,
     plazo,
+    bases: null,
     recomendacion: null,
     trabajos: [],
   }

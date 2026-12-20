@@ -23,7 +23,7 @@ Un plan de construcción sin decisiones pendientes, ordenado por prioridad y rep
 - [Repartir el backend entre dos](issues/04-repartir-el-backend.md): Ángel toma lectura y modelo; uteau, frontend, reglas y solicitud, sin traspasos si hay demora. SQLite en P0 y base en la nube en P1.
 - [Elegir los documentos de obra para la demo](issues/03-elegir-documentos-de-obra.md): subcontrato simulado de pintura en Excel, con partidas y cantidades de una licitación pública y precios ficticios.
 - [Definir el formato de la solicitud de modificación](issues/05-formato-de-la-solicitud.md): Word con una tabla de presupuesto, citas al final y espacio para la respuesta de la constructora.
-- [Decidir si el PDF entra en P0](issues/06-formatos-de-entrada-en-p0.md): se queda en P1; en P0 solo se acepta `.xlsx` y lo demás se rechaza con un mensaje claro.
+- [Decidir si el PDF entra en P0](issues/06-formatos-de-entrada-en-p0.md): entra en P0 para la petición y las especificaciones; el presupuesto del contrato sigue en `.xlsx`.
 - [Cambiar la demo al anexo del mandante](issues/09-cambiar-la-demo-al-anexo.md): el contratista responde al mandante con un Excel; reemplaza el caso de pintura y el formato Word.
 
 ## Not yet specified

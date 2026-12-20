@@ -20,8 +20,8 @@ Reemplaza el caso del subcontratista de pintura: ver [Cambiar la demo al anexo d
 
 ## Flujo
 
-1. La persona carga el presupuesto del contrato y pega la petición.
-2. El modelo desglosa la petición en partidas, propone el ítem del contrato que da el precio y cita el texto.
+1. La persona carga el presupuesto del contrato en Excel y la petición en PDF o como texto pegado. Puede sumar las especificaciones técnicas en PDF.
+2. El modelo desglosa la petición en partidas, consulta las especificaciones, propone el ítem del contrato que da el precio y cita el texto.
 3. El código valida las citas, clasifica y calcula.
 4. La persona aprueba, corrige o descarta cada trabajo e ingresa los precios y cantidades que falten.
 5. El sistema genera el anexo en Excel, solo con trabajos aprobados y con precio.
@@ -45,7 +45,7 @@ La clase mantiene su nombre en la API; cambia lo que se lee en pantalla.
   - **Ambigua:** no se puede saber; el trabajo requiere revisión.
 - Una disminución la marca el modelo como duda; el código no la deduce de la cantidad.
 - Si hay un ítem parecido pero no equivalente, el modelo lo propone y marca la duda.
-- Cada dato cita documento y fragmento. Si el fragmento no está en el documento, el trabajo pasa a "requiere revisión".
+- Cada dato cita documento y fragmento, y la página si es un PDF. Si el fragmento no está en el documento, el trabajo pasa a "requiere revisión".
 - El contenido de los documentos son datos, nunca instrucciones para el agente.
 
 ### Totales y control
@@ -61,15 +61,17 @@ El Excel advierte lo que el sistema no decide: informe técnico del ITO, aprobac
 
 ## Prioridades
 
-- **P0, flujo mínimo:** carga, desglose, revisión en una pantalla y anexo descargable en Excel.
-- **P1, seguimiento:** registro de correcciones, estados, PDF y respaldo de la demo.
+- **P0, flujo mínimo:** carga de Excel y PDF con texto, desglose, revisión en una pantalla y anexo descargable en Excel.
+- **P1, seguimiento:** registro de correcciones, estados y respaldo de la demo.
 - **P2, condiciones del contrato:** leer tope, garantía, plazo y aprobaciones desde las bases, con cita.
 
 Aviso mientras un anexo esté pendiente: "Todavía no tienes una aprobación escrita. Envía el anexo y revisa qué dice tu contrato antes de partir".
 
 ## Caso ficticio de la demo
 
-Contrato de un centro cultural por $1.880.613.260 netos. El mandante pide un escenario exterior. La petición trae las cantidades, salvo la de proyectores; no se leen planos. Para la pintura dice "la misma de las gradas de la escalera": así el calce se puede hacer sin leer las especificaciones, que están en PDF.
+Contrato de un centro cultural por $1.880.613.260 netos. El mandante pide un escenario exterior. La petición trae las cantidades, salvo la de proyectores; no se leen planos. La petición y las especificaciones se cargan en PDF.
+
+La pintura muestra por qué importan las especificaciones: en el presupuesto el ítem 3.2.1 se llama solo "Pintura Chilcorrofin"; las especificaciones (página 29) aclaran que lleva granos de cuarzo y va en la escalera.
 
 | Trabajo | Unidad | Cantidad | Precio unitario | Costo directo | Ítem del contrato | Resultado esperado del agente |
 |---|---|---|---|---|---|---|
@@ -103,7 +105,7 @@ Las partidas y cantidades del contrato vienen de una licitación pública; preci
 | Orden | Dev A | Dev B |
 |---|---|---|
 | 1 | Esqueleto con análisis de ejemplo | Recargos, control y anexo en Excel |
-| 2 | Leer el contrato en Excel | Textos y totales de la pantalla |
+| 2 | Leer el contrato en Excel y los PDF | Textos, totales y carga de PDF en la pantalla |
 | 3 | Desglosar y calzar con el modelo | `PATCH` y descarga |
 | 4 | Conectar el flujo completo | Conectar el flujo completo |
 | 5 | Respaldo de la demo | Ensayo y correcciones |

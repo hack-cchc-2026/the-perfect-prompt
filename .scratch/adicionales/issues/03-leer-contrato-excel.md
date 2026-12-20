@@ -12,5 +12,5 @@ Entra un `.xlsx` y salen partidas con código, descripción, unidad, cantidad, p
 - [ ] Entrega el total neto leído de la fila "TOTAL NETO": no es la suma de las partidas, porque incluye recargos y equipos.
 - [ ] Ignora títulos de capítulo y partidas "INCLUIDO EN GASTOS GENERALES".
 - [ ] Lee números con formato chileno (`1.250,5`).
-- [ ] Un archivo que no es `.xlsx` se rechaza con el mensaje "Por ahora solo leemos contratos en Excel (.xlsx). Si lo tienes en PDF, copia las partidas a una planilla".
+- [ ] Un presupuesto que no es `.xlsx` se rechaza con el mensaje "El presupuesto del contrato debe estar en Excel (.xlsx). Si lo tienes en PDF, copia las partidas a una planilla". La petición y las especificaciones sí se aceptan en PDF.
 - [ ] Si falta una columna obligatoria, muestra un error claro y no inventa valores.

@@ -7,6 +7,7 @@ import type {
   Anexo,
   CambioAnexo,
   CambioPlazo,
+  SugerenciaPlazo,
   CambioTrabajo,
   Cita,
   Decision,
@@ -266,8 +267,43 @@ function analisis(): Analisis {
     plazo,
     bases: BASES,
     recomendacion: recomendarEjemplo(trabajos, utilidades, neto),
+    sugerencia: sugerirEjemplo(trabajos),
     ejecucion: repartirEjecucion(trabajos),
     trabajos,
+  }
+}
+
+/** Réplica simple de `domain/sugerencia.py` para el modo ejemplo: rendimientos por unidad. */
+const RENDIMIENTO_EJEMPLO: Record<string, number> = { m2: 20, m3: 5, ml: 6, kg: 250 }
+
+function sugerirEjemplo(trabajos: Trabajo[]): SugerenciaPlazo {
+  const detalle = trabajos
+    .filter((t) => t.decision === 'aprobada' && t.cantidad_extra && t.unidad && RENDIMIENTO_EJEMPLO[t.unidad])
+    .map((t) => {
+      const rendimiento = RENDIMIENTO_EJEMPLO[t.unidad as string]
+      return {
+        id: t.id,
+        descripcion: t.descripcion,
+        dias: (t.cantidad_extra as number) / rendimiento,
+        calculo: `${t.cantidad_extra} ${t.unidad} ÷ ${rendimiento} ${t.unidad}/día`,
+      }
+    })
+  const holgura = plazo.holgura ?? 0
+  const dias = detalle.length ? Math.ceil(detalle.reduce((suma, d) => suma + d.dias, 0) - 1e-6) : null
+  return {
+    dias_agregados: {
+      valor: dias,
+      origen: dias === null
+        ? 'Falta al menos un trabajo aprobado con cantidad para estimar los días.'
+        : `Suma de ${detalle.length} trabajos aprobados con rendimientos referenciales de una cuadrilla, uno tras otro.`,
+    },
+    holgura: { valor: holgura, origen: 'Sin programa de obra cargado: se asume 0 días, que es lo más conservador.' },
+    ampliacion: {
+      valor: dias === null ? null : Math.max(0, dias - holgura),
+      origen: 'Días agregados menos holgura. Solo vale si el mandante la concede por escrito.',
+    },
+    detalle,
+    no_estimados: [],
   }
 }
 
@@ -389,6 +425,7 @@ export async function consultar(): Promise<Analisis> {
     plazo,
     bases: null,
     recomendacion: null,
+    sugerencia: null,
     ejecucion: null,
     trabajos: [],
   }

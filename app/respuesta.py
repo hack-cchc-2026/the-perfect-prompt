@@ -9,6 +9,7 @@ from domain.modelos import ContratoLeido
 from domain.reglas import GARANTIA, TOPE_AUMENTO, Registro, calcular, resumir
 from domain.recomendacion import DatosPlazo, Recomendacion, ReglasMulta, recomendar
 from domain.seguimiento import Seguimiento
+from domain.sugerencia import sugerir_plazo
 
 
 def leer_registros(datos: dict) -> tuple[ContratoLeido, list[Registro]]:
@@ -80,6 +81,7 @@ def armar_respuesta(datos: dict) -> AnalisisRespuesta:
         plazo=plazo,
         bases=leer_bases(datos),
         recomendacion=_recomendar(datos, plazo, registros, contrato.partidas, resumen_completo),
+        sugerencia=sugerir_plazo(registros, contrato.partidas, holgura=plazo.holgura or 0),
         ejecucion=repartir_ejecucion(registros, contrato.partidas),
         grabada=grabada,
         trabajos=[calcular(r, contrato.partidas) for r in registros],

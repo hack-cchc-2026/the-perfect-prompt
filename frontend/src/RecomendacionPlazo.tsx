@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { cantidad, monto, porcentaje } from './formato'
-import type { Analisis, Bases, CambioPlazo, NombreRegla, Plazo, Recomendacion } from './tipos'
+import type { Analisis, Bases, CambioPlazo, NombreRegla, Plazo, Recomendacion, SugerenciaPlazo } from './tipos'
 
 const TITULOS: Record<Recomendacion['estado'], string> = {
   faltan_datos: 'Faltan datos',
@@ -39,6 +39,11 @@ export function RecomendacionPlazo({ analisis, bloqueado, onCambiar }: Props) {
     ampliacion: analisis.plazo.ampliacion?.toString() ?? '',
   })
   const [error, setError] = useState<string | null>(null)
+  const { sugerencia } = analisis
+  const propuesta = valoresPropuestos(sugerencia)
+  // Los campos solo se muestran al ajustar, o si la persona ya guardó valores distintos de la propuesta.
+  const [ajustando, setAjustando] = useState(() => hayValoresPropios(analisis.plazo, propuesta))
+  const aceptada = propuesta !== null && CAMPOS.every(({ campo }) => analisis.plazo[campo] === propuesta[campo])
   const cola = useRef<Promise<void>>(Promise.resolve())
   const { recomendacion, ejecucion } = analisis
 
@@ -56,6 +61,19 @@ export function RecomendacionPlazo({ analisis, bloqueado, onCambiar }: Props) {
     void guardado.catch((e) => setError((e as Error).message))
   }
 
+  function aceptar() {
+    if (!propuesta) return
+    setError(null)
+    setValores({
+      dias_agregados: String(propuesta.dias_agregados),
+      holgura: String(propuesta.holgura),
+      ampliacion: String(propuesta.ampliacion),
+    })
+    const guardado = cola.current.catch(() => undefined).then(() => onCambiar(propuesta))
+    cola.current = guardado
+    void guardado.catch((e) => setError((e as Error).message))
+  }
+
   return (
     <section className="tarjeta recomendacion" aria-labelledby="recomendacion-titulo">
       <h2 id="recomendacion-titulo">Recomendación según el plazo</h2>
@@ -64,6 +82,17 @@ export function RecomendacionPlazo({ analisis, bloqueado, onCambiar }: Props) {
         orienta, pero la decisión final es de la persona.
       </p>
       {bloqueado && <p className="nota">El presupuesto está aprobado; los datos de plazo no se pueden cambiar.</p>}
+      {sugerencia && !bloqueado && (
+        <PropuestaPlazo
+          sugerencia={sugerencia}
+          aceptada={aceptada}
+          guardado={analisis.plazo}
+          ajustando={ajustando}
+          onAceptar={aceptar}
+          onAjustar={() => setAjustando((valor) => !valor)}
+        />
+      )}
+      {(ajustando || !sugerencia || bloqueado) && (
       <div className="plazo-campos">
         {CAMPOS.map(({ campo, titulo }) => (
           <label key={campo}>
@@ -81,6 +110,7 @@ export function RecomendacionPlazo({ analisis, bloqueado, onCambiar }: Props) {
           </label>
         ))}
       </div>
+      )}
       {error && <p className="error" role="alert">{error}</p>}
       {recomendacion && (
         <div className={`recomendacion-resultado ${recomendacion.estado}`} aria-live="polite">
@@ -149,6 +179,87 @@ export function RecomendacionPlazo({ analisis, bloqueado, onCambiar }: Props) {
         </div>
       )}
     </section>
+  )
+}
+
+type Propuesta = Record<Campo, number>
+
+/** Nula si faltan días que proponer: sin ellos no hay nada que aceptar. */
+function valoresPropuestos(sugerencia: SugerenciaPlazo | null): Propuesta | null {
+  if (!sugerencia) return null
+  const { dias_agregados: dias, holgura, ampliacion } = sugerencia
+  if (dias.valor === null || holgura.valor === null || ampliacion.valor === null) return null
+  return { dias_agregados: dias.valor, holgura: holgura.valor, ampliacion: ampliacion.valor }
+}
+
+function hayValoresPropios(plazo: Plazo, propuesta: Propuesta | null): boolean {
+  return CAMPOS.some(({ campo }) => plazo[campo] !== null && plazo[campo] !== propuesta?.[campo])
+}
+
+interface PropuestaProps {
+  sugerencia: SugerenciaPlazo
+  aceptada: boolean
+  guardado: Plazo
+  ajustando: boolean
+  onAceptar: () => void
+  onAjustar: () => void
+}
+
+function PropuestaPlazo({ sugerencia, aceptada, guardado, ajustando, onAceptar, onAjustar }: PropuestaProps) {
+  const { dias_agregados: dias, holgura, ampliacion, detalle, no_estimados: noEstimados } = sugerencia
+  const puedeAceptar = dias.valor !== null
+  return (
+    <div className="propuesta-plazo">
+      <h3>Propuesta del agente</h3>
+      {puedeAceptar ? (
+        <dl className="sustento">
+          <div>
+            <dt>Días que agregan los trabajos</dt>
+            <dd>{cantidad(dias.valor as number)} días</dd>
+            <small>{dias.origen}</small>
+          </div>
+          <div>
+            <dt>Holgura</dt>
+            <dd>{cantidad(holgura.valor as number)} días</dd>
+            <small>{holgura.origen}</small>
+          </div>
+          <div>
+            <dt>Ampliación de plazo que se pedirá</dt>
+            <dd>{cantidad(ampliacion.valor as number)} días</dd>
+            <small>{ampliacion.origen}</small>
+          </div>
+        </dl>
+      ) : (
+        <p className="nota">{dias.origen}</p>
+      )}
+      {detalle.length > 0 && (
+        <details>
+          <summary>Cómo se estimaron los días</summary>
+          <ul className="nota">
+            {detalle.map((d) => (
+              <li key={d.id}>{d.descripcion}: {d.calculo} = {cantidad(Math.round(d.dias * 10) / 10)} días</li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {noEstimados.length > 0 && (
+        <p className="nota">No se contaron: {noEstimados.join(' ')}</p>
+      )}
+      {!aceptada && CAMPOS.some(({ campo }) => guardado[campo] !== null) && (
+        <p className="nota">
+          La recomendación usa los valores guardados ({CAMPOS.map(({ campo }) => guardado[campo] ?? '—').join(' · ')}
+          {' '}días agregados · holgura · ampliación), que difieren de esta propuesta.
+        </p>
+      )}
+      <div className="propuesta-acciones">
+        <button type="button" className="principal" disabled={!puedeAceptar || aceptada} onClick={onAceptar}>
+          {aceptada ? 'Propuesta aceptada' : 'Aceptar propuesta'}
+        </button>
+        <button type="button" aria-expanded={ajustando} onClick={onAjustar}>
+          {ajustando ? 'Ocultar campos' : 'Ajustar'}
+        </button>
+      </div>
+    </div>
   )
 }
 

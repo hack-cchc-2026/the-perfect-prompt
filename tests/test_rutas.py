@@ -114,7 +114,7 @@ def test_el_ejemplo_cumple_el_esquema(cliente, analisis):
     assert set(cuerpo) == {
         "id", "estado", "error", "grabada", "total_contrato", "costo_directo", "gastos_generales", "utilidades",
         "gastos_generales_porcentaje", "utilidades_porcentaje", "total_adicionales", "iva", "total", "porcentaje",
-        "anexo", "plazo", "bases", "recomendacion", "ejecucion", "trabajos",
+        "anexo", "plazo", "bases", "recomendacion", "sugerencia", "ejecucion", "trabajos",
     }  # fmt: skip
     assert (cuerpo["id"], cuerpo["estado"], cuerpo["error"]) == (analisis, "listo", None)
     assert (cuerpo["total_contrato"], cuerpo["total"], cuerpo["porcentaje"]) == (1_880_613_260, 0, 0)
@@ -260,7 +260,7 @@ def test_caso_de_la_demo_por_http(cliente, analisis):
         for k, v in cuerpo.items()
         if k
         not in (
-            "id", "estado", "error", "grabada", "anexo", "plazo", "bases", "recomendacion", "ejecucion", "trabajos",
+            "id", "estado", "error", "grabada", "anexo", "plazo", "bases", "recomendacion", "sugerencia", "ejecucion", "trabajos",
         )  # fmt: skip
     } == {
         "total_contrato": 1_880_613_260,

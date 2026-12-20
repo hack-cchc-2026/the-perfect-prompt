@@ -13,4 +13,4 @@ Entra un PDF con texto y sale su texto por página. El presupuesto del contrato 
 - [ ] Leer con `pypdf`: en las especificaciones de la licitación separa bien las palabras, mientras que `pdfplumber` las pega ("PinturaChilcorrofinosimilar").
 - [ ] El agente busca en las especificaciones por descripción, no por código: las dos numeraciones no siempre coinciden.
 - [ ] Un PDF escaneado o sin texto muestra un error claro.
-- [ ] La pantalla acepta la petición en PDF o pegada, y las especificaciones en PDF como documento opcional.
+- [x] La pantalla acepta la petición en PDF o pegada, y las especificaciones en PDF como documento opcional.

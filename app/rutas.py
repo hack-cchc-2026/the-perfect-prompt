@@ -1,4 +1,4 @@
-﻿from uuid import uuid4
+from uuid import uuid4
 from pathlib import Path
 
 from fastapi import (
@@ -25,7 +25,7 @@ from app.adaptador_demo import (
 )
 
 from domain.modelos import ContratoLeido
-from domain.reglas import Registro
+from domain.reglas import Registro, resumir
 
 
 router = APIRouter()
@@ -182,17 +182,23 @@ def consultar_analisis(identificador: str):
         for registro in registros
     ]
 
+    resumen = resumir(
+        registros,
+        contrato.partidas,
+        contrato.total_neto
+    )
+
     return AnalisisRespuesta(
         id=identificador,
         estado="listo",
         error=None,
-        total_contrato=contrato.total_neto,
-        costo_directo=0,
-        gastos_generales=0,
-        utilidades=0,
-        total_adicionales=0,
-        iva=0,
-        total=0,
-        porcentaje=0.0,
+        total_contrato=resumen.total_contrato,
+        costo_directo=resumen.costo_directo,
+        gastos_generales=resumen.gastos_generales,
+        utilidades=resumen.utilidades,
+        total_adicionales=resumen.total_adicionales,
+        iva=resumen.iva,
+        total=resumen.total,
+        porcentaje=resumen.porcentaje,
         trabajos=trabajos
     )

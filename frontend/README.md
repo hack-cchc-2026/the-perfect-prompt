@@ -18,7 +18,7 @@ Para usar el backend, copia `.env.example` a `.env`, define `VITE_API_URL` (por 
 Para probar, carga estos archivos de `../data/sample/`:
 
 - Presupuesto del contrato: `presupuesto-centro-cultural.xlsx`
-- Petición: `peticion-escenario.pdf`
+- Petición: `peticion-escenario-rapida.pdf` (demo rápida: solo faltan 2 precios; la versión larga es `peticion-escenario.pdf`)
 - Especificaciones técnicas, opcionales: `especificaciones-centro-cultural.pdf`
 
 En modo ejemplo la pantalla pide los archivos, pero no los lee.

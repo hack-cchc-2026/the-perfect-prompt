@@ -7,8 +7,9 @@ from fastapi import APIRouter, File, HTTPException, UploadFile
 
 from app.analizar import cerrar, leer_documento
 from app.carga import exigir_excel, exigir_pdf
-from app.esquemas import Obra
-from app.persistencia import guardar_obra, listar_obras, reemplazar_documento
+from app.esquemas import Obra, ResumenSolicitud
+from app.persistencia import existe_obra, guardar_obra, listar_analisis, listar_obras, reemplazar_documento
+from app.respuesta import armar_respuesta
 from ingest.excel_reader import leer_presupuesto
 
 router = APIRouter()
@@ -76,3 +77,24 @@ def reemplazar_documento_de_obra(obra_id: str, tipo: str, archivo: UploadFile = 
     if obra is None:
         raise HTTPException(status_code=404, detail="La obra no existe.")
     return obra
+
+
+@router.get("/obras/{obra_id}/analisis", response_model=list[ResumenSolicitud])
+def consultar_solicitudes_de_obra(obra_id: str):
+    """Historial de la obra, la última solicitud primero."""
+    if not existe_obra(obra_id):
+        raise HTTPException(status_code=404, detail="La obra no existe.")
+    resumenes = []
+    for datos, creado_en in listar_analisis(obra_id):
+        resumen = ResumenSolicitud(id=datos["id"], titulo=datos.get("titulo"), creado_en=creado_en, estado=datos["estado"])
+        if datos["estado"] == "listo":
+            a = armar_respuesta(datos)
+            resumen = resumen.model_copy(update={
+                "anexo_estado": a.anexo.estado if a.anexo else "pendiente",
+                "trabajos": len(a.trabajos),
+                "total_adicionales": a.total_adicionales,
+                "porcentaje": a.porcentaje,
+                "recomendacion": a.recomendacion.estado if a.recomendacion else None,
+            })
+        resumenes.append(resumen)
+    return resumenes

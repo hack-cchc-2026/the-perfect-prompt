@@ -202,6 +202,20 @@ export interface Ejecucion {
   aviso: string | null
 }
 
+/** Una fila del historial de la obra. Sin montos si el análisis no quedó listo. */
+export interface ResumenSolicitud {
+  id: string
+  titulo: string | null
+  /** Fecha y hora ISO en UTC. */
+  creado_en: string
+  estado: 'procesando' | 'listo' | 'error'
+  anexo_estado: 'pendiente' | 'aprobado' | 'rechazado' | null
+  trabajos: number
+  total_adicionales: number | null
+  porcentaje: number | null
+  recomendacion: Recomendacion['estado'] | null
+}
+
 export type TipoDocumento = 'contrato' | 'especificaciones' | 'bases'
 
 /** Obra guardada con sus documentos: sirve para varias solicitudes. */

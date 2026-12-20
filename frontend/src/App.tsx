@@ -5,6 +5,7 @@ import {
 import { Barra, type Vista } from './Barra'
 import { Carga } from './Carga'
 import { cantidad, monto } from './formato'
+import { Historial } from './Historial'
 import { Obras } from './Obras'
 import { Pantalla } from './Pantalla'
 import { dejarEnUrl, leerUrl, type Paso } from './pasos'
@@ -30,6 +31,10 @@ const INICIAL = modoEjemplo ? { id: null, paso: 'documentos' as Paso } : leerUrl
 
 export default function App() {
   const [obras, setObras] = useState<Obra[]>([])
+  const [cargandoObras, setCargandoObras] = useState(!modoEjemplo)
+  /** Aparte de `error`: la lista puede fallar aunque el análisis funcione, y al revés. */
+  const [errorObras, setErrorObras] = useState<string | null>(null)
+  const [intentoObras, setIntentoObras] = useState(0)
   const [documentos, setDocumentos] = useState(SIN_DOCUMENTOS)
   /** Los del análisis abierto: el formulario puede cambiar después. Nulo si se retomó desde la URL. */
   const [analizados, setAnalizados] = useState<Documentos | null>(null)
@@ -49,14 +54,16 @@ export default function App() {
     listarObras()
       .then((guardadas) => {
         if (!activo) return
-        setObras(guardadas)
+        // Una obra guardada mientras llegaba la lista se conserva, y va primero.
+        setObras((locales) => [...locales, ...guardadas.filter((g) => !locales.some((o) => o.id === g.id))])
         setDocumentos((d) => (d.obra || d.contrato ? d : { ...d, obra: guardadas[0] ?? null }))
       })
-      .catch((e) => activo && setError((e as Error).message))
+      .catch((e) => activo && setErrorObras((e as Error).message))
+      .finally(() => activo && setCargandoObras(false))
     return () => {
       activo = false
     }
-  }, [])
+  }, [intentoObras])
 
   useEffect(() => {
     if (!idEnCurso) return
@@ -101,6 +108,12 @@ export default function App() {
     contenido.current?.querySelector<HTMLElement>('.pantalla:not([hidden]) h1')?.focus({ preventScroll: true })
   }, [paso])
 
+  function reintentarObras() {
+    setErrorObras(null)
+    setCargandoObras(true)
+    setIntentoObras((n) => n + 1)
+  }
+
   function irAVista(destino: Vista) {
     setVista(destino)
     setError(null)
@@ -130,6 +143,15 @@ export default function App() {
     setDocumentos((d) => ({ ...d, ...SIN_SOLICITUD }))
     setPaso('documentos')
     if (!modoEjemplo) dejarEnUrl(null, 'documentos')
+  }
+
+  /** Retoma una solicitud ya analizada de la obra elegida. */
+  function abrirSolicitud(id: string) {
+    setError(null)
+    setAnalisis(null)
+    setAnalizados({ ...documentos, ...SIN_SOLICITUD })
+    pasoAlTerminar.current = 'revision'
+    setIdEnCurso(id)
   }
 
   async function analizar() {
@@ -166,6 +188,7 @@ export default function App() {
 
   const analizando = enviando || idEnCurso !== null
   const bloqueado = analisis?.anexo?.estado === 'aprobado'
+  const listaObras = { cargando: cargandoObras, error: errorObras, onReintentar: reintentarObras }
 
   return (
     <div className="app">
@@ -194,7 +217,7 @@ export default function App() {
           bajada="Los documentos de cada obra se guardan una vez. Corrige aquí uno que venga mal."
           visible={vista === 'obras'}
         >
-          <Obras obras={obras} onGuardada={obraGuardada} onReemplazada={obraReemplazada} />
+          <Obras obras={obras} lista={listaObras} onGuardada={obraGuardada} onReemplazada={obraReemplazada} />
         </Pantalla>
 
         <Pantalla
@@ -204,6 +227,7 @@ export default function App() {
         >
           <Carga
             obras={obras}
+            lista={listaObras}
             documentos={documentos}
             analizando={analizando}
             error={error}
@@ -211,6 +235,7 @@ export default function App() {
             onAnalizar={analizar}
             onAdministrar={() => irAVista('obras')}
           />
+          <Historial obra={documentos.obra} version={analisis?.id ?? null} onAbrir={abrirSolicitud} />
         </Pantalla>
 
         {analisis && (

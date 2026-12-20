@@ -10,8 +10,8 @@ from agent.extractor import AgenteExtractor
 from agent.gemini_provider import GeminiProvider
 from agent.grabado import ProveedorGrabado
 from agent.provider import ErrorProveedor
-from app.persistencia import guardar
 from app.cotizacion import cotizar_partidas_nuevas
+from app.persistencia import cargar, guardar
 from domain.reglas import Registro
 from domain.recomendacion import DatosPlazo
 from ingest.excel_reader import leer_presupuesto
@@ -37,8 +37,11 @@ def procesar(identificador: str, carpeta: Path, peticion: str | None) -> None:
 
     Se borra al final.
     """
+    previo = cargar(identificador) or {}
     datos = {
         "id": identificador,
+        "obra_id": previo.get("obra_id"),
+        "titulo": previo.get("titulo"),
         "estado": "error",
         "error": None,
         "contrato": None,

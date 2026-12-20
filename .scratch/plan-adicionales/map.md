@@ -26,7 +26,7 @@ Un plan de construcción sin decisiones pendientes, ordenado por prioridad y rep
 - [Decidir si el PDF entra en P0](issues/06-formatos-de-entrada-en-p0.md): entra en P0 para la petición y las especificaciones; el presupuesto del contrato sigue en `.xlsx`.
 - [Cambiar la demo al anexo del mandante](issues/09-cambiar-la-demo-al-anexo.md): el contratista responde al mandante con un Excel; reemplaza el caso de pintura y el formato Word.
 - [Ajustar la API al anexo](issues/10-ajustar-la-api-al-anexo.md): mismas rutas y clases; se suman recargos, capítulo, página de la cita y carga de PDF. Cada duda lleva un tipo: calce, cantidad o cita.
-- [Agregar el plazo y el encabezado a la API](issues/08-plazo-y-encabezado-en-la-api.md): la API no cambia; se completan en el Excel.
+- [Agregar el plazo y el encabezado a la API](issues/08-plazo-y-encabezado-en-la-api.md): la API no cambia; un solo aumento de plazo, en días corridos, se escribe en el Excel, y el encabezado se copia del contrato.
 
 ## Not yet specified
 

@@ -14,4 +14,11 @@ Assignee: uteau
 
 ## Resolución
 
-La API no cambia. El plazo y el encabezado se completan en celdas del Excel descargado. Lo resolvió [Ajustar la API al anexo](10-ajustar-la-api-al-anexo.md).
+Lo decidió uteau el 19-12-2026. Las rutas y el JSON de la API no cambian: estos datos se completan en el Excel. La pregunta es anterior a [Cambiar la demo al anexo del mandante](09-cambiar-la-demo-al-anexo.md), que reemplazó el Word.
+
+1. **Plazo:** un solo aumento para todo el anexo, en días corridos, que la persona escribe en la hoja "Control Bases". No hay `plazo_dias` por trabajo, así que no se suman plazos de trabajos que se hacen en paralelo.
+2. **Plazo sin completar:** el plazo del contrato y su aumento salen vacíos. "Nuevo plazo" muestra "Por completar" hasta que ambos tengan un valor. Si no hay aumento, la persona escribe 0.
+3. **Encabezado:** mandante, proyecto y dirección se copian del Excel del contrato. El que no se encuentre queda "Por completar".
+4. **Otros datos:** el nombre de la obra extraordinaria, el número de anexo y la fecha son celdas por completar. Contacto y firmante no van.
+
+**Por confirmar con Ángel:** el punto 3 agrega esos tres textos a la lectura del contrato. La solicitud está en [Leer el contrato en Excel](../../adicionales/issues/03-leer-contrato-excel.md). Si no alcanza, salen "Por completar" y la demo funciona igual.

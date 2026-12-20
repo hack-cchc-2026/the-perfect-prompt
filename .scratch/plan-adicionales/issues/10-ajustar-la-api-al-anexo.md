@@ -43,3 +43,4 @@ Lo decidió uteau el 19-12-2026; falta avisarle a Ángel. Se acepta la propuesta
 - Enviar `cantidad` ya no resuelve una duda de `calce`.
 - Una cantidad ambigua se sigue indicando en `tipo_cantidad`, sin repetirla en `dudas`.
 - La respuesta de la API no cambia: las dudas se siguen leyendo en `motivo`.
+- Al punto 5 se suman mandante, proyecto y dirección, y el punto 10 queda como dice [Agregar el plazo y el encabezado a la API](08-plazo-y-encabezado-en-la-api.md).

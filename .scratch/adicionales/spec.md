@@ -16,6 +16,7 @@ Reemplaza el caso del subcontratista de pintura: ver [Cambiar la demo al anexo d
 - **Anexo:** presupuesto con que el contratista responde a la petición. No habilita el cobro por sí solo.
 - **Precio del contrato:** precio unitario que ya está en el presupuesto del contrato.
 - **Precio convenido:** precio de un trabajo que no está en el contrato. Lo ingresa la persona y lo debe aceptar el mandante.
+- **Aumento de plazo:** días corridos que el anexo agrega al plazo del contrato. Es uno solo para todo el anexo y lo ingresa la persona.
 - **ITO:** inspector técnico de obras, que informa al mandante.
 
 ## Flujo

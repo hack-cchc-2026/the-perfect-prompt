@@ -40,7 +40,7 @@ export function RecomendacionPlazo({ analisis, bloqueado, onCambiar }: Props) {
   })
   const [error, setError] = useState<string | null>(null)
   const cola = useRef<Promise<void>>(Promise.resolve())
-  const recomendacion = analisis.recomendacion
+  const { recomendacion, ejecucion } = analisis
 
   function cambiar(campo: Campo, texto: string) {
     setValores((actuales) => ({ ...actuales, [campo]: texto }))
@@ -131,6 +131,21 @@ export function RecomendacionPlazo({ analisis, bloqueado, onCambiar }: Props) {
               </div>
             )}
           </dl>
+          {ejecucion && (
+            <dl className="sustento">
+              <div>
+                <dt>Trabajo propio</dt>
+                <dd>{porcentaje(ejecucion.propio_porcentaje)}</dd>
+                <small>Del costo directo de los trabajos aprobados.</small>
+              </div>
+              <div>
+                <dt>Trabajo subcontratado</dt>
+                <dd>{porcentaje(ejecucion.subcontratado_porcentaje)}</dd>
+                <small>Del costo directo de los trabajos aprobados. No cambia la recomendación.</small>
+              </div>
+            </dl>
+          )}
+          {ejecucion?.aviso && <p className="aviso-subcontratado">{ejecucion.aviso}</p>}
         </div>
       )}
       {analisis.bases && <ReglasBases bases={analisis.bases} />}

@@ -28,6 +28,8 @@ export interface Trabajo {
   citas: Cita[]
   faltantes: string[]
   decision: Decision
+  /** Lo ejecuta un tercero. No cambia la decisión, los montos ni la recomendación. */
+  subcontratado: boolean
 }
 
 /** Respuesta del mandante. Número y fecha son de su documento; nulos si no está aprobado. */
@@ -61,6 +63,8 @@ export interface Analisis {
   /** Nulas si no se cargaron. */
   bases: Bases | null
   recomendacion: Recomendacion | null
+  /** Nula si no hay trabajos aprobados con monto. */
+  ejecucion: Ejecucion | null
   trabajos: Trabajo[]
 }
 
@@ -113,6 +117,14 @@ export interface Recomendacion {
   tope_aumento: Metrica
 }
 
+/** Porcentajes del costo directo de los trabajos aprobados; suman 100. */
+export interface Ejecucion {
+  propio_porcentaje: number
+  subcontratado_porcentaje: number
+  /** Nulo si no hay trabajos subcontratados aprobados. */
+  aviso: string | null
+}
+
 /** Lo que carga la persona. La solicitud va en PDF o pegada, nunca las dos. */
 export interface Documentos {
   contrato: File | null
@@ -136,4 +148,5 @@ export interface CambioTrabajo {
   partida?: string | null
   cantidad?: number
   precio_unitario?: number
+  subcontratado?: boolean
 }

@@ -7,14 +7,14 @@ export const modoEjemplo = BASE === ''
 
 const CAMPOS: Record<string, string> = {
   contrato: 'el presupuesto del contrato',
-  peticion: 'la petición',
-  peticion_archivo: 'la petición en PDF',
+  peticion: 'la solicitud',
+  peticion_archivo: 'la solicitud en PDF',
   especificaciones: 'las especificaciones',
-  partida: 'el ítem del contrato',
+  partida: 'el ítem del presupuesto del contrato',
   cantidad: 'la cantidad',
   precio_unitario: 'el precio',
   decision: 'la decisión',
-  estado: 'el estado del anexo',
+  estado: 'el estado del presupuesto',
   documento_numero: 'el número del documento',
   documento_fecha: 'la fecha del documento',
 }
@@ -91,7 +91,7 @@ export async function descargarAnexo(id: string): Promise<void> {
   const url = URL.createObjectURL(archivo)
   const enlace = document.createElement('a')
   enlace.href = url
-  enlace.download = 'anexo.xlsx'
+  enlace.download = 'presupuesto.xlsx'
   enlace.click()
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }

@@ -70,7 +70,7 @@ export function Seguimiento({ id, anexo, hayAprobados, onActualizar }: Props) {
   return (
     <section className={`seguimiento ${anexo.estado}`} aria-labelledby={`${campo}-titulo`}>
       <div className="seguimiento-estado">
-        <h2 id={`${campo}-titulo`}>Respuesta del mandante</h2>
+        <h2 id={`${campo}-titulo`}>Respuesta del mandante al presupuesto</h2>
         <div className="estados" role="group" aria-labelledby={`${campo}-titulo`}>
           {(Object.keys(ESTADOS) as EstadoAnexo[]).map((estado) => (
             <button
@@ -90,18 +90,18 @@ export function Seguimiento({ id, anexo, hayAprobados, onActualizar }: Props) {
       <div className="seguimiento-texto" aria-live="polite">
         {anexo.estado === 'pendiente' && (
           <p className="aviso-pendiente">
-            Todavía no tienes una aprobación escrita. Envía el anexo y revisa qué dice tu contrato antes de partir
+            Todavía no tienes una aprobación escrita. Envía el presupuesto y revisa qué dice tu contrato antes de partir
           </p>
         )}
         {anexo.estado === 'aprobado' && (
           <p>
-            Aprobado con el documento <b>{anexo.documento_numero}</b>
+            Presupuesto aprobado con el documento <b>{anexo.documento_numero}</b>
             {anexo.documento_fecha && <> del <b>{fecha(anexo.documento_fecha)}</b></>}.
-            Para cambiar un trabajo, primero vuelve el anexo a pendiente.
+            Para cambiar un trabajo, primero vuelve el presupuesto a pendiente.
           </p>
         )}
         {anexo.estado === 'rechazado' && (
-          <p>El mandante rechazó el anexo. Si cambias un trabajo, vuelve a quedar pendiente.</p>
+          <p>El mandante rechazó el presupuesto. Si cambias un trabajo, vuelve a quedar pendiente.</p>
         )}
         {anexo.estado !== 'aprobado' && !hayAprobados && (
           <p className="nota">Para marcarlo como aprobado, primero aprueba al menos un trabajo.</p>

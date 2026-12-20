@@ -103,7 +103,7 @@ def test_un_error_inesperado_no_muestra_detalles(entorno):
 
 
 @pytest.mark.parametrize(
-    "campo, texto", [("contrato", "Excel"), ("peticion_archivo", "La petición"), ("especificaciones", "Las espec")]
+    "campo, texto", [("contrato", "Excel"), ("peticion_archivo", "La solicitud"), ("especificaciones", "Las espec")]
 )
 def test_un_documento_danado_dice_cual_es(entorno, tmp_path, campo, texto):
     archivos = {"contrato": CONTRATO, "peticion_archivo": PETICION, "especificaciones": ESPECIFICACIONES}

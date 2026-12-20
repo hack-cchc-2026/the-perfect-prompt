@@ -6,8 +6,8 @@ from output.anexo import SinTrabajosAprobados, generar_anexo
 
 TIPO_EXCEL = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 NO_LISTO = {
-    "procesando": "El análisis todavía se está procesando. Espera a que termine para descargar el anexo.",
-    "error": "El análisis terminó con un error, así que no hay un anexo para descargar.",
+    "procesando": "El análisis todavía se está procesando. Espera a que termine para descargar el presupuesto.",
+    "error": "El análisis terminó con un error, así que no hay un presupuesto para descargar.",
 }
 
 router = APIRouter()
@@ -28,7 +28,7 @@ def descargar_solicitud(identificador: str):
         contenido,
         media_type=TIPO_EXCEL,
         headers={
-            "Content-Disposition": 'attachment; filename="anexo-obra-extraordinaria.xlsx"',
+            "Content-Disposition": 'attachment; filename="presupuesto.xlsx"',
             # El anexo cambia con cada corrección: no se debe servir una copia anterior.
             "Cache-Control": "no-store",
         },

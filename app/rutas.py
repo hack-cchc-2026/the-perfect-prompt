@@ -63,7 +63,7 @@ async def crear_analisis(
         raise HTTPException(
             status_code=400,
             detail=(
-                "Debes ingresar una petición como texto "
+                "Debes ingresar una solicitud como texto "
                 "o como PDF, pero no ambas."
             )
         )
@@ -83,7 +83,7 @@ async def crear_analisis(
 
                 raise HTTPException(
                     status_code=400,
-                    detail="La petición y las especificaciones deben estar en PDF."
+                    detail="La solicitud y las especificaciones deben estar en PDF."
                 )
 
     identificador = str(uuid4())

@@ -6,13 +6,13 @@ import type { CambioTrabajo, Clase, Trabajo } from './tipos'
 
 const CLASES: Record<Clase, string> = {
   ya_cubierto: 'Ya cubierto',
-  cantidad_extra: 'Precio del contrato',
+  cantidad_extra: 'Precio del presupuesto del contrato',
   partida_nueva: 'Precio convenido',
   requiere_revision: 'Requiere revisión',
 }
 
 const DOCUMENTOS: Record<string, string> = {
-  peticion: 'Petición',
+  peticion: 'Solicitud',
   contrato: 'Presupuesto del contrato',
   especificaciones: 'Especificaciones técnicas',
 }
@@ -42,7 +42,7 @@ export function TrabajoFila({ trabajo: t, bloqueado, onCambiar }: Props) {
   const aprobable = t.monto !== null && t.monto > 0 && t.clase !== 'requiere_revision'
   const faltan = t.faltantes.map((f) => FALTANTES[f] ?? f).join(' y ')
 
-  const ubicacion = [t.capitulo && `Capítulo: ${t.capitulo}`, t.partida && `Ítem del contrato: ${t.partida}`]
+  const ubicacion = [t.capitulo && `Capítulo: ${t.capitulo}`, t.partida && `Ítem del presupuesto del contrato: ${t.partida}`]
     .filter(Boolean)
     .join('. ')
 

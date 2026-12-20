@@ -10,7 +10,7 @@ import unicodedata
 from domain.modelos import Cita, Duda, Partida, TrabajoExtraido
 
 GLOBALES = {"gl", "glb", "global"}
-NOMBRES = {"peticion": "la petición", "contrato": "el contrato", "especificaciones": "las especificaciones"}
+NOMBRES = {"peticion": "la solicitud", "contrato": "el presupuesto del contrato", "especificaciones": "las especificaciones"}
 
 
 class Documentos:
@@ -68,7 +68,7 @@ def revisar(trabajo: TrabajoExtraido, documentos: Documentos) -> tuple[TrabajoEx
     codigo = (t.partida or "").strip().rstrip(".") or None
     if codigo is not None and codigo not in documentos.partidas:
         errores.append(Duda(
-            tipo="calce", texto=f"El agente propuso el ítem {codigo}, que no existe en el contrato."
+            tipo="calce", texto=f"El agente propuso el ítem {codigo}, que no existe en el presupuesto del contrato."
         ))
         codigo = None
     if codigo is not None and _es_global(documentos.partidas[codigo].unidad) and t.unidad and not _es_global(t.unidad):
@@ -96,7 +96,7 @@ def revisar(trabajo: TrabajoExtraido, documentos: Documentos) -> tuple[TrabajoEx
         citados = [documentos.items_con(c.fragmento) for c in citas if c.documento == "contrato"]
         if citados and not any(codigo in items for items in citados):
             errores.append(Duda(
-                tipo="calce", texto=f"El texto citado del contrato no corresponde al ítem {codigo}."
+                tipo="calce", texto=f"El texto citado del presupuesto del contrato no corresponde al ítem {codigo}."
             ))
         elif not citados:
             # El ítem existe, así que su descripción es una cita segura.

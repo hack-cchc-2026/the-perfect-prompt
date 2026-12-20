@@ -99,7 +99,7 @@ def abrir_libro(ruta):
     except Exception as error:
 
         raise ValueError(
-            "No se pudo leer el presupuesto: el archivo está dañado "
+            "No se pudo leer el presupuesto del contrato: el archivo está dañado "
             "o no es un Excel (.xlsx) válido"
         ) from error
 
@@ -395,7 +395,7 @@ def leer_presupuesto(ruta):
         if not partidas:
 
             raise ValueError(
-                "El contrato no contiene partidas"
+                "El presupuesto del contrato no contiene partidas"
             )
 
         if total_neto is None:

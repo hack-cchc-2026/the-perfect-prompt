@@ -36,7 +36,7 @@ export function Correccion({ trabajo: t, guardando, onGuardar, onCancelar }: Pro
     if (nCantidad === null) return setError('Escribe una cantidad mayor que cero, por ejemplo 36 o 12,5.')
     const escrita = usaLaPeticion ? {} : { cantidad: nCantidad }
     if (!esNueva) {
-      if (!partida.trim()) return setError('Escribe el ítem del contrato, por ejemplo 3.11.1.')
+      if (!partida.trim()) return setError('Escribe el ítem del presupuesto del contrato, por ejemplo 3.11.1.')
       return onGuardar({ decision: 'pendiente', partida: partida.trim(), ...escrita })
     }
     if (nPrecio === null || !Number.isInteger(nPrecio)) {
@@ -52,7 +52,7 @@ export function Correccion({ trabajo: t, guardando, onGuardar, onCancelar }: Pro
           <label htmlFor={`${id}-origen`}>De dónde sale el precio</label>
           <select id={`${id}-origen`} value={origen} onChange={(e) => setOrigen(e.target.value)}>
             <option value="nueva">Precio convenido, lo ingreso yo</option>
-            <option value="contrato">Precio de un ítem del contrato</option>
+            <option value="contrato">Precio de un ítem del presupuesto del contrato</option>
           </select>
         </div>
         <div>
@@ -67,7 +67,7 @@ export function Correccion({ trabajo: t, guardando, onGuardar, onCancelar }: Pro
           />
           {deLaPeticion !== null && (
             <p id={`${id}-ayuda`} className="nota">
-              Si la dejas vacía, se calcula con la cantidad de la petición: {cantidad(deLaPeticion)}.
+              Si la dejas vacía, se calcula con la cantidad de la solicitud: {cantidad(deLaPeticion)}.
               Escríbela si la duda es sobre la cantidad.
             </p>
           )}
@@ -89,7 +89,7 @@ export function Correccion({ trabajo: t, guardando, onGuardar, onCancelar }: Pro
           </div>
         ) : (
           <div>
-            <label htmlFor={`${id}-partida`}>Ítem del contrato</label>
+            <label htmlFor={`${id}-partida`}>Ítem del presupuesto del contrato</label>
             <input
               id={`${id}-partida`}
               autoFocus={deLaPeticion !== null}

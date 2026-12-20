@@ -34,7 +34,7 @@ def procesar(identificador: str, carpeta: Path, peticion: str | None) -> None:
     datos = {"id": identificador, "estado": "error", "error": None, "contrato": None, "registros": [], "grabada": False}
     try:
         contrato = leer_presupuesto(carpeta / "contrato.xlsx")
-        texto = limpiar_texto(peticion or "") or _leer("La petición", carpeta / "peticion.pdf")
+        texto = limpiar_texto(peticion or "") or _leer("La solicitud", carpeta / "peticion.pdf")
         ruta_especificaciones = carpeta / "especificaciones.pdf"
         especificaciones = (
             _leer("Las especificaciones", ruta_especificaciones) if ruta_especificaciones.exists() else None

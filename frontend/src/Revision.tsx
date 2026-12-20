@@ -23,7 +23,7 @@ export function Revision({ analisis, documentos: d, onCambiar, onActualizar, onV
   const [error, setError] = useState<string | null>(null)
 
   const archivos = [
-    d.formaPeticion === 'pdf' && d.peticionArchivo && `Petición: ${d.peticionArchivo.name}`,
+    d.formaPeticion === 'pdf' && d.peticionArchivo && `Solicitud: ${d.peticionArchivo.name}`,
     d.especificaciones && `Especificaciones: ${d.especificaciones.name}`,
   ].filter(Boolean)
 
@@ -44,12 +44,12 @@ export function Revision({ analisis, documentos: d, onCambiar, onActualizar, onV
       <header className="cabecera">
         <div>
           <h1>Revisa cada trabajo pedido</h1>
-          <p>{d.contrato?.name ?? 'Contrato'}, contrato por {monto(analisis.total_contrato ?? 0)} netos</p>
+          <p>{d.contrato?.name ?? 'Presupuesto del contrato'}, presupuesto del contrato por {monto(analisis.total_contrato ?? 0)} netos</p>
         </div>
         <div className="acciones">
           <button type="button" className="sobre-color" onClick={onVolver}>Cambiar documentos</button>
           <button type="button" className="principal" disabled={!puedeDescargar || descargando} onClick={descargar}>
-            <Icono tipo="descargar" /> {descargando ? 'Descargando…' : 'Descargar anexo'}
+            <Icono tipo="descargar" /> {descargando ? 'Descargando…' : 'Descargar presupuesto'}
           </button>
           {!puedeDescargar && (
             <p>{hayAprobados ? 'Requiere el servidor conectado.' : 'Aprueba al menos un trabajo.'}</p>
@@ -122,7 +122,7 @@ export function Revision({ analisis, documentos: d, onCambiar, onActualizar, onV
               <tr className="neto">
                 <th scope="row" colSpan={4}>Total neto</th>
                 <td className="num total">{monto(analisis.total_adicionales ?? 0)}</td>
-                <td>{analisis.porcentaje !== null && `${porcentaje(analisis.porcentaje)} del contrato`}</td>
+                <td>{analisis.porcentaje !== null && `${porcentaje(analisis.porcentaje)} del presupuesto del contrato`}</td>
               </tr>
               <tr>
                 <th scope="row" colSpan={4}>IVA (19 %)</th>

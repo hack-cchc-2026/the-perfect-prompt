@@ -99,7 +99,7 @@ def calcular(registro: Registro, partidas: Iterable[Partida]) -> Trabajo:
 
     revisar: list[str] = []
     if codigo is not None and partida is None:
-        revisar.append(f"El contrato no tiene el ítem {codigo}.")
+        revisar.append(f"El presupuesto del contrato no tiene el ítem {codigo}.")
     revisar += [d.texto for d in e.dudas if _sigue_abierta(d, c)]
     if c.cantidad is None:
         if not e.citas:
@@ -112,7 +112,7 @@ def calcular(registro: Registro, partidas: Iterable[Partida]) -> Trabajo:
     # Sin unidad a la vista, la persona escribe la cantidad en la unidad de la partida.
     unidad = e.unidad if c.cantidad is None else c.unidad or (partida.unidad if partida else None)
     if partida and _normalizar(unidad) != _normalizar(partida.unidad):
-        revisar.append(f"La cantidad está en {unidad or 'una unidad sin indicar'} y el contrato usa {partida.unidad}.")
+        revisar.append(f"La cantidad está en {unidad or 'una unidad sin indicar'} y el presupuesto del contrato usa {partida.unidad}.")
 
     trabajo = Trabajo(
         id=e.id,
@@ -159,7 +159,7 @@ def aplicar_cambio(registro: Registro, cambio: Cambio, partidas: Iterable[Partid
 
     if cambia_partida:
         if cambio.partida is not None and _buscar(cambio.partida, partidas) is None:
-            raise CambioInvalido(f"El contrato no tiene el ítem {cambio.partida}.")
+            raise CambioInvalido(f"El presupuesto del contrato no tiene el ítem {cambio.partida}.")
         c.cambia_partida, c.partida = True, cambio.partida
     codigo = c.partida if c.cambia_partida else nuevo.extraido.partida
 
@@ -171,7 +171,7 @@ def aplicar_cambio(registro: Registro, cambio: Cambio, partidas: Iterable[Partid
 
     if cambio.precio_unitario is not None:
         if codigo is not None:
-            raise CambioInvalido("El precio de un ítem del contrato no se puede cambiar.")
+            raise CambioInvalido("El precio de un ítem del presupuesto del contrato no se puede cambiar.")
         if cambio.precio_unitario <= 0:
             raise CambioInvalido("El precio debe ser mayor que cero.")
         c.precio_unitario = cambio.precio_unitario

@@ -59,7 +59,7 @@ const EXTRAIDOS: Extraido[] = [
     partida: '1.5.1',
     cantidad: 142,
     unidad: 'm2',
-    motivo: 'El contrato ya tiene precio para trazado y niveles.',
+    motivo: 'El presupuesto del contrato ya tiene precio para trazado y niveles.',
     citas: [peticion('Trazado y niveles del escenario: 142 m2'), contrato('1.5.1')],
   },
   {
@@ -68,7 +68,7 @@ const EXTRAIDOS: Extraido[] = [
     partida: null,
     cantidad: 28,
     unidad: 'm2',
-    motivo: 'Ningún ítem del contrato incluye la demolición de pavimento.',
+    motivo: 'Ningún ítem del presupuesto del contrato incluye la demolición de pavimento.',
     citas: [peticion('Demolición de pavimento existente: 28 m2')],
   },
   {
@@ -77,8 +77,8 @@ const EXTRAIDOS: Extraido[] = [
     partida: '2.1.2',
     cantidad: 9.3,
     unidad: 'm3',
-    motivo: 'El contrato tiene un ítem parecido.',
-    dudaCalce: 'El contrato tiene hormigón G-30 y la petición pide G-25.',
+    motivo: 'El presupuesto del contrato tiene un ítem parecido.',
+    dudaCalce: 'El presupuesto del contrato tiene hormigón G-30 y la solicitud pide G-25.',
     citas: [peticion('Hormigón de fundaciones G-25: 9,3 m3'), contrato('2.1.2')],
   },
   {
@@ -87,7 +87,7 @@ const EXTRAIDOS: Extraido[] = [
     partida: '2.1.4',
     cantidad: 380,
     unidad: 'kg',
-    motivo: 'El contrato ya tiene precio para la enfierradura de fundaciones.',
+    motivo: 'El presupuesto del contrato ya tiene precio para la enfierradura de fundaciones.',
     citas: [peticion('Enfierradura de fundaciones: 380 kg'), contrato('2.1.4')],
   },
   {
@@ -96,7 +96,7 @@ const EXTRAIDOS: Extraido[] = [
     partida: null,
     cantidad: 36,
     unidad: 'm2',
-    motivo: 'Ningún ítem del contrato incluye cubierta de policarbonato.',
+    motivo: 'Ningún ítem del presupuesto del contrato incluye cubierta de policarbonato.',
     citas: [peticion('Cubierta de policarbonato de 6 mm: 36 m2')],
   },
   {
@@ -105,7 +105,7 @@ const EXTRAIDOS: Extraido[] = [
     partida: null,
     cantidad: 26,
     unidad: 'm2',
-    motivo: 'Ningún ítem del contrato incluye deck WPC.',
+    motivo: 'Ningún ítem del presupuesto del contrato incluye deck WPC.',
     citas: [peticion('Deck WPC del escenario: 26 m2')],
   },
   {
@@ -114,7 +114,7 @@ const EXTRAIDOS: Extraido[] = [
     partida: '3.2.1',
     cantidad: 19,
     unidad: 'm2',
-    motivo: 'El presupuesto la llama solo "Pintura Chilcorrofin"; las especificaciones aclaran que es la antideslizante.',
+    motivo: 'El presupuesto del contrato la llama solo "Pintura Chilcorrofin"; las especificaciones aclaran que es la antideslizante.',
     citas: [
       peticion('Pintura antideslizante con granos de cuarzo: 19 m2'),
       contrato('3.2.1'),
@@ -127,7 +127,7 @@ const EXTRAIDOS: Extraido[] = [
     partida: '3.11.1',
     cantidad: 11.2,
     unidad: 'ml',
-    motivo: 'El contrato tiene un ítem parecido.',
+    motivo: 'El presupuesto del contrato tiene un ítem parecido.',
     dudaCalce: 'El ítem "Baranda Metálica" no dice si lleva doble pasamanos.',
     citas: [peticion('Baranda de doble pasamanos: 11,2 ml'), contrato('3.11.1')],
   },
@@ -137,7 +137,7 @@ const EXTRAIDOS: Extraido[] = [
     partida: '4.3.1',
     cantidad: 12,
     unidad: 'm2',
-    motivo: 'El contrato ya tiene precio para pavimento de hormigón G-20.',
+    motivo: 'El presupuesto del contrato ya tiene precio para pavimento de hormigón G-20.',
     citas: [peticion('Reposición de pavimento G-20: 12 m2'), contrato('4.3.1')],
   },
   {
@@ -146,7 +146,7 @@ const EXTRAIDOS: Extraido[] = [
     partida: null,
     cantidad: null,
     unidad: 'Unid',
-    motivo: 'Ningún ítem del contrato incluye proyectores LED.',
+    motivo: 'Ningún ítem del presupuesto del contrato incluye proyectores LED.',
     citas: [peticion('Proyectores LED de 150 W para el escenario')],
   },
 ]
@@ -172,7 +172,7 @@ function calcular(r: Registro): Trabajo {
   if (e.dudaCalce && r.partida === undefined) revisar.push(e.dudaCalce)
   if (cantidad === null) revisar.push('La petición no indica una cantidad válida.')
   if (partida && unidad !== partida.unidad) {
-    revisar.push(`La cantidad está en ${unidad} y el contrato usa ${partida.unidad}.`)
+    revisar.push(`La cantidad está en ${unidad} y el presupuesto del contrato usa ${partida.unidad}.`)
   }
 
   const precio = partida ? partida.precio : (r.precio ?? null)
@@ -262,10 +262,10 @@ export async function cambiarAnexo(cambio: CambioAnexo): Promise<Analisis> {
   const numero = cambio.documento_numero?.trim()
   const faltan = [!numero && 'el número', !cambio.documento_fecha && 'la fecha'].filter(Boolean)
   if (!numero || !cambio.documento_fecha) {
-    throw new Error(`Para aprobar el anexo falta ${faltan.join(' y ')} del documento del mandante.`)
+    throw new Error(`Para aprobar el presupuesto falta ${faltan.join(' y ')} del documento del mandante.`)
   }
   if (!registros.some((r) => r.decision === 'aprobada' && calcular(r).monto)) {
-    throw new Error('Para aprobar el anexo debe haber al menos un trabajo aprobado con monto.')
+    throw new Error('Para aprobar el presupuesto debe haber al menos un trabajo aprobado con monto.')
   }
   anexo = { estado: 'aprobado', documento_numero: numero, documento_fecha: cambio.documento_fecha }
   return analisis()
@@ -273,7 +273,7 @@ export async function cambiarAnexo(cambio: CambioAnexo): Promise<Analisis> {
 
 export async function cambiar(trabajoId: string, cambio: CambioTrabajo): Promise<Analisis> {
   if (anexo.estado === 'aprobado') {
-    throw new Error('El anexo está aprobado. Para cambiar un trabajo, primero vuelve el anexo a pendiente.')
+    throw new Error('El presupuesto está aprobado. Para cambiar un trabajo, primero vuelve el presupuesto a pendiente.')
   }
   const i = registros.findIndex((r) => r.id === trabajoId)
   if (i < 0) throw new Error('Trabajo no encontrado.')
@@ -282,7 +282,7 @@ export async function cambiar(trabajoId: string, cambio: CambioTrabajo): Promise
 
   if (cambio.partida !== undefined) {
     if (cambio.partida !== null && !Object.hasOwn(PARTIDAS, cambio.partida)) {
-      throw new Error(`El contrato no tiene el ítem ${cambio.partida}.`)
+      throw new Error(`El presupuesto del contrato no tiene el ítem ${cambio.partida}.`)
     }
     nuevo.partida = cambio.partida
   }
@@ -297,7 +297,7 @@ export async function cambiar(trabajoId: string, cambio: CambioTrabajo): Promise
   }
 
   if (cambio.precio_unitario !== undefined) {
-    if (codigo !== null) throw new Error('El precio de un ítem del contrato no se puede cambiar.')
+    if (codigo !== null) throw new Error('El precio de un ítem del presupuesto del contrato no se puede cambiar.')
     if (cambio.precio_unitario <= 0) throw new Error('El precio debe ser mayor que cero.')
     nuevo.precio = cambio.precio_unitario
   }

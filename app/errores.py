@@ -6,14 +6,14 @@ from fastapi.responses import JSONResponse
 
 MENSAJES = {
     "contrato": "Falta el presupuesto del contrato en Excel (.xlsx).",
-    "peticion": "La petición debe ser un texto.",
-    "peticion_archivo": "La petición debe ser un archivo PDF.",
+    "peticion": "La solicitud debe ser un texto.",
+    "peticion_archivo": "La solicitud debe ser un archivo PDF.",
     "especificaciones": "Las especificaciones deben ser un archivo PDF.",
     "decision": "La decisión debe ser pendiente, aprobada o descartada.",
-    "partida": "La partida debe ser el código de un ítem del contrato.",
+    "partida": "La partida debe ser el código de un ítem del presupuesto del contrato.",
     "cantidad": "La cantidad debe ser un número.",
     "precio_unitario": "El precio debe ser un número entero de pesos.",
-    "estado": "El estado del anexo debe ser pendiente, aprobado o rechazado.",
+    "estado": "El estado del presupuesto debe ser pendiente, aprobado o rechazado.",
     "documento_numero": "El número del documento debe ser un texto.",
     "documento_fecha": "La fecha del documento no es válida.",
 }

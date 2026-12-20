@@ -164,7 +164,7 @@ def test_encabezado_copia_lo_leido_y_marca_lo_que_falta(caso_demo):
     hoja = abrir(generar_anexo(*caso_demo))["General"]
     valores = {hoja[f"A{n}"].value: hoja[f"B{n}"] for n in range(2, 8)}
     assert valores["PROYECTO"].value == "Centro cultural - DEMO SIMULADA"
-    for rotulo in ("MANDANTE", "DIRECCIÓN", "OBRA EXTRAORDINARIA", "ANEXO N°", "FECHA"):
+    for rotulo in ("MANDANTE", "DIRECCIÓN", "OBRA EXTRAORDINARIA", "PRESUPUESTO N°", "FECHA"):
         assert valores[rotulo].value == "Por completar"
         assert valores[rotulo].fill.fgColor.rgb != valores["PROYECTO"].fill.fgColor.rgb
 
@@ -348,7 +348,7 @@ def test_descarga_con_los_mismos_totales_de_la_pantalla(cliente, caso_demo):
     assert respuesta.status_code == 200
     assert respuesta.headers["content-type"] == TIPO_EXCEL
     disposicion = unquote(respuesta.headers["content-disposition"])
-    assert disposicion.startswith("attachment") and "anexo-obra-extraordinaria.xlsx" in disposicion
+    assert disposicion.startswith("attachment") and "presupuesto.xlsx" in disposicion
     pantalla = cliente.get("/analisis/a1").json()
     assert totales(abrir(respuesta.content)) == {k: pantalla[k] for k in TOTALES}
 

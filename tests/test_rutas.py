@@ -5,7 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import persistencia, rutas
-from app.demo import crear_contrato_demo, crear_trabajos_demo
+from ejemplo_demo import crear_contrato_demo, crear_trabajos_demo
 from app.esquemas import AnalisisRespuesta
 from app.main import app
 from domain.reglas import Registro

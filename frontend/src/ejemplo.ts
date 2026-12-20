@@ -118,7 +118,7 @@ const EXTRAIDOS: Extraido[] = [
     citas: [
       peticion('Pintura antideslizante con granos de cuarzo: 19 m2'),
       contrato('3.2.1'),
-      { documento: 'especificaciones', fragmento: 'Pintura Chilcorrofin con granos de cuarzo', pagina: 29 },
+      { documento: 'especificaciones', fragmento: 'se incorporarán granos de cuarzo fino a la pintura antes de aplicarla', pagina: 3 },
     ],
   },
   {

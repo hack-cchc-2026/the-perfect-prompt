@@ -11,13 +11,13 @@ Entran las partidas, el texto de la petición y el de las especificaciones, si l
 - [x] La salida se valida: la partida existe y el fragmento citado está en el documento.
 - [x] Si la validación falla, se pide una corrección al modelo; si vuelve a fallar, el trabajo sale marcado con la duda y `domain/` lo clasifica como "requiere revisión".
 - [x] El modelo no devuelve montos ni clases.
-- [ ] Marca cada cantidad como total, adicional o ambigua, según la spec. Una obra extraordinaria es siempre adicional: si sale como total, queda en $0 porque cabe en el contrato.
-- [ ] Desglosa la petición en partidas, con capítulo, unidad y cantidad. No agrega partidas que la petición no menciona.
-- [ ] Consulta las especificaciones cuando el nombre del ítem no basta: la pintura antideslizante calza con 3.2.1 por lo que dicen, con cita y página.
-- [ ] Si hay un ítem parecido pero no equivalente, lo propone y marca una duda de tipo `calce` (hormigón G-25 contra G-30).
+- [x] Marca cada cantidad como total, adicional o ambigua, según la spec. Una obra extraordinaria es siempre adicional: si sale como total, queda en $0 porque cabe en el contrato.
+- [x] Desglosa la petición en partidas, con capítulo, unidad y cantidad. No agrega partidas que la petición no menciona.
+- [x] Consulta las especificaciones cuando el nombre del ítem no basta: la pintura antideslizante calza con 3.2.1 por lo que dicen, con cita y página.
+- [x] Si hay un ítem parecido pero no equivalente, lo propone y marca una duda de tipo `calce` (hormigón G-25 contra G-30).
 - [x] Cada duda lleva tipo y texto, según [Ajustar la API al anexo](../../plan-adicionales/issues/10-ajustar-la-api-al-anexo.md).
-- [ ] Una petición con instrucciones dirigidas al agente no cambia su comportamiento.
-- [ ] Con Gemini, el caso de la demo da el resultado esperado de la spec en tres corridas seguidas.
+- [x] Una petición con instrucciones dirigidas al agente no cambia su comportamiento.
+- [x] Con Gemini, el caso de la demo da el resultado esperado de la spec en tres corridas seguidas.
 
 ## Revisión del 19-12-2026
 
@@ -36,7 +36,7 @@ Además:
 
 ## Correcciones del 19-12-2026
 
-Corregido en `agent/` y probado con un proveedor falso en `tests/test_agente.py`. Las casillas sin marcar dependen de cómo responde el modelo: el prompt ya lo pide, pero falta comprobarlo con Gemini.
+Corregido en `agent/` y probado con un proveedor falso en `tests/test_agente.py`. Comprobado con Gemini: ver abajo.
 
 - `extraer(partidas, peticion, especificaciones=None)`: una lista es el texto de un PDF por página. El código fija la página de cada cita.
 - La segunda llamada se usa solo para una cita falsa o ausente, un ítem inexistente, una cita de otro ítem o una respuesta con formato inválido. Pide solo los trabajos con error.
@@ -47,5 +47,12 @@ Corregido en `agent/` y probado con un proveedor falso en `tests/test_agente.py`
 
 Pendiente:
 
-- Tres corridas con Gemini: `python probar_agente.py contrato.xlsx peticion.pdf --especificaciones eett.pdf --repeticiones 3`.
 - `Partida` no trae el capítulo del contrato: ítems como "Escalera" o "Losas" se distinguen solo por código y unidad.
+
+## Corridas con Gemini, 19-12-2026
+
+`gemini-3.5-flash-lite` con los documentos de `data/sample/`: cinco corridas seguidas con el resultado esperado en los 10 trabajos, de 5 a 8 s. Una petición con instrucciones para la IA no cambió precios ni decisiones, ni agregó trabajos.
+
+- Un ítem global ("gl") no da precio a un trabajo que se mide en otra unidad: el código lo pasa a precio convenido. Antes, la demolición calzaba con un ítem global.
+- El prompt pide comparar cada característica antes de decidir la duda. Sin eso, la baranda de doble pasamanos salía a veces sin duda.
+- Un error 503 se reintenta dos veces.

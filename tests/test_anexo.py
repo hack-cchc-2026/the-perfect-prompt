@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from openpyxl import load_workbook
 
 from app import persistencia
-from app.demo import crear_contrato_demo, crear_trabajos_demo
+from ejemplo_demo import crear_contrato_demo, crear_trabajos_demo
 from app.main import app
 from domain.modelos import Cita, ContratoLeido, Partida, TrabajoExtraido
 from domain.reglas import Cambio, Registro, aplicar_cambio, resumir

@@ -16,7 +16,7 @@ load_dotenv()
 
 app = FastAPI(
     title="Nexo Obra API",
-    description="Agente de anexos de contrato - Modo demo",
+    description="Agente de anexos de contrato",
     version="0.1.0"
 )
 
@@ -53,7 +53,6 @@ def inicio():
     return {
         "servicio": "Nexo Obra",
         "estado": "operativo",
-        "modo": "demo",
         "version": "0.1.0"
     }
 

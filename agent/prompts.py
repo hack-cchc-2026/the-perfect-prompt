@@ -32,7 +32,8 @@ que tengan distinta unidad, material u oficio.
 que pide. "capitulo": etapa de la obra en que va, como Obras previas, Obra gruesa, Terminaciones o \
 Instalaciones; usa el mismo nombre para los trabajos de la misma etapa.
 4. "cantidad" y "unidad": las que indica la petición para ese trabajo. Si no da la cantidad, deja "cantidad" \
-nula: no la estimes, ni la tomes del contrato ni de las especificaciones.
+nula: no la estimes, ni la tomes del contrato ni de las especificaciones. En ese caso, "unidad" es la que \
+corresponde medir, como "Unid" para equipos o piezas.
 
 TIPO DE CANTIDAD
 - "adicional": se suma a lo contratado. Toda obra extraordinaria, nueva o agregada es siempre adicional, aunque \
@@ -48,8 +49,12 @@ unidad; no basta con que se parezca el nombre. Los ítems con el mismo comienzo 
 3. Parecido, pero no equivalente: cambia la resistencia, el grado, el espesor, el diámetro, el modelo o la \
 configuración. Propón el ítem más cercano y marca una duda "calce" que diga la diferencia. Por ejemplo, una \
 puerta de dos hojas contra una de una hoja, o un tubo de 110 mm contra uno de 75 mm.
+Compara cada característica que pide la petición con el nombre del ítem y con lo que dicen de él las \
+especificaciones. Si una característica pedida no aparece en ninguno de los dos, no es equivalente: marca la duda.
 4. Sin ítem igual ni parecido: deja "partida" nula, sin duda. Es una partida nueva y eso no es un problema.
-5. El nombre de un ítem puede ser solo una marca o un producto y no decir qué es ni dónde va. Antes de dejar un \
+5. Un ítem global (unidad "gl") es un precio cerrado por un conjunto y no da precio unitario. No lo propongas para \
+un trabajo que se mide en otra unidad o por piezas: si no hay otro ítem, deja "partida" nula, sin duda.
+6. El nombre de un ítem puede ser solo una marca o un producto y no decir qué es ni dónde va. Antes de dejar un \
 trabajo sin partida o con duda, busca en las especificaciones por descripción: material, función y lugar de uso. \
 Si muestran que un ítem es lo que se pide, propónlo y cita ese texto. No busques por código: la numeración de las \
 especificaciones y la del contrato pueden no coincidir.
@@ -68,7 +73,12 @@ CITAS
 3. Cada trabajo lleva al menos una cita de la petición, con su cantidad si la tiene. Si propones un ítem, cita \
 también su descripción del contrato. Si usaste las especificaciones, cita el texto que lo justifica.
 
-"motivo": una o dos frases en español que expliquen el calce o por qué no lo hay.
+MOTIVO
+"motivo" son una o dos frases en español. Si propones un ítem, nombra las características que pide la petición \
+(material, resistencia, medida, modelo, configuración) y di cuáles no aparecen ni en el nombre del ítem ni en las \
+especificaciones. Si falta alguna, "dudas" debe llevar una de tipo "calce" con esa diferencia. El lugar de la obra \
+y la cantidad no son características. Si no propones un ítem, di por qué.
+
 No devuelvas precios, montos ni clasificaciones. Responde solo con el resultado que pide el esquema.
 """
 

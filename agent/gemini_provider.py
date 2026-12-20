@@ -1,4 +1,5 @@
 import os
+import time
 
 import httpx
 from dotenv import load_dotenv
@@ -10,6 +11,8 @@ from agent.provider import ErrorProveedor, RespuestaInvalida, T
 
 MODELO = "gemini-3.5-flash-lite"
 TIEMPO_LIMITE_MS = 60_000
+# Segundos antes de cada reintento cuando el modelo está saturado.
+ESPERAS = (1, 3)
 
 
 def limpiar_esquema(objeto):
@@ -35,15 +38,7 @@ class GeminiProvider:
     def generar(self, prompt: str, esquema: type[T]) -> T:
         # `from None`: el error original puede traer la clave o los documentos.
         try:
-            respuesta = self.cliente.models.generate_content(
-                model=self.modelo,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    response_json_schema=limpiar_esquema(esquema.model_json_schema()),
-                    temperature=0.1,
-                ),
-            )
+            respuesta = self._pedir(prompt, esquema)
             texto = respuesta.text
         except errors.APIError as error:
             raise ErrorProveedor(_mensaje(error)) from None
@@ -60,6 +55,24 @@ class GeminiProvider:
             return esquema.model_validate_json(texto)
         except ValidationError:
             raise RespuestaInvalida("El modelo entregó una respuesta con un formato inválido.") from None
+
+    def _pedir(self, prompt: str, esquema: type[T]):
+        for espera in (*ESPERAS, None):
+            try:
+                return self.cliente.models.generate_content(
+                    model=self.modelo,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        response_mime_type="application/json",
+                        response_json_schema=limpiar_esquema(esquema.model_json_schema()),
+                        temperature=0.1,
+                    ),
+                )
+            except errors.APIError as error:
+                # 503: saturación pasajera. Los demás errores no mejoran al repetir.
+                if error.code != 503 or espera is None:
+                    raise
+                time.sleep(espera)
 
 
 def _mensaje(error: errors.APIError) -> str:

@@ -9,6 +9,7 @@ from google.genai import errors
 
 import agent.gemini_provider as gemini
 from agent.extractor import AgenteExtractor, ResultadoExtraccion
+from agent.validator import Documentos, revisar
 from agent.prompts import construir_prompt, elegir_paginas
 from agent.provider import ErrorProveedor, RespuestaInvalida
 from domain.modelos import Cita, Duda, Partida, TrabajoExtraido
@@ -318,6 +319,14 @@ def test_una_pagina_enorme_se_recorta_alrededor_de_lo_pertinente():
 # Proveedor Gemini, con un cliente falso
 
 
+@pytest.fixture(autouse=True)
+def esperas(monkeypatch):
+    """Los reintentos no esperan de verdad."""
+    registradas = []
+    monkeypatch.setattr(gemini.time, "sleep", registradas.append)
+    return registradas
+
+
 def proveedor_gemini(respuesta):
     def generate_content(**_):
         if isinstance(respuesta, Exception):
@@ -364,3 +373,35 @@ def test_gemini_tiene_tiempo_limite_y_exige_clave(monkeypatch):
     monkeypatch.setattr(gemini.genai, "Client", lambda **datos: creado.update(datos))
     gemini.GeminiProvider()
     assert creado["http_options"].timeout == 60_000
+
+
+def test_reintenta_si_el_modelo_esta_saturado(esperas):
+    saturado = errors.ServerError(503, {"error": {"message": "x", "status": "X"}})
+    respuestas = [saturado, SimpleNamespace(text='{"trabajos": []}')]
+
+    def generate_content(**_):
+        respuesta = respuestas.pop(0)
+        if isinstance(respuesta, Exception):
+            raise respuesta
+        return respuesta
+
+    cliente = SimpleNamespace(models=SimpleNamespace(generate_content=generate_content))
+    assert gemini.GeminiProvider(cliente=cliente).generar("x", ResultadoExtraccion).trabajos == []
+    assert len(esperas) == 1
+
+
+@pytest.mark.parametrize("unidad, partida", [("m2", None), (None, "9.1"), ("GL", "9.1")])
+def test_un_item_global_no_da_precio_a_otra_unidad(unidad, partida):
+    demolicion = Partida(codigo="9.1", descripcion="Demoliciones", unidad="gl", cantidad=1, precio_unitario=900_000)
+    t = TrabajoExtraido(
+        id="a", descripcion="Demoler pavimento", partida="9.1", cantidad=28, unidad=unidad,
+        tipo_cantidad="adicional", motivo="Parecido.",
+        citas=[Cita(documento="peticion", fragmento="demoler 28"), Cita(documento="contrato", fragmento="Demoliciones")],
+        dudas=[Duda(tipo="calce", texto="Otra unidad.")],
+    )
+    revisado, errores = revisar(t, Documentos([demolicion], "demoler 28"))
+    assert (revisado.partida, errores) == (partida, [])
+    if partida is None:
+        assert revisado.dudas == []
+        assert [c.documento for c in revisado.citas] == ["peticion"]
+        assert "global" in revisado.motivo

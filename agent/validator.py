@@ -9,6 +9,7 @@ import unicodedata
 
 from domain.modelos import Cita, Duda, Partida, TrabajoExtraido
 
+GLOBALES = {"gl", "glb", "global"}
 NOMBRES = {"peticion": "la petición", "contrato": "el contrato", "especificaciones": "las especificaciones"}
 
 
@@ -70,6 +71,12 @@ def revisar(trabajo: TrabajoExtraido, documentos: Documentos) -> tuple[TrabajoEx
             tipo="calce", texto=f"El agente propuso el ítem {codigo}, que no existe en el contrato."
         ))
         codigo = None
+    if codigo is not None and _es_global(documentos.partidas[codigo].unidad) and t.unidad and not _es_global(t.unidad):
+        # Un precio cerrado por el conjunto no da un precio unitario: es precio convenido.
+        t.motivo = f"{t.motivo} El ítem {codigo} es global y no da un precio por {t.unidad}."
+        t.dudas = [d for d in t.dudas if d.tipo != "calce"]
+        t.citas = [c for c in t.citas if _documento(c.documento) != "contrato"]
+        codigo = None
     t.partida = codigo
     if t.cantidad is None:
         t.tipo_cantidad = "ambigua"
@@ -115,6 +122,10 @@ def compactar(texto: str) -> str:
 def sin_tildes(texto: str) -> str:
     descompuesto = unicodedata.normalize("NFD", texto.lower())
     return "".join(c for c in descompuesto if unicodedata.category(c) != "Mn")
+
+
+def _es_global(unidad: str) -> bool:
+    return unidad.strip().lower().rstrip(".") in GLOBALES
 
 
 def _documento(nombre: str) -> str:

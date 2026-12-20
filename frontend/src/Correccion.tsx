@@ -13,7 +13,8 @@ export function Correccion({ trabajo: t, guardando, onGuardar, onCancelar }: Pro
   const id = useId()
   const [origen, setOrigen] = useState(t.partida ? 'contrato' : 'nueva')
   const [partida, setPartida] = useState(t.partida ?? '')
-  const [cant, setCant] = useState(t.cantidad_extra ? cantidad(t.cantidad_extra) : '')
+  const cantInicial = t.cantidad_extra ? cantidad(t.cantidad_extra) : ''
+  const [cant, setCant] = useState(cantInicial)
   const [precio, setPrecio] = useState(!t.partida && t.precio_unitario ? cantidad(t.precio_unitario) : '')
   const [error, setError] = useState<string | null>(null)
 
@@ -24,7 +25,9 @@ export function Correccion({ trabajo: t, guardando, onGuardar, onCancelar }: Pro
   const deLaPeticion =
     t.cantidad_extra === null && !t.faltantes.includes('cantidad') ? t.cantidad_pedida : null
   const usaLaPeticion = cant.trim() === '' && deLaPeticion !== null
-  const nCantidad = usaLaPeticion ? deLaPeticion : leerNumero(cant)
+  // El campo muestra dos decimales: si no se tocó, se envía el valor exacto.
+  const sinTocar = cant !== '' && cant === cantInicial
+  const nCantidad = usaLaPeticion ? deLaPeticion : sinTocar ? t.cantidad_extra : leerNumero(cant)
   const nPrecio = leerNumero(precio)
   const total = esNueva && nCantidad !== null && nPrecio !== null ? Math.round(nCantidad * nPrecio) : null
 
@@ -33,11 +36,11 @@ export function Correccion({ trabajo: t, guardando, onGuardar, onCancelar }: Pro
     if (nCantidad === null) return setError('Escribe una cantidad mayor que cero, por ejemplo 36 o 12,5.')
     const escrita = usaLaPeticion ? {} : { cantidad: nCantidad }
     if (!esNueva) {
-      if (!partida.trim()) return setError('Escribe el ítem del contrato, por ejemplo 3.12.2.2.')
+      if (!partida.trim()) return setError('Escribe el ítem del contrato, por ejemplo 3.11.1.')
       return onGuardar({ decision: 'pendiente', partida: partida.trim(), ...escrita })
     }
     if (nPrecio === null || !Number.isInteger(nPrecio)) {
-      return setError('Escribe el precio en pesos enteros, por ejemplo 14.000.')
+      return setError('Escribe el precio en pesos enteros, por ejemplo 175.000.')
     }
     onGuardar({ decision: 'pendiente', partida: null, ...escrita, precio_unitario: nPrecio })
   }
@@ -48,7 +51,7 @@ export function Correccion({ trabajo: t, guardando, onGuardar, onCancelar }: Pro
         <div className="ancho">
           <label htmlFor={`${id}-origen`}>De dónde sale el precio</label>
           <select id={`${id}-origen`} value={origen} onChange={(e) => setOrigen(e.target.value)}>
-            <option value="nueva">Partida nueva, yo pongo el precio</option>
+            <option value="nueva">Precio convenido, lo ingreso yo</option>
             <option value="contrato">Precio de un ítem del contrato</option>
           </select>
         </div>
@@ -65,19 +68,24 @@ export function Correccion({ trabajo: t, guardando, onGuardar, onCancelar }: Pro
           {deLaPeticion !== null && (
             <p id={`${id}-ayuda`} className="nota">
               Si la dejas vacía, se calcula con la cantidad de la petición: {cantidad(deLaPeticion)}.
+              Escríbela si la duda es sobre la cantidad.
             </p>
           )}
         </div>
         {esNueva ? (
           <div>
-            <label htmlFor={`${id}-precio`}>Precio neto por {unidad}</label>
+            <label htmlFor={`${id}-precio`}>Precio convenido por {unidad}</label>
             <input
               id={`${id}-precio`}
               inputMode="numeric"
               autoFocus={cant !== '' || deLaPeticion !== null}
               value={precio}
+              aria-describedby={`${id}-ayuda-precio`}
               onChange={(e) => setPrecio(e.target.value)}
             />
+            <p id={`${id}-ayuda-precio`} className="nota">
+              Costo directo, sin gastos generales, utilidades ni IVA.
+            </p>
           </div>
         ) : (
           <div>
@@ -93,7 +101,7 @@ export function Correccion({ trabajo: t, guardando, onGuardar, onCancelar }: Pro
         <div className="cierre ancho">
           <button className="principal" type="submit">{guardando ? 'Guardando…' : 'Guardar datos'}</button>
           <button type="button" onClick={onCancelar}>Cancelar</button>
-          <output>{total !== null && `${monto(total)} netos`}</output>
+          <output>{total !== null && `${monto(total)} de costo directo`}</output>
         </div>
         {error && <p className="error ancho" role="alert">{error}</p>}
       </fieldset>

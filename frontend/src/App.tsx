@@ -2,13 +2,20 @@ import { useEffect, useState } from 'react'
 import { cambiarTrabajo, consultarAnalisis, crearAnalisis, modoEjemplo } from './api'
 import { Carga } from './Carga'
 import { Revision } from './Revision'
-import type { Analisis, CambioTrabajo } from './tipos'
+import type { Analisis, CambioTrabajo, Documentos } from './tipos'
 
 const ESPERA_MS = 2000
 
+const SIN_DOCUMENTOS: Documentos = {
+  contrato: null,
+  formaPeticion: 'pdf',
+  peticionArchivo: null,
+  peticionTexto: '',
+  especificaciones: null,
+}
+
 export default function App() {
-  const [contrato, setContrato] = useState<File | null>(null)
-  const [peticion, setPeticion] = useState('')
+  const [documentos, setDocumentos] = useState(SIN_DOCUMENTOS)
   const [idEnCurso, setIdEnCurso] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
   const [analisis, setAnalisis] = useState<Analisis | null>(null)
@@ -44,11 +51,10 @@ export default function App() {
   }, [idEnCurso])
 
   async function analizar() {
-    if (!contrato) return
     setError(null)
     setEnviando(true)
     try {
-      setIdEnCurso(await crearAnalisis(contrato, peticion))
+      setIdEnCurso(await crearAnalisis(documentos))
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -65,25 +71,22 @@ export default function App() {
     <>
       {modoEjemplo && (
         <p className="aviso-ejemplo">
-          Modo ejemplo: sin servidor conectado. El resultado es siempre el caso ficticio de pintura.
+          Modo ejemplo: sin servidor conectado. El resultado es siempre el caso ficticio del escenario exterior.
         </p>
       )}
       {analisis ? (
         <Revision
           analisis={analisis}
-          contrato={contrato?.name ?? 'Contrato'}
-          peticion={peticion}
+          documentos={documentos}
           onCambiar={cambiar}
           onVolver={() => setAnalisis(null)}
         />
       ) : (
         <Carga
-          contrato={contrato}
-          peticion={peticion}
+          documentos={documentos}
           analizando={enviando || idEnCurso !== null}
           error={error}
-          onContrato={setContrato}
-          onPeticion={setPeticion}
+          onCambiar={(cambio) => setDocumentos((d) => ({ ...d, ...cambio }))}
           onAnalizar={analizar}
         />
       )}

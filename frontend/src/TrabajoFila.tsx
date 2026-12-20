@@ -6,9 +6,15 @@ import type { CambioTrabajo, Clase, Trabajo } from './tipos'
 
 const CLASES: Record<Clase, string> = {
   ya_cubierto: 'Ya cubierto',
-  cantidad_extra: 'Cantidad extra',
-  partida_nueva: 'Partida nueva',
+  cantidad_extra: 'Precio del contrato',
+  partida_nueva: 'Precio convenido',
   requiere_revision: 'Requiere revisión',
+}
+
+const DOCUMENTOS: Record<string, string> = {
+  peticion: 'Petición',
+  contrato: 'Presupuesto del contrato',
+  especificaciones: 'Especificaciones técnicas',
 }
 
 const FALTANTES: Record<string, string> = {
@@ -33,6 +39,10 @@ export function TrabajoFila({ trabajo: t, onCambiar }: Props) {
   const pendiente = t.decision === 'pendiente'
   const aprobable = t.monto !== null && t.monto > 0 && t.clase !== 'requiere_revision'
   const faltan = t.faltantes.map((f) => FALTANTES[f] ?? f).join(' y ')
+
+  const ubicacion = [t.capitulo && `Capítulo: ${t.capitulo}`, t.partida && `Ítem del contrato: ${t.partida}`]
+    .filter(Boolean)
+    .join('. ')
 
   async function guardar(cambio: CambioTrabajo) {
     setError(null)
@@ -68,13 +78,14 @@ export function TrabajoFila({ trabajo: t, onCambiar }: Props) {
           </button>
         </td>
         <td data-rotulo="Resultado"><span className={`clase ${t.clase}`}>{CLASES[t.clase]}</span></td>
-        <td data-rotulo="Adicional" className="num">
-          {t.cantidad_extra !== null ? `${cantidad(t.cantidad_extra)} ${t.unidad ?? ''}` : 'Falta'}
+        <td data-rotulo="Cantidad" className="num">
+          {t.cantidad_extra !== null ? `${cantidad(t.cantidad_extra)} ${t.unidad ?? ''}`
+            : t.faltantes.includes('cantidad') ? 'Falta' : 'Por revisar'}
         </td>
-        <td data-rotulo="Precio neto" className="num">
+        <td data-rotulo="Precio unitario" className="num">
           {t.precio_unitario !== null ? monto(t.precio_unitario) : 'Falta'}
         </td>
-        <td data-rotulo="Monto neto" className="num monto">{t.monto !== null ? monto(t.monto) : 'Sin monto'}</td>
+        <td data-rotulo="Costo directo" className="num monto">{t.monto !== null ? monto(t.monto) : 'Sin monto'}</td>
         <td className="decision">
           {!pendiente ? (
             <>
@@ -96,7 +107,7 @@ export function TrabajoFila({ trabajo: t, onCambiar }: Props) {
                 </button>
               ) : (
                 <button type="button" className="principal" disabled={guardando} onClick={editar}>
-                  {faltan ? 'Completar' : 'Corregir'}
+                  {faltan ? 'Completar' : 'Revisar'}
                 </button>
               )}
               <button type="button" className="texto" disabled={guardando} onClick={() => guardar({ decision: 'descartada' })}>
@@ -114,8 +125,9 @@ export function TrabajoFila({ trabajo: t, onCambiar }: Props) {
               {abierta && (
                 <div className="razon">
                   <p>{t.motivo}</p>
+                  {ubicacion && <p className="cita">{ubicacion}</p>}
                   {t.citas.map((c, i) => (
-                    <p key={i} className="cita"><b>{c.documento}:</b> “{c.fragmento}”</p>
+                    <p key={i} className="cita"><b>{DOCUMENTOS[c.documento] ?? c.documento}{c.pagina ? `, página ${c.pagina}` : ''}:</b> “{c.fragmento}”</p>
                   ))}
                 </div>
               )}
@@ -134,7 +146,7 @@ export function TrabajoFila({ trabajo: t, onCambiar }: Props) {
                   abierta && pendiente && (
                     <div className="lado">
                       {faltan && <p className="falta">Falta {faltan}</p>}
-                      <button type="button" onClick={editar}>{faltan ? 'Completar datos' : 'Corregir datos'}</button>
+                      <button type="button" onClick={editar}>{faltan ? 'Completar datos' : t.clase === 'requiere_revision' ? 'Revisar datos' : 'Corregir datos'}</button>
                     </div>
                   )
                 )}

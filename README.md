@@ -1,4 +1,4 @@
-﻿# Nexo Obra | THE PERFECT PROMPT
+﻿# Anex OS | THE PERFECT PROMPT
 
 Repositorio del equipo **THE PERFECT PROMPT** en el Hack 2026 CChC (18 al 20 de diciembre de 2026).
 

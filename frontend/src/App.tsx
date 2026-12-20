@@ -74,6 +74,9 @@ export default function App() {
           Modo ejemplo: sin servidor conectado. El resultado es siempre el caso ficticio del escenario exterior.
         </p>
       )}
+      {analisis?.grabada && (
+        <p className="aviso-ejemplo">Respuesta grabada: el modelo no se consultó en vivo.</p>
+      )}
       {analisis ? (
         <Revision
           analisis={analisis}

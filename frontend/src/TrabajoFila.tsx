@@ -26,10 +26,12 @@ const FALTANTES: Record<string, string> = {
 
 interface Props {
   trabajo: Trabajo
+  /** Con el anexo aprobado, el trabajo solo se puede leer. */
+  bloqueado: boolean
   onCambiar: (cambio: CambioTrabajo) => Promise<void>
 }
 
-export function TrabajoFila({ trabajo: t, onCambiar }: Props) {
+export function TrabajoFila({ trabajo: t, bloqueado, onCambiar }: Props) {
   const [abierta, setAbierta] = useState(false)
   const [editando, setEditando] = useState(false)
   const [guardando, setGuardando] = useState(false)
@@ -93,12 +95,16 @@ export function TrabajoFila({ trabajo: t, onCambiar }: Props) {
                 {t.decision === 'aprobada' && <Icono tipo="check" />}
                 {t.decision === 'aprobada' ? 'Aprobado' : 'Descartado'}
               </span>
-              <button type="button" className="texto" disabled={guardando} onClick={() => guardar({ decision: 'pendiente' })}>
-                Deshacer
-              </button>
+              {!bloqueado && (
+                <button type="button" className="texto" disabled={guardando} onClick={() => guardar({ decision: 'pendiente' })}>
+                  Deshacer
+                </button>
+              )}
             </>
           ) : cubierto ? (
             <span className="nota">No se cobra</span>
+          ) : bloqueado ? (
+            <span className="nota">Sin decidir</span>
           ) : (
             <>
               {aprobable ? (
@@ -132,7 +138,7 @@ export function TrabajoFila({ trabajo: t, onCambiar }: Props) {
                 </div>
               )}
               <div>
-                {editando && pendiente ? (
+                {editando && pendiente && !bloqueado ? (
                   <Correccion
                     trabajo={t}
                     guardando={guardando}
@@ -146,7 +152,9 @@ export function TrabajoFila({ trabajo: t, onCambiar }: Props) {
                   abierta && pendiente && (
                     <div className="lado">
                       {faltan && <p className="falta">Falta {faltan}</p>}
-                      <button type="button" onClick={editar}>{faltan ? 'Completar datos' : t.clase === 'requiere_revision' ? 'Revisar datos' : 'Corregir datos'}</button>
+                      {!bloqueado && (
+                        <button type="button" onClick={editar}>{faltan ? 'Completar datos' : t.clase === 'requiere_revision' ? 'Revisar datos' : 'Corregir datos'}</button>
+                      )}
                     </div>
                   )
                 )}

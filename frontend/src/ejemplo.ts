@@ -1,6 +1,6 @@
 // Backend simulado con el caso ficticio de la spec. Solo se usa sin VITE_API_URL.
 // Repite las reglas que el caso necesita; las reales viven en domain/reglas.py.
-import type { Analisis, CambioTrabajo, Cita, Decision, Trabajo } from './tipos'
+import type { Analisis, Anexo, CambioAnexo, CambioTrabajo, Cita, Decision, Trabajo } from './tipos'
 
 const TOTAL_CONTRATO = 1_880_613_260
 
@@ -151,7 +151,10 @@ const EXTRAIDOS: Extraido[] = [
   },
 ]
 
+const ANEXO_PENDIENTE: Anexo = { estado: 'pendiente', documento_numero: null, documento_fecha: null }
+
 let registros: Registro[] = []
+let anexo = ANEXO_PENDIENTE
 let listoDesde = 0
 
 // `toFixed` quita el error binario (9,3 × 175.000) antes de redondear a pesos.
@@ -210,6 +213,7 @@ function analisis(): Analisis {
     id: 'ejemplo',
     estado: 'listo',
     error: null,
+    grabada: false,
     total_contrato: TOTAL_CONTRATO,
     costo_directo: costoDirecto,
     gastos_generales: gastosGenerales,
@@ -218,12 +222,14 @@ function analisis(): Analisis {
     iva,
     total: neto + iva,
     porcentaje: Math.round((neto / TOTAL_CONTRATO) * 10_000) / 100,
+    anexo,
     trabajos,
   }
 }
 
 export async function crear(): Promise<string> {
   registros = EXTRAIDOS.map((extraido, i) => ({ id: `T${i + 1}`, extraido, decision: 'pendiente' }))
+  anexo = ANEXO_PENDIENTE
   listoDesde = Date.now() + 1500
   return 'ejemplo'
 }
@@ -234,6 +240,7 @@ export async function consultar(): Promise<Analisis> {
     id: 'ejemplo',
     estado: 'procesando',
     error: null,
+    grabada: false,
     total_contrato: null,
     costo_directo: null,
     gastos_generales: null,
@@ -242,11 +249,32 @@ export async function consultar(): Promise<Analisis> {
     iva: null,
     total: null,
     porcentaje: null,
+    anexo: null,
     trabajos: [],
   }
 }
 
+export async function cambiarAnexo(cambio: CambioAnexo): Promise<Analisis> {
+  if (cambio.estado !== 'aprobado') {
+    anexo = { ...ANEXO_PENDIENTE, estado: cambio.estado }
+    return analisis()
+  }
+  const numero = cambio.documento_numero?.trim()
+  const faltan = [!numero && 'el número', !cambio.documento_fecha && 'la fecha'].filter(Boolean)
+  if (!numero || !cambio.documento_fecha) {
+    throw new Error(`Para aprobar el anexo falta ${faltan.join(' y ')} del documento del mandante.`)
+  }
+  if (!registros.some((r) => r.decision === 'aprobada' && calcular(r).monto)) {
+    throw new Error('Para aprobar el anexo debe haber al menos un trabajo aprobado con monto.')
+  }
+  anexo = { estado: 'aprobado', documento_numero: numero, documento_fecha: cambio.documento_fecha }
+  return analisis()
+}
+
 export async function cambiar(trabajoId: string, cambio: CambioTrabajo): Promise<Analisis> {
+  if (anexo.estado === 'aprobado') {
+    throw new Error('El anexo está aprobado. Para cambiar un trabajo, primero vuelve el anexo a pendiente.')
+  }
   const i = registros.findIndex((r) => r.id === trabajoId)
   if (i < 0) throw new Error('Trabajo no encontrado.')
   const actual = registros[i]
@@ -284,6 +312,8 @@ export async function cambiar(trabajoId: string, cambio: CambioTrabajo): Promise
     }
   }
 
+  // Cambiar un anexo rechazado lo deja pendiente otra vez.
+  if (anexo.estado === 'rechazado' && JSON.stringify(nuevo) !== JSON.stringify(actual)) anexo = ANEXO_PENDIENTE
   registros[i] = nuevo
   return analisis()
 }

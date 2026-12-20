@@ -6,6 +6,9 @@ export const monto = (n: number) => `$${pesos.format(n)}`
 export const cantidad = (n: number) => decimales.format(n)
 export const porcentaje = (n: number) => `${dosDecimales.format(n)} %`
 
+/** De "2026-12-18" a "18-12-2026". Sin `Date`, que correría el día por la zona horaria. */
+export const fecha = (iso: string) => iso.split('-').reverse().join('-')
+
 /** Lee "1.250,5", "14.000" o "120.5". Devuelve null si no es un número positivo. */
 export function leerNumero(texto: string): number | null {
   const t = texto.trim().replace(/^\$\s*/, '')

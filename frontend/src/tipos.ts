@@ -3,6 +3,7 @@
 
 export type Clase = 'ya_cubierto' | 'cantidad_extra' | 'partida_nueva' | 'requiere_revision'
 export type Decision = 'pendiente' | 'aprobada' | 'descartada'
+export type EstadoAnexo = 'pendiente' | 'aprobado' | 'rechazado'
 
 export interface Cita {
   documento: string
@@ -29,10 +30,20 @@ export interface Trabajo {
   decision: Decision
 }
 
+/** Respuesta del mandante. Número y fecha son de su documento; nulos si no está aprobado. */
+export interface Anexo {
+  estado: EstadoAnexo
+  documento_numero: string | null
+  /** AAAA-MM-DD */
+  documento_fecha: string | null
+}
+
 export interface Analisis {
   id: string
   estado: 'procesando' | 'listo' | 'error'
   error: string | null
+  /** Es el respaldo de la demo: el modelo no se consultó en vivo. */
+  grabada: boolean
   total_contrato: number | null
   costo_directo: number | null
   gastos_generales: number | null
@@ -42,6 +53,8 @@ export interface Analisis {
   iva: number | null
   total: number | null
   porcentaje: number | null
+  /** Nulo si el análisis no está listo. */
+  anexo: Anexo | null
   trabajos: Trabajo[]
 }
 
@@ -52,6 +65,13 @@ export interface Documentos {
   peticionArchivo: File | null
   peticionTexto: string
   especificaciones: File | null
+}
+
+/** Cuerpo del PATCH del anexo. Aprobar exige número y fecha. */
+export interface CambioAnexo {
+  estado: EstadoAnexo
+  documento_numero?: string
+  documento_fecha?: string
 }
 
 /** Cuerpo del PATCH. `cantidad` es la cantidad adicional que se cobra. */

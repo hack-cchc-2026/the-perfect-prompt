@@ -1,4 +1,5 @@
 ﻿from typing import Literal
+
 from pydantic import BaseModel, Field, ConfigDict
 
 
@@ -12,6 +13,7 @@ class Modelo(BaseModel):
 class Cita(Modelo):
     documento: str
     fragmento: str
+    pagina: int | None = Field(default=None, ge=1)
 
 
 class Partida(Modelo):
@@ -20,24 +22,38 @@ class Partida(Modelo):
     unidad: str
     cantidad: float = Field(ge=0)
     precio_unitario: int = Field(ge=0)
-    celda_origen: str
+    celda_origen: str | None = None
+
+
+class Duda(Modelo):
+    tipo: Literal["calce", "cantidad", "cita"]
+    texto: str
 
 
 class TrabajoExtraido(Modelo):
     id: str
     descripcion: str
+    capitulo: str | None = None
+
     partida: str | None = None
-    cantidad_pedida: float | None = Field(
-        default=None, ge=0
-    )
+    cantidad: float | None = Field(default=None, ge=0)
+    unidad: str | None = None
+
     tipo_cantidad: Literal[
         "total",
         "adicional",
         "ambigua"
     ] = "ambigua"
 
-    unidad: str | None = None
     motivo: str
+
     citas: list[Cita] = Field(default_factory=list)
-    faltantes: list[str] = Field(default_factory=list)
-    dudas: list[str] = Field(default_factory=list)
+    dudas: list[Duda] = Field(default_factory=list)
+
+
+class ContratoLeido(Modelo):
+    partidas: list[Partida]
+    total_neto: int = Field(ge=0)
+    mandante: str | None = None
+    proyecto: str | None = None
+    direccion: str | None = None

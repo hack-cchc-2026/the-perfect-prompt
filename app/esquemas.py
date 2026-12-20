@@ -21,6 +21,8 @@ class AnalisisRespuesta(Modelo):
     id: str
     estado: EstadoAnalisis
     error: str | None = None
+    # El modelo no se consultó en vivo: es el respaldo de la demo.
+    grabada: bool = False
 
     total_contrato: int | None = None
     costo_directo: int | None = None

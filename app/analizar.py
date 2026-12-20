@@ -1,11 +1,13 @@
 """Análisis real: lee los documentos, llama al agente y guarda el resultado."""
 
 import logging
+import os
 import shutil
 from pathlib import Path
 
 from agent.extractor import AgenteExtractor
 from agent.gemini_provider import GeminiProvider
+from agent.grabado import ProveedorGrabado
 from agent.provider import ErrorProveedor
 from app.persistencia import guardar
 from domain.reglas import Registro
@@ -16,20 +18,30 @@ registro_errores = logging.getLogger(__name__)
 
 
 def crear_proveedor():
+    """El respaldo se activa solo por configuración: una falla de Gemini nunca lo activa."""
+    if os.getenv("RESPUESTA_GRABADA", "").strip() == "1":
+        return ProveedorGrabado()
     return GeminiProvider()
+
+
+def limpiar_texto(texto: str) -> str:
+    """El navegador manda los saltos de línea como CRLF; así el prompt no depende de eso."""
+    return "\n".join(texto.strip().splitlines())
 
 
 def procesar(identificador: str, carpeta: Path, peticion: str | None) -> None:
     """`carpeta` trae `contrato.xlsx` y, si se cargaron, `peticion.pdf` y `especificaciones.pdf`. Se borra al final."""
-    datos = {"id": identificador, "estado": "error", "error": None, "contrato": None, "registros": []}
+    datos = {"id": identificador, "estado": "error", "error": None, "contrato": None, "registros": [], "grabada": False}
     try:
         contrato = leer_presupuesto(carpeta / "contrato.xlsx")
-        texto = peticion or _leer("La petición", carpeta / "peticion.pdf")
+        texto = limpiar_texto(peticion or "") or _leer("La petición", carpeta / "peticion.pdf")
         ruta_especificaciones = carpeta / "especificaciones.pdf"
         especificaciones = (
             _leer("Las especificaciones", ruta_especificaciones) if ruta_especificaciones.exists() else None
         )
-        trabajos = AgenteExtractor(crear_proveedor()).extraer(contrato.partidas, texto, especificaciones)
+        proveedor = crear_proveedor()
+        datos["grabada"] = isinstance(proveedor, ProveedorGrabado)
+        trabajos = AgenteExtractor(proveedor).extraer(contrato.partidas, texto, especificaciones)
         datos |= {
             "estado": "listo",
             "contrato": contrato.model_dump(mode="json"),

@@ -102,7 +102,7 @@ def test_el_ejemplo_cumple_el_esquema(cliente, analisis):
     cuerpo = respuesta.json()
     AnalisisRespuesta.model_validate(cuerpo)
     assert set(cuerpo) == {
-        "id", "estado", "error", "total_contrato", "costo_directo", "gastos_generales", "utilidades",
+        "id", "estado", "error", "grabada", "total_contrato", "costo_directo", "gastos_generales", "utilidades",
         "total_adicionales", "iva", "total", "porcentaje", "trabajos",
     }  # fmt: skip
     assert (cuerpo["id"], cuerpo["estado"], cuerpo["error"]) == (analisis, "listo", None)
@@ -219,7 +219,7 @@ def test_caso_de_la_demo_por_http(cliente, analisis):
     assert [t["monto"] for t in cuerpo["trabajos"]] == [
         397_600, 350_000, 1_627_500, 798_000, 1_728_000, 2_210_000, 456_000, 1_568_000, 384_000, 740_000,
     ]  # fmt: skip
-    assert {k: v for k, v in cuerpo.items() if k not in ("id", "estado", "error", "trabajos")} == {
+    assert {k: v for k, v in cuerpo.items() if k not in ("id", "estado", "error", "grabada", "trabajos")} == {
         "total_contrato": 1_880_613_260,
         "costo_directo": 10_259_100,
         "gastos_generales": 1_025_910,

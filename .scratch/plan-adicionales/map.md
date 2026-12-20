@@ -25,6 +25,7 @@ Un plan de construcción sin decisiones pendientes, ordenado por prioridad y rep
 - [Definir el formato de la solicitud de modificación](issues/05-formato-de-la-solicitud.md): Word con una tabla de presupuesto, citas al final y espacio para la respuesta de la constructora.
 - [Decidir si el PDF entra en P0](issues/06-formatos-de-entrada-en-p0.md): entra en P0 para la petición y las especificaciones; el presupuesto del contrato sigue en `.xlsx`.
 - [Cambiar la demo al anexo del mandante](issues/09-cambiar-la-demo-al-anexo.md): el contratista responde al mandante con un Excel; reemplaza el caso de pintura y el formato Word.
+- [Agregar el plazo y el encabezado a la API](issues/08-plazo-y-encabezado-en-la-api.md): la API no cambia; un solo aumento de plazo, en días corridos, se escribe en el Excel, y el encabezado se copia del contrato.
 
 ## Not yet specified
 

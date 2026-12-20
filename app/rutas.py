@@ -1,5 +1,6 @@
-﻿from uuid import uuid4
+from uuid import uuid4
 from pathlib import Path
+from tempfile import mkdtemp
 
 from fastapi import (
     APIRouter,
@@ -17,47 +18,11 @@ from app.esquemas import (
 
 from app.persistencia import guardar, cargar
 
-from app.demo import crear_contrato_demo, crear_trabajos_demo
+from app.analizar import procesar
 
 from app.respuesta import armar_respuesta
 
-from domain.reglas import Registro
-
-
 router = APIRouter()
-
-
-def procesar_demo(identificador):
-
-    try:
-
-        contrato = crear_contrato_demo()
-
-        registros = [
-            Registro(extraido=trabajo)
-            for trabajo in crear_trabajos_demo()
-        ]
-
-        guardar({
-            "id": identificador,
-            "estado": "listo",
-            "error": None,
-            "contrato": contrato.model_dump(mode="json"),
-            "registros": [
-                r.model_dump(mode="json")
-                for r in registros
-            ]
-        })
-
-    except Exception:
-
-        guardar({
-            "id": identificador,
-            "estado": "error",
-            "error": "No fue posible generar el análisis de ejemplo.",
-            "contrato": None,
-            "registros": []
-        })
 
 
 @router.post(
@@ -123,6 +88,20 @@ async def crear_analisis(
 
     identificador = str(uuid4())
 
+    # Se leen después de responder, cuando la carga ya se cerró.
+
+    carpeta = Path(mkdtemp(prefix="analisis-"))
+
+    for nombre, archivo in (
+        ("contrato.xlsx", contrato),
+        ("peticion.pdf", peticion_archivo),
+        ("especificaciones.pdf", especificaciones)
+    ):
+
+        if archivo is not None:
+
+            (carpeta / nombre).write_bytes(await archivo.read())
+
     guardar({
         "id": identificador,
         "estado": "procesando",
@@ -132,8 +111,10 @@ async def crear_analisis(
     })
 
     background_tasks.add_task(
-        procesar_demo,
-        identificador
+        procesar,
+        identificador,
+        carpeta,
+        peticion
     )
 
     return AnalisisCreado(

@@ -1,11 +1,14 @@
+import shutil
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app import persistencia
+from app import persistencia, rutas
+from app.demo import crear_contrato_demo, crear_trabajos_demo
 from app.esquemas import AnalisisRespuesta
 from app.main import app
+from domain.reglas import Registro
 
 EXCEL = ("contrato.xlsx", b"contenido")
 PDF = ("peticion.pdf", b"contenido")
@@ -15,6 +18,23 @@ PDF = ("peticion.pdf", b"contenido")
 def base_temporal(tmp_path, monkeypatch):
     """Ningún test toca data/analisis.sqlite3."""
     monkeypatch.setattr(persistencia, "RUTA_DB", tmp_path / "prueba.sqlite3")
+
+
+@pytest.fixture(autouse=True)
+def analisis_de_ejemplo(monkeypatch):
+    """Aquí se prueban las rutas; el análisis real se prueba en test_flujo.py."""
+
+    def procesar(identificador, carpeta, peticion):
+        shutil.rmtree(carpeta)
+        persistencia.guardar({
+            "id": identificador,
+            "estado": "listo",
+            "error": None,
+            "contrato": crear_contrato_demo().model_dump(mode="json"),
+            "registros": [Registro(extraido=t).model_dump(mode="json") for t in crear_trabajos_demo()],
+        })
+
+    monkeypatch.setattr(rutas, "procesar", procesar)
 
 
 @pytest.fixture

@@ -8,7 +8,7 @@ from docx.enum.text import WD_COLOR_INDEX
 from lxml import etree
 
 from app import persistencia
-from domain.modelos import Duda, Partida
+from domain.modelos import Cita, Duda, Partida
 from domain.recomendacion import DatosPlazo
 from domain.reglas import Cambio, aplicar_cambio
 from output.anexo import SinTrabajosAprobados
@@ -107,7 +107,7 @@ def test_precio_convenido_solo_para_trabajos_aprobados_sin_item():
         registro(4, decision="descartada"),
         partidas=[partida],
     )
-    assert "Trabajo 2 | — | 1.234,125 | $1.500.000" in texto
+    assert "Trabajo 2 | Por completar | 1.234,125 | $1.500.000" in texto
     assert not re.search(r"Trabajo [134]\b", texto)
 
 
@@ -120,17 +120,18 @@ def test_precio_convenido_solo_para_trabajos_aprobados_sin_item():
         ({"cantidad": None}, "Trabajo 2: indicar la cantidad requerida."),
         ({"cantidad": 0}, "Trabajo 2: indicar la cantidad requerida."),
         (
-            {"cantidad": 40.5, "tipo_cantidad": "ambigua"},
+            {"cantidad": 40.5, "tipo_cantidad": "ambigua", "partida": "1.1"},
             "Trabajo 2: confirmar si la cantidad de 40,5 m2 es el total requerido o se suma a lo ya contratado.",
         ),
         (
             {"cantidad": 40, "dudas": [Duda(tipo="cantidad", texto="Razonamiento interno.")]},
-            "Trabajo 2: confirmar la cantidad requerida, porque la solicitud no es clara en ese punto.",
+            "Trabajo 2: confirmar la cantidad y el alcance de este trabajo.",
         ),
     ],
 )
 def test_pide_aclarar_lo_que_falta_en_la_solicitud(datos, esperado):
-    texto = carta(registro(1), pendiente(2, **datos))
+    partida = Partida(codigo="1.1", descripcion="Ítem", unidad="m2", cantidad=1, precio_unitario=500)
+    texto = carta(registro(1), pendiente(2, **datos), partidas=[partida])
     assert esperado in texto
     assert "interno" not in texto
 
@@ -139,6 +140,43 @@ def test_pide_la_unidad_si_la_solicitud_no_la_indica():
     partida = Partida(codigo="1.1", descripcion="Ítem", unidad="m2", cantidad=1, precio_unitario=500)
     texto = carta(registro(1), pendiente(2, cantidad=3, unidad=None, partida="1.1"), partidas=[partida])
     assert "Trabajo 2: indicar la unidad de medida de la cantidad." in texto
+
+
+def test_una_duda_de_cantidad_no_acusa_a_la_solicitud_de_poco_clara():
+    # El agente también la usa cuando la solicitud pide, con claridad, disminuir o eliminar un trabajo.
+    duda = Duda(tipo="cantidad", texto="La solicitud elimina un trabajo contratado.")
+    texto = carta(registro(1), pendiente(2, cantidad=40, dudas=[duda]))
+    assert "Trabajo 2: confirmar la cantidad y el alcance de este trabajo." in texto
+
+
+def test_sin_item_no_pregunta_por_lo_ya_contratado():
+    texto = carta(registro(1), pendiente(2, cantidad=12, unidad="m2", tipo_cantidad="ambigua"))
+    assert "Trabajo 2: confirmar si 12 m2 es la cantidad total requerida." in texto
+
+
+def test_no_pregunta_por_un_trabajo_sin_respaldo_en_la_solicitud():
+    duda = Duda(tipo="cita", texto="Falta una cita de la solicitud que respalde el trabajo.")
+    del_contrato = [Cita(documento="contrato", fragmento="Ítem")]
+    texto = carta(
+        registro(1),
+        pendiente(2, cantidad=None, citas=[]),
+        pendiente(3, cantidad=None, citas=del_contrato, dudas=[duda]),
+        # La solicitud sí lo pide, aunque otra de sus citas haya fallado.
+        pendiente(4, cantidad=None, citas=[Cita(documento="peticion", fragmento="Trabajo 4")], dudas=[duda]),
+    )
+    assert not re.search(r"Trabajo [23]\b", texto)
+    assert "Trabajo 4: indicar la cantidad requerida." in texto
+
+
+def test_pide_la_unidad_tambien_si_el_trabajo_no_tiene_item():
+    assert "Trabajo 2: indicar la unidad de medida" in carta(registro(1), pendiente(2, cantidad=3, unidad=None))
+
+
+def test_una_unidad_desconocida_queda_por_completar():
+    datos = generar_carta(contrato(), [registro(1, unidad=None)], SIN_PLAZO)
+    celda = Document(BytesIO(datos)).tables[1].rows[1].cells[1]
+    assert celda.text == "Por completar"
+    assert celda.paragraphs[0].runs[0].font.highlight_color == WD_COLOR_INDEX.YELLOW
 
 
 def test_no_pide_aclarar_lo_interno_lo_descartado_ni_lo_resuelto():

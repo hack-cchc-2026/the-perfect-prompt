@@ -3,7 +3,7 @@
 Status: ready-for-agent
 Prioridad: P0
 Responsable propuesto: Dev A (lectura) y Dev B (pantalla)
-Blocked by: 01, decisión "Ajustar la API al anexo"
+Blocked by: 01
 
 Entra un PDF con texto y sale su texto por página. El presupuesto del contrato sigue en Excel. Ver [Decidir si el PDF entra en P0](../../plan-adicionales/issues/06-formatos-de-entrada-en-p0.md).
 

@@ -21,4 +21,4 @@ Lo decidió uteau el 19-12-2026. Las rutas y el JSON de la API no cambian: estos
 3. **Encabezado:** mandante, proyecto y dirección se copian del Excel del contrato. El que no se encuentre queda "Por completar".
 4. **Otros datos:** el nombre de la obra extraordinaria, el número de anexo y la fecha son celdas por completar. Contacto y firmante no van.
 
-**Por confirmar con Ángel:** el punto 3 agrega esos tres textos a la lectura del contrato. Si no alcanza, salen "Por completar" y la demo funciona igual.
+**Por confirmar con Ángel:** el punto 3 agrega esos tres textos a la lectura del contrato. La solicitud está en [Leer el contrato en Excel](../../adicionales/issues/03-leer-contrato-excel.md). Si no alcanza, salen "Por completar" y la demo funciona igual.

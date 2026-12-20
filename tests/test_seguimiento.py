@@ -70,6 +70,12 @@ def test_enviar_lo_mismo_no_deja_entradas():
     assert seg.historial == []
 
 
+def test_confirmar_un_total_como_adicional_registra_lo_que_se_cobra():
+    """100 en total son 50 más que el contrato; ingresar 100 como adicional cambia el monto."""
+    _, seg = corregir(registro(cantidad=100, tipo_cantidad="total"), cantidad=100)
+    assert entradas(seg) == [("T1", "cantidad", 50, 100)]
+
+
 def test_cambiar_de_item_registra_tambien_el_precio_vigente():
     _, seg = corregir(registro(), partida=None, precio_unitario=5000)
     assert entradas(seg) == [("T1", "partida", "1", None), ("T1", "precio_unitario", 4500, 5000)]

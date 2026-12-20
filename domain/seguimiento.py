@@ -107,10 +107,15 @@ def _comparar(
 def _vigente(registro: Registro, partidas: list[Partida]) -> dict[str, Valor]:
     """Lo corregido o, si no hay corrección, lo extraído. El precio es el del ítem o el convenido."""
     e, c = registro.extraido, registro.correccion
+    trabajo = calcular(registro, partidas)
+    cantidad = c.cantidad if c.cantidad is not None else e.cantidad
+    # Un total pedido incluye lo contratado: lo que se cobra es solo la diferencia.
+    if c.cantidad is None and e.tipo_cantidad == "total" and trabajo.cantidad_extra is not None:
+        cantidad = trabajo.cantidad_extra
     return {
         "partida": c.partida if c.cambia_partida else e.partida,
-        "cantidad": c.cantidad if c.cantidad is not None else e.cantidad,
-        "precio_unitario": calcular(registro, partidas).precio_unitario,
+        "cantidad": cantidad,
+        "precio_unitario": trabajo.precio_unitario,
         "decision": registro.decision,
     }
 

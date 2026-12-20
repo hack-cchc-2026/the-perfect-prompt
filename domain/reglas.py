@@ -15,6 +15,13 @@ from domain.modelos_provisorios import Cita, Duda, Partida, TrabajoExtraido
 Clase = Literal["ya_cubierto", "cantidad_extra", "partida_nueva", "requiere_revision"]
 Decision = Literal["pendiente", "aprobada", "descartada"]
 
+# Porcentajes del presupuesto y de las bases (puntos 15.2, 29 y 30); fijos en P0.
+GASTOS_GENERALES = 10
+UTILIDADES = 20
+IVA = 19
+TOPE_AUMENTO = 20
+GARANTIA = 5
+
 
 class CambioInvalido(ValueError):
     """El mensaje se muestra a la persona."""
@@ -67,9 +74,18 @@ class Trabajo(BaseModel):
 
 
 class Resumen(BaseModel):
+    """`total_contrato` y `total_adicionales` son totales netos, sin IVA."""
+
     total_contrato: int
+    costo_directo: int
+    gastos_generales: int
+    utilidades: int
     total_adicionales: int
+    iva: int
+    total: int
     porcentaje: float | None
+    supera_tope: bool | None
+    garantia_complementaria: int
 
 
 def calcular(registro: Registro, partidas: Iterable[Partida]) -> Trabajo:
@@ -165,14 +181,27 @@ def aplicar_cambio(registro: Registro, cambio: Cambio, partidas: Iterable[Partid
     return nuevo
 
 
-def resumir(registros: Iterable[Registro], partidas: Iterable[Partida]) -> Resumen:
+def resumir(registros: Iterable[Registro], partidas: Iterable[Partida], total_contrato: int) -> Resumen:
+    """Suma solo lo aprobado. `total_contrato` es el total neto leído de la planilla."""
     partidas = list(partidas)
-    contrato = sum(_pesos(Decimal(str(p.cantidad)) * p.precio_unitario) for p in partidas)
-    adicionales = sum(calcular(r, partidas).monto or 0 for r in registros if r.decision == "aprobada")
+    costo_directo = sum(calcular(r, partidas).monto or 0 for r in registros if r.decision == "aprobada")
+    gastos_generales = _porcentaje_de(costo_directo, GASTOS_GENERALES)
+    utilidades = _porcentaje_de(costo_directo, UTILIDADES)
+    neto = costo_directo + gastos_generales + utilidades
+    iva = _porcentaje_de(neto, IVA)
+    total = neto + iva
     return Resumen(
-        total_contrato=contrato,
-        total_adicionales=adicionales,
-        porcentaje=round(adicionales / contrato * 100, 2) if contrato else None,
+        total_contrato=total_contrato,
+        costo_directo=costo_directo,
+        gastos_generales=gastos_generales,
+        utilidades=utilidades,
+        total_adicionales=neto,
+        iva=iva,
+        total=total,
+        porcentaje=round(neto / total_contrato * 100, 2) if total_contrato else None,
+        # Con enteros: el porcentaje redondeado puede decir 20 y estar sobre el tope.
+        supera_tope=neto * 100 > total_contrato * TOPE_AUMENTO if total_contrato else None,
+        garantia_complementaria=_porcentaje_de(total, GARANTIA),
     )
 
 
@@ -185,6 +214,10 @@ def _sigue_abierta(duda: Duda, correccion: Correccion) -> bool:
 
 def _buscar(codigo: str | None, partidas: Iterable[Partida]) -> Partida | None:
     return next((p for p in partidas if p.codigo == codigo), None)
+
+
+def _porcentaje_de(monto: int, porcentaje: int) -> int:
+    return _pesos(Decimal(monto) * porcentaje / 100)
 
 
 def _pesos(monto: Decimal) -> int:

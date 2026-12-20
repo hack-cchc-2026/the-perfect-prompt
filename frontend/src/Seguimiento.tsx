@@ -90,7 +90,7 @@ export function Seguimiento({ id, anexo, hayAprobados, onActualizar }: Props) {
       <div className="seguimiento-texto" aria-live="polite">
         {anexo.estado === 'pendiente' && (
           <p className="aviso-pendiente">
-            Todavía no tienes una aprobación escrita. Envía el presupuesto y revisa qué dice tu contrato antes de partir
+            Todavía no tienes una aprobación escrita. Envía el presupuesto y revisa qué dice tu contrato antes de partir.
           </p>
         )}
         {anexo.estado === 'aprobado' && (

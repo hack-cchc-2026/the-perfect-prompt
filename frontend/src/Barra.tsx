@@ -40,23 +40,23 @@ export function Barra({ vista, onVista, paso, hayAnalisis, obra, bloqueada, onIr
         ))}
       </div>
       {vista === 'solicitudes' && (
-      <nav aria-label="Pasos de la solicitud">
-        <ol>
-          {PASOS.map((p, i) => (
-            <li key={p.id}>
-              <button
-                type="button"
-                aria-current={p.id === paso ? 'step' : undefined}
-                disabled={bloqueada || (i > 0 && !hayAnalisis)}
-                onClick={() => onIr(p.id)}
-              >
-                <i aria-hidden="true">{i + 1}</i>
-                {p.nombre}
-              </button>
-            </li>
-          ))}
-        </ol>
-      </nav>
+        <nav aria-label="Pasos de la solicitud">
+          <ol>
+            {PASOS.map((p, i) => (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  aria-current={p.id === paso ? 'step' : undefined}
+                  disabled={bloqueada || (i > 0 && !hayAnalisis)}
+                  onClick={() => onIr(p.id)}
+                >
+                  <i aria-hidden="true">{i + 1}</i>
+                  {p.nombre}
+                </button>
+              </li>
+            ))}
+          </ol>
+        </nav>
       )}
       {vista === 'solicitudes' && (
         <button type="button" className="nueva" disabled={bloqueada} onClick={onNueva}>

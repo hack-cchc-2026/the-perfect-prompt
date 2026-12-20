@@ -30,9 +30,10 @@ interface Props {
   cotizacion?: CotizacionesTrabajo
   bloqueado: boolean
   onCambiar: (cambio: CambioTrabajo) => Promise<void>
+  onCotizar: (consulta: string) => Promise<void>
 }
 
-export function TrabajoFila({ trabajo: t, cotizacion, bloqueado, onCambiar }: Props) {
+export function TrabajoFila({ trabajo: t, cotizacion, bloqueado, onCambiar, onCotizar }: Props) {
   const [abierta, setAbierta] = useState(false)
   const [editando, setEditando] = useState(false)
   const [guardando, setGuardando] = useState(false)
@@ -59,7 +60,7 @@ export function TrabajoFila({ trabajo: t, cotizacion, bloqueado, onCambiar }: Pr
     precio_propuesto: 'Precio de mercado propuesto',
     requiere_validacion: 'Referencias por validar',
     sin_precio: 'Sin precio acreditado',
-    error: 'Busqueda no disponible',
+    error: 'Búsqueda no disponible',
     modificado_manualmente: 'Precio corregido manualmente',
   }
 
@@ -196,7 +197,7 @@ export function TrabajoFila({ trabajo: t, cotizacion, bloqueado, onCambiar }: Pr
                   {cotizacion && (
                     <section className="referencias-comerciales">
                       <h3>Referencias comerciales</h3>
-                      <p>{estadosCotizacion[cotizacion.estado]}</p>
+                      <p className="nota">{estadosCotizacion[cotizacion.estado]}</p>
 
                       {cotizacion.seleccionada && (
                         <p>
@@ -216,66 +217,83 @@ export function TrabajoFila({ trabajo: t, cotizacion, bloqueado, onCambiar }: Pr
                       )}
 
                       {cotizacion.alternativas.map((c, i) => (
-                        <div key={i} className="cita">
-                          <p><b>{c.proveedor}</b> - {c.producto}</p>
-                          <p>
-                            Precio publicado: {monto(c.precio_publicado)}
-                            {' / '}{c.unidad}
-                          </p>
-                          <p>
-                            Precio neto: {c.precio_neto !== null
-                              ? monto(c.precio_neto)
-                              : 'No acreditado'}
-                          </p>
-                          <p>
-                            {c.incluye_iva === true
-                              ? 'IVA incluido'
-                              : c.incluye_iva === false
-                                ? 'Sin IVA'
-                                : 'IVA desconocido'}
-                          </p>
-                          {c.conversion && (
-                            <div className="conversion-comercial">
-                              <strong>Conversion comercial verificable</strong>
-                              <p>
-                                Precio neto original: {monto(c.conversion.precio_neto_original)}
-                                {' / '}{c.conversion.unidad_original}
-                              </p>
-                              <p>
-                                Dimensiones: {c.conversion.ancho_m} x {c.conversion.largo_m} m
-                              </p>
-                              <p>
-                                Superficie: {c.conversion.superficie_m2} m2
-                              </p>
-                              <p>
-                                Precio equivalente: {monto(c.conversion.precio_neto_convertido)}
-                                {' / '}{c.conversion.unidad_destino}
-                              </p>
-                              <small>
-                                Equivalencia proporcional. No incluye desperdicios,
-                                transporte ni instalacion.
-                              </small>
-                            </div>
-                          )}
-                          <p>{c.fragmento}</p>
-
-                          {(
-  c.url.toLowerCase().startsWith('https://') ||
-  c.url.toLowerCase().startsWith('http://')
-) && (
-                            <a href={c.url} target="_blank" rel="noopener noreferrer">
-                              Consultar fuente comercial
-                            </a>
-                          )}
-
-                          {c.observaciones.map((o, j) => (
-                            <p key={j} className="nota">{o}</p>
-                          ))}
+                        <div key={i} className="alternativa-comercial">
+                          <div className="alternativa-linea">
+                            <b>{c.proveedor}</b>
+                            <span className="alternativa-precio">
+                              {c.precio_neto !== null
+                                ? `${monto(c.precio_neto)} neto / ${c.unidad}`
+                                : 'Precio neto no acreditado'}
+                            </span>
+                            <span className="alternativa-acciones">
+                            {(
+                              c.url.toLowerCase().startsWith('https://') ||
+                              c.url.toLowerCase().startsWith('http://')
+                            ) && (
+                              <a href={c.url} target="_blank" rel="noopener noreferrer">
+                                Consultar fuente comercial
+                              </a>
+                            )}
+                            {c.precio_neto !== null && t.partida === null && pendiente && !bloqueado && (
+                              <button
+                                type="button"
+                                className="texto"
+                                disabled={guardando}
+                                onClick={() => guardar({
+                                  decision: 'pendiente',
+                                  precio_unitario: c.precio_neto as number,
+                                  ...(t.clase === 'requiere_revision' ? { partida: null } : {}),
+                                })}
+                              >
+                                Usar este precio
+                              </button>
+                            )}
+                            </span>
+                          </div>
+                          <details>
+                            <summary>Detalle</summary>
+                            <p>{c.producto}</p>
+                            <p>
+                              Precio publicado: {monto(c.precio_publicado)}
+                              {' / '}{c.unidad}
+                              {' · '}
+                              {c.incluye_iva === true
+                                ? 'IVA incluido'
+                                : c.incluye_iva === false
+                                  ? 'Sin IVA'
+                                  : 'IVA desconocido'}
+                            </p>
+                            {c.conversion && (
+                              <div className="conversion-comercial">
+                                <strong>Conversión comercial verificable</strong>
+                                <p>
+                                  Precio neto original: {monto(c.conversion.precio_neto_original)}
+                                  {' / '}{c.conversion.unidad_original}
+                                </p>
+                                <p>
+                                  Dimensiones: {c.conversion.ancho_m} × {c.conversion.largo_m} m
+                                  {' · '}Superficie: {c.conversion.superficie_m2} m²
+                                </p>
+                                <p>
+                                  Precio equivalente: {monto(c.conversion.precio_neto_convertido)}
+                                  {' / '}{c.conversion.unidad_destino}
+                                </p>
+                                <small>
+                                  Equivalencia proporcional. No incluye desperdicios,
+                                  transporte ni instalación.
+                                </small>
+                              </div>
+                            )}
+                            <p className="cita">{c.fragmento}</p>
+                            {c.observaciones.map((o, j) => (
+                              <p key={j} className="nota">{o}</p>
+                            ))}
+                          </details>
                         </div>
                       ))}
 
                       <p className="nota">
-                        Referencias web sujetas a revision humana.
+                        Referencias web sujetas a revisión humana.
                       </p>
                     </section>
                   )}
@@ -291,6 +309,10 @@ export function TrabajoFila({ trabajo: t, cotizacion, bloqueado, onCambiar }: Pr
                     trabajo={t}
                     guardando={guardando}
                     onGuardar={guardar}
+                    onCotizar={async (consulta) => {
+                      await onCotizar(consulta)
+                      setAbierta(true)
+                    }}
                     onCancelar={() => {
                       reponer.current = { origen: document.activeElement, fallo: false, desplazar: true }
                       setError(null)

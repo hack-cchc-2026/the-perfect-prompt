@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  cambiarPlazo, cambiarTrabajo, consultarAnalisis, crearAnalisis, listarObras, modoEjemplo,
+  cambiarPlazo, cambiarTrabajo, cotizarTrabajo, consultarAnalisis, crearAnalisis, listarObras, modoEjemplo,
 } from './api'
 import { Barra, type Vista } from './Barra'
 import { Carga } from './Carga'
@@ -176,6 +176,11 @@ export default function App() {
     setAnalisis(await cambiarTrabajo(analisis.id, trabajoId, cambio))
   }
 
+  async function cotizar(trabajoId: string, consulta: string) {
+    if (!analisis) return
+    setAnalisis(await cotizarTrabajo(analisis.id, trabajoId, consulta))
+  }
+
   async function guardarPlazo(cambio: CambioPlazo) {
     if (!analisis) return
     setPlazosGuardando((n) => n + 1)
@@ -245,7 +250,7 @@ export default function App() {
               bajada={`Presupuesto del contrato por ${monto(analisis.total_contrato ?? 0)} netos.`}
               visible={vista === 'solicitudes' && paso === 'revision'}
             >
-              <Revision analisis={analisis} documentos={analizados} onCambiar={cambiar} />
+              <Revision analisis={analisis} documentos={analizados} onCambiar={cambiar} onCotizar={cotizar} />
               <Pie texto={textoPendientes(analisis)}>
                 <button type="button" className="principal" onClick={() => ir('recomendacion')}>Ver recomendación</button>
               </Pie>
@@ -279,7 +284,7 @@ export default function App() {
                 guardandoPlazo={plazosGuardando > 0}
                 onActualizar={setAnalisis}
               />
-              <Pie texto="">
+              <Pie>
                 <button type="button" onClick={() => ir('recomendacion')}>Volver a la recomendación</button>
               </Pie>
             </Pantalla>
@@ -290,10 +295,10 @@ export default function App() {
   )
 }
 
-function Pie({ texto, children }: { texto: string; children: React.ReactNode }) {
+function Pie({ texto, children }: { texto?: string; children: React.ReactNode }) {
   return (
     <footer className="pie">
-      <p className="nota">{texto}</p>
+      {texto && <p className="nota">{texto}</p>}
       <div>{children}</div>
     </footer>
   )

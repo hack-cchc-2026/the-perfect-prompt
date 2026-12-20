@@ -115,7 +115,7 @@ h3 { font-size: 1rem; line-height: 1.4; font-weight: 650; }
 .campo > label:first-child { display: block; margin-bottom: .375rem; font-weight: 600; }
 .campo :is(.nota, .error) { margin-top: .375rem; }
 input[type='file'] { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.zona-archivo { display: flex; align-items: center; gap: .875rem; padding: .75rem; background: var(--tenue); border: 1.5px dashed var(--borde-control); border-radius: var(--radio); cursor: pointer; }
+.zona-archivo { display: flex; align-items: center; gap: .875rem; padding: .75rem; background: var(--apagado); border: 1.5px dashed var(--borde-control); border-radius: var(--radio); cursor: pointer; }
 .zona-archivo:is(.encima, .con-archivo) { background: var(--accion-clara); border-color: var(--accion); }
 .zona-archivo.con-archivo { border-style: solid; }
 .con-archivo .nombre-archivo { font-weight: 600; color: var(--tinta); }
@@ -136,7 +136,7 @@ input[type='file'] { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .peticion pre { max-width: 75ch; margin: .75rem 0 1.5rem; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* Recomendación de plazo */
-.propuesta-plazo { display: grid; gap: .75rem; padding: 1rem; background: var(--fondo-suave, #f6f7f9); border: 1px solid var(--linea); border-radius: 10px; }
+.propuesta-plazo { display: grid; gap: .75rem; padding: 1rem; background: var(--tenue); border: 1px solid var(--linea); border-radius: 10px; }
 .propuesta-plazo h3 { margin: 0; font-size: 1rem; }
 .propuesta-acciones { display: flex; flex-wrap: wrap; gap: .5rem; }
 .plazo-campos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .875rem; align-items: end; }
@@ -225,6 +225,7 @@ thead th { padding: .5rem .75rem; font-size: .875rem; color: var(--suave); borde
 .resultados-precios a { color: var(--accion); font-weight: 600; overflow-wrap: anywhere; }
 .resultados-precios .texto { min-height: 2rem; }
 
+tfoot tr.neto th span { display: block; margin-top: .125rem; font-size: .875rem; font-weight: 400; color: var(--suave); }
 tfoot :is(th, td) { padding: 1rem .75rem 0; vertical-align: baseline; border-top: 1px solid var(--borde-control); }
 .total { font-size: 1.5rem; line-height: 1.2; font-weight: 750; }
 
@@ -233,7 +234,8 @@ tfoot :is(th, td) { padding: 1rem .75rem 0; vertical-align: baseline; border-top
   .barra { position: static; flex-flow: row wrap; align-items: center; gap: .75rem; height: auto; padding: .75rem 1rem; }
   .barra ol { display: flex; flex-wrap: wrap; }
   .barra li button { padding-inline: .5rem; }
-  .obra-actual { display: none; }
+  .obra-actual { flex: 1 1 100%; min-width: 0; margin-top: 0; padding: .5rem 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .obra-actual span { display: inline; margin-right: .375rem; }
   .pantalla { padding: 1.25rem 1rem 2rem; }
   .columnas, .columnas.ancha { grid-template-columns: minmax(0, 1fr); }
 }
@@ -301,3 +303,51 @@ tfoot :is(th, td) { padding: 1rem .75rem 0; vertical-align: baseline; border-top
 .etiqueta.conviene_condiciones, .etiqueta.anexo-pendiente, .etiqueta.faltan_datos { color: var(--ambar); background: var(--ambar-claro); }
 .etiqueta.no_conviene, .etiqueta.anexo-rechazado { color: var(--rojo); background: var(--rojo-claro); }
 .etiqueta.anexo-aprobado { color: var(--accion); background: var(--accion-clara); }
+
+/* — Referencias comerciales — */
+.referencias-comerciales { display: grid; gap: .5rem; margin-block: .75rem; }
+.referencias-comerciales h3 { margin: 0; font-size: .9375rem; font-weight: 650; }
+.referencias-comerciales > p { margin: 0; }
+.alternativa-comercial { padding: .5rem .75rem; background: #fff; border: 1px solid var(--linea); border-radius: var(--radio); }
+.alternativa-linea { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem 1rem; }
+.alternativa-precio { font-variant-numeric: tabular-nums; color: var(--tinta); }
+.alternativa-acciones { margin-left: auto; display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: .25rem 1rem; }
+.alternativa-acciones button.texto { padding: 0; }
+.alternativa-linea a { font-size: .875rem; font-weight: 600; color: var(--accion); text-underline-offset: .2em; }
+.alternativa-linea a:hover { color: var(--accion-fuerte); }
+.alternativa-comercial details { margin-top: .25rem; font-size: .875rem; color: var(--suave); }
+.alternativa-comercial summary { width: fit-content; cursor: pointer; color: var(--accion); font-weight: 600; }
+.alternativa-comercial details p { margin: .25rem 0; }
+.conversion-comercial { margin-block: .5rem; padding: .5rem .75rem; background: var(--tenue); border-radius: var(--radio); }
+.conversion-comercial strong { font-size: .875rem; color: var(--tinta); }
+.conversion-comercial p { font-variant-numeric: tabular-nums; }
+.conversion-comercial small { display: block; margin-top: .25rem; }
+/* — fin Referencias comerciales — */
+
+/* — Recomendación de plazo — */
+.comparacion-plazo { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem 1.5rem; margin-top: .5rem; }
+.comparacion-plazo div { padding-top: .625rem; border-top-width: 2px; }
+.comparacion-plazo dd { font-size: 1.75rem; line-height: 1.2; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.sustento dd { font-variant-numeric: tabular-nums; }
+.sustento-plazo { display: grid; gap: .625rem; margin-top: .5rem; }
+.sustento-plazo > summary { width: fit-content; color: var(--accion); font-weight: 600; cursor: pointer; }
+.sustento-plazo > p { margin: 0; max-width: 70ch; }
+/* — fin Recomendación de plazo — */
+
+/* — Revisión: aprobación masiva y totales — */
+.aprobacion-masiva { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin: 0 0 1rem; }
+.aprobacion-masiva .nota { margin: 0; }
+.desglose { margin-top: .75rem; }
+.desglose summary { cursor: pointer; color: var(--accion); font-weight: 600; width: fit-content; }
+.desglose table { margin-top: .5rem; }
+.desglose :is(th, td) { padding: .5rem .75rem; border-top: 1px solid var(--linea); font-weight: 400; }
+.desglose th span { display: block; font-size: .875rem; color: var(--suave); }
+.desglose td.num { font-variant-numeric: tabular-nums; }
+/* — fin Revisión: aprobación masiva y totales — */
+/* — Propuesta de plazo (distill) — */
+.propuesta-plazo { border-radius: var(--radio); }
+.propuesta-cifra { margin: 0; font-size: 1rem; }
+.propuesta-cifra strong { display: block; font-size: 1.75rem; line-height: 1.2; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.calculo-plazo summary { cursor: pointer; color: var(--accion); font-weight: 600; }
+.calculo-plazo[open] { display: grid; gap: .625rem; }
+/* — fin Propuesta de plazo — */

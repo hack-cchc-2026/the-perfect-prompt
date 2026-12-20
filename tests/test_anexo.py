@@ -396,12 +396,12 @@ def test_descargar_sin_trabajos_aprobados(cliente):
     assert "Aprueba al menos un trabajo" in respuesta.json()["detail"]
 
 
-def test_un_trabajo_sin_precio_no_entra_en_la_solicitud_hasta_tenerlo(cliente):
+def test_un_trabajo_sin_precio_no_entra_en_el_presupuesto_hasta_tenerlo(cliente):
     sin_precio = registro(2, cantidad=3, precio=None, decision="pendiente")
     guardar(caso=(contrato(), [registro(1), sin_precio]))
     ruta = "/analisis/a1/trabajos/T2"
 
-    def solicitud():
+    def trabajos_y_costo():
         libro = abrir(cliente.get("/analisis/a1/solicitud").content)
         return re.findall(r"Trabajo \d", textos(libro["General"])), totales(libro)["costo_directo"]
 
@@ -410,7 +410,7 @@ def test_un_trabajo_sin_precio_no_entra_en_la_solicitud_hasta_tenerlo(cliente):
     rechazo = cliente.patch(ruta, json={"decision": "aprobada"})
     assert rechazo.status_code == 400
     assert "sin monto" in rechazo.json()["detail"]
-    assert solicitud() == (["Trabajo 1"], 1000)
+    assert trabajos_y_costo() == (["Trabajo 1"], 1000)
 
     assert cliente.patch(ruta, json={"precio_unitario": 500, "decision": "aprobada"}).status_code == 200
-    assert solicitud() == (["Trabajo 1", "Trabajo 2"], 2500)
+    assert trabajos_y_costo() == (["Trabajo 1", "Trabajo 2"], 2500)

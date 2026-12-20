@@ -26,7 +26,7 @@ Código puro, sin modelo: recibe partidas y trabajos calzados, y devuelve clase,
 
 ## Avance
 
-Las reglas están en `domain/reglas.py`. El `PATCH` está en `app/rutas_trabajos.py`. La solicitud (06) se arma en `output/anexo.py`.
+Las reglas están en `domain/reglas.py`. El `PATCH` está en `app/rutas_trabajos.py`. El presupuesto descargable (06) se arma en `output/anexo.py`.
 
 - En el `PATCH`, `cantidad` es la cantidad adicional que se cobra. Ingresarla resuelve las dudas de cantidad y de cita; las de calce se resuelven al enviar `partida`, aunque sea la misma.
 - Con partida, el precio es el del contrato; la persona solo pone precio en partidas nuevas.
@@ -43,4 +43,4 @@ Corregido:
 - Las reglas usan `domain/modelos.py`; `capitulo` y la página de la cita llegan a la respuesta.
 - El caso de la demo se comprueba completo por HTTP: total $15.870.828 y 0,71 %.
 
-Comprobado por HTTP en `tests/test_anexo.py`: un trabajo sin precio no se puede aprobar ni entra en la [solicitud descargable](06-solicitud-descargable.md); al ingresar el precio y aprobarlo, entra.
+Comprobado por HTTP en `tests/test_anexo.py`: un trabajo sin precio no se puede aprobar ni entra en el [presupuesto descargable](06-solicitud-descargable.md); al ingresar el precio y aprobarlo, entra.

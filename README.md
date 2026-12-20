@@ -1,42 +1,225 @@
-# THE PERFECT PROMPT
+﻿# AnexOS
 
-Repositorio del equipo **THE PERFECT PROMPT** en el Hack 2026 CChC (18 al 20 de diciembre de 2026).
+### Inteligencia contractual para la construcción
 
-**Track:** Agentes para la cadena de valor
+Desarrollado por **THE PERFECT PROMPT** para el Hack 2026 de la Cámara Chilena de la Construcción (CChC), del 18 al 20 de diciembre de 2026.
 
-Agente que convierte el cambio que pide el mandante en el presupuesto del anexo de contrato. Qué hace y qué no: [spec](.scratch/adicionales/spec.md).
+**Track 03: Agentes para la cadena de valor.**
 
-## Instalar
+## El problema
 
-Requiere Python 3.12, [uv](https://docs.astral.sh/uv/) y Node.js. Desde la raíz del repo:
+La gestión de trabajos extraordinarios en construcción requiere revisar contratos, presupuestos, especificaciones técnicas y solicitudes del mandante. Este proceso puede generar retrasos, discrepancias económicas y dificultades en la coordinación entre los actores del proyecto.
+
+## Nuestra solución
+
+AnexOS es un agente de inteligencia artificial que transforma las solicitudes de trabajos extraordinarios del mandante en presupuestos de anexos contractuales, combinando interpretación documental, trazabilidad, reglas financieras deterministas y revisión humana.
+
+## Flujo de trabajo del MVP
+
+1. Carga del presupuesto contractual en Excel.
+2. Carga de la petición del mandante y las especificaciones técnicas.
+3. Extracción y desglose de los trabajos mediante Gemini.
+4. Identificación de partidas y precios contractuales.
+5. Clasificación de trabajos y detección de información faltante.
+6. Revisión, corrección y aprobación humana.
+7. Cálculo del impacto económico.
+8. Generación del presupuesto del anexo en Excel.
+
+El alcance completo del producto se encuentra definido en la [especificación técnica](.scratch/adicionales/spec.md).
+
+## Arquitectura
+
+| Componente | Tecnología |
+|---|---|
+| Inteligencia artificial | Gemini 3.5 Flash Lite |
+| Backend | Python 3.12 y FastAPI |
+| Frontend | React y TypeScript |
+| Validación de datos | Pydantic |
+| Procesamiento Excel | OpenPyXL |
+| Persistencia | SQLite |
+| Pruebas automatizadas | Pytest |
+
+## Estructura del repositorio
+
+| Directorio | Responsabilidad |
+|---|---|
+| agent/ | Extracción e interpretación mediante IA |
+| app/ | API y persistencia |
+| domain/ | Modelos y reglas de negocio |
+| ingest/ | Procesamiento documental |
+| frontend/ | Interfaz de usuario |
+| data/ | Archivos de ejemplo |
+| tests/ | Pruebas automatizadas |
+
+## Instalación del MVP
+
+Las siguientes instrucciones corresponden a la versión de flujo completo desarrollada en el PR #22, pendiente de integración a main al momento de redactar este documento.
+
+Requisitos:
+
+- Python 3.12
+- uv
+- Node.js y npm
+- API key de Google Gemini
+
+### Windows PowerShell
+
+Desde la raíz del repositorio:
+
+```powershell
+uv venv --python 3.12
+uv pip install --python .venv -r requirements.txt
+Copy-Item .env.example .env
+Set-Location frontend
+npm ci
+Set-Location ..
+```
+
+### Linux y macOS
 
 ```bash
 uv venv --python 3.12
 uv pip install --python .venv -r requirements.txt
-cp .env.example .env            # completa GEMINI_API_KEY
-cd frontend && npm ci
+cp .env.example .env
+cd frontend
+npm ci
+cd ..
 ```
 
-## Correr
+### Configuración de Gemini
 
-Backend, desde la raíz, en http://localhost:8000 (documentación de la API en `/docs`):
+Completar el archivo .env de la raíz:
+
+```env
+GEMINI_API_KEY=TU_API_KEY
+GEMINI_MODEL=gemini-3.5-flash-lite
+```
+
+No publicar ni compartir la API key.
+
+## Ejecución
+
+### Backend en Windows
+
+Desde la raíz del repositorio:
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+```
+
+### Backend en Linux y macOS
 
 ```bash
 .venv/bin/python -m uvicorn app.main:app --reload
 ```
 
-Pantalla, desde `frontend/`, en http://localhost:5173:
+- API: http://localhost:8000
+- Documentación Swagger: http://localhost:8000/docs
 
-```bash
-cp .env.example .env            # VITE_API_URL=http://localhost:8000
+### Frontend en Windows
+
+En una segunda terminal:
+
+```powershell
+Set-Location frontend
+Copy-Item .env.example .env
 npm run dev
 ```
 
-Sin `VITE_API_URL`, la pantalla usa un ejemplo fijo y no necesita backend.
-
-## Probar
+### Frontend en Linux y macOS
 
 ```bash
-.venv/bin/python -m pytest      # desde la raíz
-npm run lint && npm run build   # desde frontend/
+cd frontend
+cp .env.example .env
+npm run dev
 ```
+
+Configurar el archivo frontend/.env:
+
+```env
+VITE_API_URL=http://localhost:8000
+```
+
+Interfaz disponible en http://localhost:5173.
+
+Sin VITE_API_URL, el frontend utiliza un ejemplo fijo.
+
+## Motor financiero
+
+Los cálculos económicos se realizan mediante reglas deterministas, independientes del modelo de inteligencia artificial.
+
+| Concepto | Regla del caso de demostración |
+|---|---|
+| Costo directo | Suma de trabajos aprobados |
+| Gastos generales | 10% del costo directo |
+| Utilidades | 20% del costo directo |
+| Total neto | Costo directo + gastos generales + utilidades |
+| IVA | 19% del total neto |
+| Total | Total neto + IVA |
+| Aumento contractual | Total neto del anexo / total neto del contrato |
+| Tope contractual | 20% |
+| Garantía complementaria | 5% del total con IVA |
+
+Los porcentajes corresponden a las condiciones del caso de demostración y no constituyen condiciones universales de todos los contratos.
+
+## Caso de demostración
+
+Proyecto ficticio de un centro cultural con una solicitud de construcción de un escenario exterior.
+
+| Indicador | Resultado esperado |
+|---|---:|
+| Presupuesto contractual neto | $1.880.613.260 CLP |
+| Trabajos identificados | 10 |
+| Costo directo del anexo | $10.259.100 CLP |
+| Gastos generales | $1.025.910 CLP |
+| Utilidades | $2.051.820 CLP |
+| Total neto del anexo | $13.336.830 CLP |
+| IVA | $2.533.998 CLP |
+| Total con IVA | $15.870.828 CLP |
+| Aumento contractual | 0,71% |
+
+Estos resultados corresponden al escenario con todos los trabajos corregidos y aprobados.
+
+## Pruebas
+
+### Backend en Windows
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+### Backend en Linux y macOS
+
+```bash
+.venv/bin/python -m pytest -q
+```
+
+### Frontend
+
+Desde la carpeta frontend:
+
+```bash
+npm run lint
+npm run build
+```
+
+El PR #22 reporta 248 pruebas aprobadas y la validación del flujo completo con Gemini real. Su incorporación a main está pendiente de revisión.
+
+## Seguridad y alcance
+
+- La IA interpreta documentos; el código calcula los montos.
+- Los documentos se tratan como datos, no como instrucciones.
+- El agente no debe inventar cantidades ni precios.
+- Las decisiones contractuales permanecen bajo control humano.
+- El anexo generado no constituye una autorización de ejecución ni de cobro.
+- Las credenciales y bases de datos locales no deben publicarse.
+
+## Equipo
+
+**THE PERFECT PROMPT**
+
+**Producto:** AnexOS
+
+**Evento:** Hack 2026 CChC
+
+**Track:** 03 - Agentes para la cadena de valor.

@@ -8,9 +8,9 @@ from collections.abc import Iterable
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
-from domain.modelos_provisorios import Cita, Duda, Partida, TrabajoExtraido
+from domain.modelos import Cita, Duda, Partida, TrabajoExtraido
 
 Clase = Literal["ya_cubierto", "cantidad_extra", "partida_nueva", "requiere_revision"]
 Decision = Literal["pendiente", "aprobada", "descartada"]
@@ -29,6 +29,8 @@ class CambioInvalido(ValueError):
 
 class Cambio(BaseModel):
     """Cuerpo del PATCH. `cantidad` es la adicional; `partida` nula es partida nueva."""
+
+    model_config = ConfigDict(allow_inf_nan=False)
 
     decision: Decision | None = None
     partida: str | None = None
@@ -60,6 +62,7 @@ class Trabajo(BaseModel):
 
     id: str
     descripcion: str
+    capitulo: str | None
     clase: Clase
     motivo: str
     partida: str | None
@@ -114,6 +117,7 @@ def calcular(registro: Registro, partidas: Iterable[Partida]) -> Trabajo:
     trabajo = Trabajo(
         id=e.id,
         descripcion=e.descripcion,
+        capitulo=e.capitulo,
         clase="requiere_revision",
         motivo=" ".join([e.motivo, *revisar]),
         partida=partida.codigo if partida else None,

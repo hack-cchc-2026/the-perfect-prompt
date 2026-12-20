@@ -1,6 +1,7 @@
 import pytest
+from pydantic import ValidationError
 
-from domain.modelos_provisorios import Cita, Duda, Partida, TrabajoExtraido
+from domain.modelos import Cita, Duda, Partida, TrabajoExtraido
 from domain.reglas import (
     Cambio,
     CambioInvalido,
@@ -91,6 +92,18 @@ def test_requiere_revision_sin_monto(datos):
 def test_la_revision_explica_la_duda():
     t = calcular(registro(dudas=[CITA]), PARTIDAS)
     assert "La cita no está en el documento." in t.motivo
+
+
+def test_el_trabajo_conserva_el_capitulo_y_la_pagina_de_la_cita():
+    cita = Cita(documento="peticion.pdf", fragmento="100 m²", pagina=3)
+    t = calcular(registro(capitulo="Terminaciones", citas=[cita]), PARTIDAS)
+    assert (t.capitulo, t.citas) == ("Terminaciones", [cita])
+
+
+@pytest.mark.parametrize("cantidad", [float("nan"), float("inf")])
+def test_la_cantidad_ingresada_debe_ser_un_numero_finito(cantidad):
+    with pytest.raises(ValidationError):
+        Cambio(cantidad=cantidad)
 
 
 @pytest.mark.parametrize("unidad", ["m2", "M²", " mt2 "])
@@ -253,18 +266,17 @@ def test_cada_recargo_se_redondea_a_pesos_enteros():
     assert (resumen.iva, resumen.total, resumen.garantia_complementaria) == (4, 24, 1)
 
 
-# Caso de la spec: escenario exterior. Las cantidades del contrato son supuestas,
-# salvo la del hormigón; todas superan lo pedido.
+# Caso de la spec: escenario exterior, con las cantidades del presupuesto de la demo.
 
 CONTRATO_DEMO = [
     Partida(codigo=codigo, descripcion=codigo, unidad=unidad, cantidad=cantidad, precio_unitario=precio)
     for codigo, unidad, cantidad, precio in [
-        ("1.5.1", "m2", 1000, 2800),
+        ("1.5.1", "m2", 786, 2800),
         ("2.1.2", "m3", 74, 165_000),
-        ("2.1.4", "kg", 5000, 2100),
-        ("3.2.1", "m2", 100, 24_000),
-        ("3.11.1", "ml", 50, 140_000),
-        ("4.3.1", "m2", 100, 32_000),
+        ("2.1.4", "kg", 1405, 2100),
+        ("3.2.1", "m2", 63.5, 24_000),
+        ("3.11.1", "ml", 7, 140_000),
+        ("4.3.1", "m2", 142, 32_000),
     ]
 ]
 

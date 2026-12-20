@@ -7,8 +7,10 @@ Blocked by: 01, decisión "Ajustar la API al anexo"
 
 Entra un PDF con texto y sale su texto por página. El presupuesto del contrato sigue en Excel. Ver [Decidir si el PDF entra en P0](../../plan-adicionales/issues/06-formatos-de-entrada-en-p0.md).
 
-- [ ] Tests primero, con una petición ficticia en PDF, que se crea aquí en `data/sample/`.
-- [ ] Cada fragmento citado se valida contra el texto y lleva su página. La comparación ignora saltos de línea y espacios repetidos.
+- [ ] Lo primero es crear en `data/sample/` la petición ficticia en PDF, con los 10 trabajos de la spec y sus cantidades, salvo la de proyectores. Sin ella no se puede probar la extracción (05).
+- [ ] Tests primero, con esa petición.
+- [ ] Cada fragmento citado se valida contra el texto y lleva su página. La comparación ignora todos los espacios y saltos de línea.
+- [ ] Leer con `pypdf`: en las especificaciones de la licitación separa bien las palabras, mientras que `pdfplumber` las pega ("PinturaChilcorrofinosimilar").
 - [ ] El agente busca en las especificaciones por descripción, no por código: las dos numeraciones no siempre coinciden.
 - [ ] Un PDF escaneado o sin texto muestra un error claro.
 - [ ] La pantalla acepta la petición en PDF o pegada, y las especificaciones en PDF como documento opcional.

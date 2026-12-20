@@ -29,6 +29,13 @@ def cambiar_trabajo(identificador: str, trabajo_id: str, cambio: Cambio):
         except CambioInvalido as error:
             raise HTTPException(400, str(error)) from error
         datos["registros"][posicion] = nuevo.model_dump(mode="json")
+        cotizaciones = datos.get("cotizaciones", {})
+        if trabajo_id in cotizaciones and (
+            cambio.precio_unitario is not None
+            or "partida" in cambio.model_fields_set
+        ):
+            cotizaciones[trabajo_id]["estado"] = "modificado_manualmente"
+            cotizaciones[trabajo_id]["seleccionada"] = None
         return datos | seguimiento.model_dump(mode="json")
 
     datos = modificar(identificador, aplicar)

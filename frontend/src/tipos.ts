@@ -40,6 +40,53 @@ export interface Anexo {
   documento_fecha: string | null
 }
 
+export interface ConversionComercial {
+  unidad_original: string
+  unidad_destino: string
+  precio_neto_original: number
+  ancho_m: number
+  largo_m: number
+  superficie_m2: number
+  precio_neto_convertido: number
+}
+
+export interface Cotizacion {
+  conversion?: ConversionComercial | null
+  proveedor: string
+  producto: string
+  url: string
+  fragmento: string
+  precio_publicado: number
+  precio_neto: number | null
+  unidad: string
+  incluye_iva: boolean | null
+  alcance: string
+  apta: boolean
+  observaciones: string[]
+}
+
+export interface CotizacionesTrabajo {
+  estado:
+    | 'precio_propuesto'
+    | 'requiere_validacion'
+    | 'sin_precio'
+    | 'error'
+    | 'modificado_manualmente'
+  seleccionada: Cotizacion | null
+  alternativas: Cotizacion[]
+}
+
+export interface PresupuestoPreliminar {
+  total_contrato: number
+  costo_directo: number
+  gastos_generales: number
+  utilidades: number
+  total_adicionales: number
+  iva: number
+  total: number
+  porcentaje: number
+}
+
 export interface Analisis {
   id: string
   estado: 'procesando' | 'listo' | 'error'
@@ -65,7 +112,9 @@ export interface Analisis {
   recomendacion: Recomendacion | null
   /** Nula si no hay trabajos aprobados con monto. */
   ejecucion: Ejecucion | null
+  presupuesto_preliminar?: PresupuestoPreliminar | null
   trabajos: Trabajo[]
+  cotizaciones?: Record<string, CotizacionesTrabajo>
 }
 
 export interface ResultadoPrecioWeb {

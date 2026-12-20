@@ -1,7 +1,8 @@
-﻿from typing import Literal
+from typing import Literal
 
 from pydantic import Field, field_validator
 
+from agent.cotizador import CotizacionValidada
 from domain.bases import Bases
 from domain.ejecucion import Ejecucion
 from domain.modelos import Modelo
@@ -33,6 +34,28 @@ class AnalisisCreado(Modelo):
     id: str
 
 
+class CotizacionesTrabajo(Modelo):
+    estado: Literal[
+        "sin_precio", "requiere_validacion", "precio_propuesto",
+        "modificado_manualmente", "error"
+    ]
+    seleccionada: CotizacionValidada | None = None
+    alternativas: list[CotizacionValidada] = Field(default_factory=list)
+
+
+class PresupuestoPreliminar(Modelo):
+    total_contrato: int
+    costo_directo: int
+    gastos_generales: int
+    utilidades: int
+    gastos_generales_porcentaje: float
+    utilidades_porcentaje: float
+    total_adicionales: int
+    iva: int
+    total: int
+    porcentaje: float | None = None
+
+
 class AnalisisRespuesta(Modelo):
     id: str
     estado: EstadoAnalisis
@@ -58,6 +81,9 @@ class AnalisisRespuesta(Modelo):
     recomendacion: Recomendacion | None = None
     # Nulo si no hay trabajos aprobados con monto. No interviene en la recomendación.
     ejecucion: Ejecucion | None = None
+
+    cotizaciones: dict[str, CotizacionesTrabajo] = Field(default_factory=dict)
+    presupuesto_preliminar: PresupuestoPreliminar | None = None
 
     trabajos: list[Trabajo] = Field(
         default_factory=list

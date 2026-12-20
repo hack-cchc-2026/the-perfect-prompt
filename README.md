@@ -24,6 +24,7 @@ AnexOS es un agente de inteligencia artificial que transforma las solicitudes de
 6. Revisión, corrección y aprobación humana.
 7. Cálculo del impacto económico y recomendación según el plazo, con las reglas de multa y los topes citados de las bases.
 8. Generación del presupuesto del anexo en Excel.
+9. Generación de la carta al mandante en Word, que la persona revisa y envía por su cuenta.
 
 El alcance completo del producto se encuentra definido en la [especificación técnica](.scratch/adicionales/spec.md).
 
@@ -36,6 +37,7 @@ El alcance completo del producto se encuentra definido en la [especificación t�
 | Frontend | React y TypeScript |
 | Validación de datos | Pydantic |
 | Procesamiento Excel | OpenPyXL |
+| Carta en Word | python-docx (licencia MIT) |
 | Persistencia | SQLite |
 | Pruebas automatizadas | Pytest |
 

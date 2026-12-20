@@ -225,13 +225,11 @@ export function Carga({ obras, lista, documentos: d, analizando, error, onCambia
         {error && <p className="error" role="alert">{error}</p>}
 
         <div className="pie">
-          <p className="nota" role="status">
-            {analizando
-              ? 'Comparando cada trabajo pedido con las partidas del presupuesto del contrato.'
-              : listo
+          {analizando ? <Etapas /> : <p className="nota" role="status">
+            {listo
                 ? 'Nada se envía al mandante en este paso.'
                 : `Falta ${[!hayObra && 'la obra', !hayPeticion && 'la solicitud'].filter(Boolean).join(' y ')}.`}
-          </p>
+          </p>}
           <div>
             <button className="principal" type="submit" disabled={!listo}>
               {analizando ? 'Analizando…' : 'Analizar solicitud'}
@@ -248,4 +246,29 @@ function fechaLocal(iso: string): string {
   const d = new Date(iso)
   const dos = (n: number) => String(n).padStart(2, '0')
   return fecha(`${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`)
+}
+
+/** Etapas del análisis. El backend no informa avance: se estiman por tiempo y la última espera al resultado. */
+const ETAPAS = [
+  { texto: 'Leyendo solicitud', desde: 0 },
+  { texto: 'Cruzando partidas', desde: 4000 },
+  { texto: 'Leyendo bases', desde: 10000 },
+]
+
+function Etapas() {
+  const [actual, setActual] = useState(0)
+  useEffect(() => {
+    const timers = ETAPAS.slice(1).map((e, i) => setTimeout(() => setActual(i + 1), e.desde))
+    return () => timers.forEach(clearTimeout)
+  }, [])
+  return (
+    <div className="etapas">
+      <ol aria-hidden="true">
+        {ETAPAS.map((e, i) => (
+          <li key={e.texto} className={i < actual ? 'hecha' : i === actual ? 'actual' : ''}>{e.texto}</li>
+        ))}
+      </ol>
+      <p className="visualmente-oculto" role="status">{ETAPAS[actual].texto}…</p>
+    </div>
+  )
 }

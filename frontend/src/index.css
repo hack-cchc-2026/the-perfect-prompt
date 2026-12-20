@@ -267,7 +267,16 @@ tfoot :is(th, td) { padding: 1rem .75rem 0; vertical-align: baseline; border-top
   tfoot td:empty { display: none; }
 }
 
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.etapas ol { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; list-style: none; margin: 0; padding: 0; font-size: .875rem; }
+.etapas li { display: flex; align-items: center; gap: .5rem; color: var(--suave); opacity: .55; transition: opacity .3s ease-out, color .3s ease-out; }
+.etapas li::before { content: ''; width: .5rem; height: .5rem; border-radius: 50%; border: 1.5px solid currentColor; box-sizing: border-box; transition: background-color .3s ease-out, transform .3s cubic-bezier(.2, .9, .3, 1.2); }
+.etapas li.actual { opacity: 1; color: var(--accion); font-weight: 600; }
+.etapas li.actual::before { background: currentColor; animation: etapa-pulso 1.4s ease-in-out infinite; }
+.etapas li.hecha { opacity: 1; color: var(--tinta); }
+.etapas li.hecha::before { background: var(--verde); border-color: var(--verde); }
+@keyframes etapa-pulso { 50% { transform: scale(1.5); opacity: .5; } }
+.visualmente-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
 /* Administración de obras */
 .selector { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 2px; background: var(--barra-activa); border-radius: var(--radio); }

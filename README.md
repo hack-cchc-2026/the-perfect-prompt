@@ -1,4 +1,4 @@
-﻿# Anex OS | THE PERFECT PROMPT
+﻿# AnexOS | THE PERFECT PROMPT
 
 Repositorio del equipo **THE PERFECT PROMPT** en el Hack 2026 CChC (18 al 20 de diciembre de 2026).
 
@@ -6,7 +6,7 @@ Repositorio del equipo **THE PERFECT PROMPT** en el Hack 2026 CChC (18 al 20 de 
 
 ## Descripción
 
-Nexo Obra es una solución basada en inteligencia artificial para apoyar la gestión de cambios contractuales en proyectos de construcción.
+AnexOS es una solución basada en inteligencia artificial para apoyar la gestión de cambios contractuales en proyectos de construcción.
 
 Su objetivo es transformar las solicitudes de trabajos extraordinarios del mandante en presupuestos de anexos contractuales, facilitando la identificación de partidas, la revisión de precios y el cálculo de los impactos económicos.
 

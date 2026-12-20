@@ -16,6 +16,10 @@ _Avoid_: Constructora, proveedor
 
 ### Proceso
 
+**Obra**:
+Construcción contratada, con su presupuesto del contrato, especificaciones y bases. Recibe una o más solicitudes mientras se ejecuta.
+_Avoid_: Proyecto, contrato
+
 **Solicitud**:
 Documento en que el mandante pide un cambio en la obra.
 _Avoid_: Petición, carta, anexo

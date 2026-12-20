@@ -68,7 +68,7 @@ export function Seguimiento({ id, anexo, hayAprobados, onActualizar }: Props) {
   }
 
   return (
-    <section className={`seguimiento ${anexo.estado}`} aria-labelledby={`${campo}-titulo`}>
+    <section className={`tarjeta seguimiento ${anexo.estado}`} aria-labelledby={`${campo}-titulo`}>
       <div className="seguimiento-estado">
         <h2 id={`${campo}-titulo`}>Respuesta del mandante al presupuesto</h2>
         <div className="estados" role="group" aria-labelledby={`${campo}-titulo`}>

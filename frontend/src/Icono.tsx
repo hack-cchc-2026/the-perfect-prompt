@@ -1,6 +1,7 @@
 const TRAZOS = {
   check: 'M3.5 8.5l3 3 6-7',
   abajo: 'M4 6l4 4 4-4',
+  mas: 'M8 3v10M3 8h10',
   descargar: 'M8 2.5v7.5M4.8 7L8 10.2 11.2 7M3 13.2h10',
 }
 

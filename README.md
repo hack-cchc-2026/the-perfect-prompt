@@ -16,8 +16,10 @@ AnexOS es un agente de inteligencia artificial que lee la solicitud de un mandan
 
 ## Flujo de trabajo del MVP
 
-1. Carga del presupuesto del contrato en Excel.
-2. Carga de la solicitud del mandante, las especificaciones técnicas y las bases administrativas (estas dos, opcionales).
+La pantalla tiene cuatro pasos: Documentos, Revisión, Recomendación y Respuesta.
+
+1. Carga de la obra: el presupuesto del contrato en Excel y, opcionales, las especificaciones técnicas y las bases administrativas. Queda guardada para las próximas solicitudes.
+2. Carga de la solicitud del mandante, en PDF o como texto.
 3. Extracción y desglose de los trabajos mediante Gemini.
 4. Identificación de partidas y precios contractuales.
 5. Clasificación de trabajos y detección de información faltante.

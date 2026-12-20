@@ -48,13 +48,13 @@ def procesar(identificador: str, carpeta: Path, peticion: str | None) -> None:
     }
     try:
         contrato = leer_presupuesto(carpeta / "contrato.xlsx")
-        texto = limpiar_texto(peticion or "") or _leer("La solicitud", carpeta / "peticion.pdf")
+        texto = limpiar_texto(peticion or "") or leer_documento("La solicitud", carpeta / "peticion.pdf")
         ruta_especificaciones = carpeta / "especificaciones.pdf"
         especificaciones = (
-            _leer("Las especificaciones", ruta_especificaciones) if ruta_especificaciones.exists() else None
+            leer_documento("Las especificaciones", ruta_especificaciones) if ruta_especificaciones.exists() else None
         )
         ruta_bases = carpeta / "bases.pdf"
-        paginas_bases = _leer("Las bases", ruta_bases) if ruta_bases.exists() else None
+        paginas_bases = leer_documento("Las bases", ruta_bases) if ruta_bases.exists() else None
         proveedor = crear_proveedor()
         datos["grabada"] = isinstance(proveedor, ProveedorGrabado)
         trabajos = AgenteExtractor(proveedor).extraer(contrato.partidas, texto, especificaciones)
@@ -67,7 +67,7 @@ def procesar(identificador: str, carpeta: Path, peticion: str | None) -> None:
             "registros": [Registro(extraido=t).model_dump(mode="json") for t in trabajos],
         }
     except (ValueError, ErrorProveedor) as error:
-        datos["error"] = _cerrar(str(error))
+        datos["error"] = cerrar(str(error))
     except Exception:
         registro_errores.exception("Falló el análisis %s", identificador)
         datos["error"] = "No se pudo completar el análisis. Vuelve a intentar."
@@ -76,12 +76,12 @@ def procesar(identificador: str, carpeta: Path, peticion: str | None) -> None:
     guardar(datos)
 
 
-def _leer(documento: str, ruta: Path) -> list[str]:
+def leer_documento(documento: str, ruta: Path) -> list[str]:
     try:
         return leer_pdf(ruta)
     except ValueError as error:
         raise ValueError(f"{documento}: {error}") from error
 
 
-def _cerrar(mensaje: str) -> str:
+def cerrar(mensaje: str) -> str:
     return mensaje if mensaje.endswith(".") else f"{mensaje}."

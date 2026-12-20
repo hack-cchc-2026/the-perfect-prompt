@@ -10,6 +10,7 @@ MENSAJES = {
     "peticion_archivo": "La solicitud debe ser un archivo PDF.",
     "especificaciones": "Las especificaciones deben ser un archivo PDF.",
     "bases": "Las bases deben ser un archivo PDF.",
+    "obra_id": "La obra no es válida.",
     "decision": "La decisión debe ser pendiente, aprobada o descartada.",
     "partida": "La partida debe ser el código de un ítem del presupuesto del contrato.",
     "cantidad": "La cantidad debe ser un número.",

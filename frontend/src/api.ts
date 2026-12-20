@@ -1,5 +1,5 @@
 import * as ejemplo from './ejemplo'
-import type { Analisis, CambioAnexo, CambioPlazo, CambioTrabajo, Documentos } from './tipos'
+import type { Analisis, CambioAnexo, CambioPlazo, CambioTrabajo, Documentos, Obra } from './tipos'
 
 const BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
 
@@ -54,14 +54,30 @@ async function pedir<T>(ruta: string, opciones?: RequestInit): Promise<T> {
   }
 }
 
+function agregarDocumentosDeObra(datos: FormData, d: Documentos) {
+  if (d.contrato) datos.append('contrato', d.contrato)
+  if (d.especificaciones) datos.append('especificaciones', d.especificaciones)
+  if (d.bases) datos.append('bases', d.bases)
+}
+
+/** La última guardada va primero. El modo ejemplo no guarda obras. */
+export async function listarObras(): Promise<Obra[]> {
+  return modoEjemplo ? [] : pedir('/obras')
+}
+
+export function guardarObra(d: Documentos): Promise<Obra> {
+  const datos = new FormData()
+  agregarDocumentosDeObra(datos, d)
+  return pedir('/obras', { method: 'POST', body: datos })
+}
+
 export async function crearAnalisis(d: Documentos): Promise<string> {
   if (modoEjemplo) return ejemplo.crear()
   const datos = new FormData()
-  if (d.contrato) datos.append('contrato', d.contrato)
+  if (d.obra) datos.append('obra_id', d.obra.id)
+  else agregarDocumentosDeObra(datos, d)
   if (d.formaPeticion === 'texto') datos.append('peticion', d.peticionTexto)
   else if (d.peticionArchivo) datos.append('peticion_archivo', d.peticionArchivo)
-  if (d.especificaciones) datos.append('especificaciones', d.especificaciones)
-  if (d.bases) datos.append('bases', d.bases)
   const { id } = await pedir<{ id: string }>('/analisis', { method: 'POST', body: datos })
   return id
 }

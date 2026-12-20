@@ -75,7 +75,7 @@ export default function App() {
         </p>
       )}
       {analisis?.grabada && (
-        <p className="aviso-ejemplo">Respuesta grabada: el modelo no se consultó en vivo.</p>
+        <p className="aviso-ejemplo aviso-fijo">Respuesta grabada: el modelo no se consultó en vivo.</p>
       )}
       {analisis ? (
         <Revision

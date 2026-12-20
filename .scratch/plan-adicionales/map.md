@@ -27,12 +27,13 @@ Un plan de construcción sin decisiones pendientes, ordenado por prioridad y rep
 - [Cambiar la demo al anexo del mandante](issues/09-cambiar-la-demo-al-anexo.md): el contratista responde al mandante con un Excel; reemplaza el caso de pintura y el formato Word.
 - [Ajustar la API al anexo](issues/10-ajustar-la-api-al-anexo.md): mismas rutas y clases; se suman recargos, capítulo, página de la cita y carga de PDF. Cada duda lleva un tipo: calce, cantidad o cita.
 - [Agregar el plazo y el encabezado a la API](issues/08-plazo-y-encabezado-en-la-api.md): la API no cambia; un solo aumento de plazo, en días corridos, se escribe en el Excel, y el encabezado se copia del contrato.
+- [Comprobar Gemini con una extracción real](issues/02-comprobar-gemini.md): `gemini-3.5-flash-lite`, que respondió en 2 a 4 s y cumple el esquema. La cuota de la clave no está confirmada.
 
 ## Not yet specified
 
 - **Condiciones del contrato (RF16):** qué cláusulas leer y cómo mostrarlas. Ya hay bases administrativas de referencia: tope de 20 %, valorización y aprobación de aumentos (puntos 29 y 30).
 - **Métrica de impacto y guion:** qué cifra se muestra y con qué fuente. Hoy no hay datos de cuánto dinero se pierde.
-- **Dónde corre la demo:** un computador del equipo o un servicio publicado, y el plan B si falla la red.
+- **Dónde corre la demo:** un computador del equipo o un servicio publicado, y el plan B si falla la red o se agota la cuota de Gemini, que falta revisar en AI Studio.
 - **Entrega:** plataforma, formatos y horario. El Anexo 2 de las bases dice que están por confirmar.
 
 ## Out of scope

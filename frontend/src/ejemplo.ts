@@ -143,6 +143,7 @@ export async function cambiar(trabajoId: string, cambio: CambioTrabajo): Promise
   if (cambio.cantidad !== undefined || cambio.precio_unitario !== undefined || cambio.partida !== undefined) {
     if (cambio.partida !== undefined) t.partida = cambio.partida
     if (cambio.cantidad !== undefined) t.cantidad_extra = cambio.cantidad
+    else t.cantidad_extra ??= t.cantidad_pedida
     t.precio_unitario = t.partida ? PRECIOS[t.partida] : (cambio.precio_unitario ?? t.precio_unitario)
     t.faltantes = []
     if (t.cantidad_extra === null) t.faltantes.push('cantidad')

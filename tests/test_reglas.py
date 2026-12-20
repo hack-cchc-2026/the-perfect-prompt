@@ -56,6 +56,11 @@ def test_adicional_cobra_todo_lo_pedido():
     assert (t.clase, t.cantidad_extra, t.monto) == ("cantidad_extra", 100, 450_000)
 
 
+def test_adicional_que_cabe_en_el_contrato_se_cobra_completo():
+    t = calcular(registro(cantidad=30, tipo_cantidad="adicional"), PARTIDAS)
+    assert (t.clase, t.cantidad_extra, t.monto) == ("cantidad_extra", 30, 135_000)
+
+
 def test_partida_nueva_pide_el_precio():
     t = calcular(registro(partida=None, cantidad=36), PARTIDAS)
     assert (t.clase, t.cantidad_extra, t.monto, t.faltantes) == ("partida_nueva", 36, None, ["precio_unitario"])
@@ -208,37 +213,95 @@ def test_el_cambio_no_modifica_el_registro_original():
 def test_totales_solo_con_aprobados():
     aprobado = cambiar(registro(), decision="aprobada")
     descartado = cambiar(registro(), decision="descartada")
-    resumen = resumir([aprobado, descartado, registro()], PARTIDAS)
-    assert resumen.total_contrato == 245_000
-    assert resumen.total_adicionales == 225_000
-    assert resumen.porcentaje == pytest.approx(91.84)
+    resumen = resumir([aprobado, descartado, registro()], PARTIDAS, 10_000_000)
+    assert resumen.costo_directo == 225_000
+    assert resumen.total_adicionales == 292_500
 
 
-def test_contrato_sin_monto_no_tiene_porcentaje():
-    assert resumir([], []).porcentaje is None
+def test_el_total_del_contrato_es_un_dato_y_no_la_suma_de_partidas():
+    resumen = resumir([cambiar(registro(), decision="aprobada")], PARTIDAS, 2_925_000)
+    assert (resumen.total_contrato, resumen.porcentaje) == (2_925_000, 10)
+
+
+def test_sin_aprobados_los_totales_son_cero():
+    resumen = resumir([registro()], PARTIDAS, 1_000_000)
+    assert (resumen.costo_directo, resumen.total, resumen.garantia_complementaria) == (0, 0, 0)
+    assert (resumen.porcentaje, resumen.supera_tope) == (0, False)
+
+
+def test_contrato_sin_monto_no_tiene_porcentaje_ni_tope():
+    resumen = resumir([], [], 0)
+    assert (resumen.porcentaje, resumen.supera_tope) == (None, None)
+
+
+@pytest.mark.parametrize(
+    "total_contrato, supera",
+    [(1_462_500, False), (1_462_499, True)],  # el anexo neto es de 292.500
+    ids=["justo en 20 %", "un peso sobre el tope"],
+)
+def test_tope_sin_redondear_el_porcentaje(total_contrato, supera):
+    resumen = resumir([cambiar(registro(), decision="aprobada")], PARTIDAS, total_contrato)
+    assert (resumen.porcentaje, resumen.supera_tope) == (20, supera)
+
+
+def test_cada_recargo_se_redondea_a_pesos_enteros():
+    r = registro(partida=None, cantidad=1, tipo_cantidad="adicional")
+    r = cambiar(r, precio_unitario=15, decision="aprobada")
+    resumen = resumir([r], PARTIDAS, 1000)
+    # 1,5 sube a 2; el IVA es 19 % de 20 = 3,8; la garantía es 5 % de 24 = 1,2
+    assert (resumen.gastos_generales, resumen.utilidades, resumen.total_adicionales) == (2, 3, 20)
+    assert (resumen.iva, resumen.total, resumen.garantia_complementaria) == (4, 24, 1)
+
+
+# Caso de la spec: escenario exterior. Las cantidades del contrato son supuestas,
+# salvo la del hormigón; todas superan lo pedido.
+
+CONTRATO_DEMO = [
+    Partida(codigo=codigo, descripcion=codigo, unidad=unidad, cantidad=cantidad, precio_unitario=precio)
+    for codigo, unidad, cantidad, precio in [
+        ("1.5.1", "m2", 1000, 2800),
+        ("2.1.2", "m3", 74, 165_000),
+        ("2.1.4", "kg", 5000, 2100),
+        ("3.2.1", "m2", 100, 24_000),
+        ("3.11.1", "ml", 50, 140_000),
+        ("4.3.1", "m2", 100, 32_000),
+    ]
+]
+
+# partida, cantidad, unidad, dudas, clase inicial, lo que ingresa la persona, monto final
+TRABAJOS_DEMO = [
+    ("1.5.1", 142, "m2", [], "cantidad_extra", {}, 397_600),
+    (None, 28, "m2", [], "partida_nueva", {"precio_unitario": 12_500}, 350_000),
+    ("2.1.2", 9.3, "m3", [CALCE], "requiere_revision", {"partida": None, "precio_unitario": 175_000}, 1_627_500),
+    ("2.1.4", 380, "kg", [], "cantidad_extra", {}, 798_000),
+    (None, 36, "m2", [], "partida_nueva", {"precio_unitario": 48_000}, 1_728_000),
+    (None, 26, "m2", [], "partida_nueva", {"precio_unitario": 85_000}, 2_210_000),
+    ("3.2.1", 19, "m2", [], "cantidad_extra", {}, 456_000),
+    ("3.11.1", 11.2, "ml", [CALCE], "requiere_revision", {"partida": "3.11.1"}, 1_568_000),
+    ("4.3.1", 12, "m2", [], "cantidad_extra", {}, 384_000),
+    (None, None, "Unid", [], "requiere_revision", {"cantidad": 4, "precio_unitario": 185_000}, 740_000),
+]
 
 
 def test_caso_de_la_demo():
-    partidas = [
-        Partida(codigo="2.10.1", descripcion="Empaste", unidad="m²", cantidad=1176, precio_unitario=6500),
-        Partida(codigo="3.12.1.1", descripcion="Látex", unidad="m²", cantidad=801, precio_unitario=5500),
-        Partida(codigo="3.12.2.2", descripcion="Esmalte al agua", unidad="m²", cantidad=1176, precio_unitario=4500),
-        Partida(codigo="3.12.2.4", descripcion="Esmalte sintético", unidad="m²", cantidad=120, precio_unitario=5500),
-    ]
-    registros = [
-        registro(partida="3.12.2.4", cantidad=240),
-        registro(partida=None, cantidad=36),
-        registro(partida="3.12.1.1", cantidad=140),
-        registro(partida=None, cantidad=None, unidad=None, tipo_cantidad="ambigua"),
-    ]
-    assert [calcular(r, partidas).clase for r in registros] == [
-        "cantidad_extra",
-        "partida_nueva",
-        "ya_cubierto",
-        "requiere_revision",
-    ]
-    registros[0] = aplicar_cambio(registros[0], Cambio(decision="aprobada"), partidas)
-    registros[1] = aplicar_cambio(registros[1], Cambio(precio_unitario=14_000, decision="aprobada"), partidas)
-    resumen = resumir(registros, partidas)
-    assert (resumen.total_contrato, resumen.total_adicionales) == (18_001_500, 1_164_000)
-    assert round(resumen.porcentaje, 1) == 6.5
+    registros = []
+    for partida, cantidad, unidad, dudas, clase, cambio, monto in TRABAJOS_DEMO:
+        tipo = "ambigua" if cantidad is None else "adicional"
+        r = registro(partida=partida, cantidad=cantidad, unidad=unidad, tipo_cantidad=tipo, dudas=dudas)
+        assert calcular(r, CONTRATO_DEMO).clase == clase
+        r = aplicar_cambio(r, Cambio(**cambio, decision="aprobada"), CONTRATO_DEMO)
+        assert calcular(r, CONTRATO_DEMO).monto == monto
+        registros.append(r)
+
+    assert resumir(registros, CONTRATO_DEMO, 1_880_613_260).model_dump() == {
+        "total_contrato": 1_880_613_260,
+        "costo_directo": 10_259_100,
+        "gastos_generales": 1_025_910,
+        "utilidades": 2_051_820,
+        "total_adicionales": 13_336_830,
+        "iva": 2_533_998,
+        "total": 15_870_828,
+        "porcentaje": 0.71,
+        "supera_tope": False,
+        "garantia_complementaria": 793_541,
+    }

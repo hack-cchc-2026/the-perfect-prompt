@@ -19,21 +19,27 @@ export function Correccion({ trabajo: t, guardando, onGuardar, onCancelar }: Pro
 
   const esNueva = origen === 'nueva'
   const unidad = t.unidad ?? 'unidad'
-  const nCantidad = leerNumero(cant)
+  // Sin cantidad escrita, el backend calcula con la de la petición. Solo se ofrece si aún
+  // no hay una calculada: borrar una ya corregida no la devuelve a la original.
+  const deLaPeticion =
+    t.cantidad_extra === null && !t.faltantes.includes('cantidad') ? t.cantidad_pedida : null
+  const usaLaPeticion = cant.trim() === '' && deLaPeticion !== null
+  const nCantidad = usaLaPeticion ? deLaPeticion : leerNumero(cant)
   const nPrecio = leerNumero(precio)
   const total = esNueva && nCantidad !== null && nPrecio !== null ? Math.round(nCantidad * nPrecio) : null
 
   function enviar(e: FormEvent) {
     e.preventDefault()
     if (nCantidad === null) return setError('Escribe una cantidad mayor que cero, por ejemplo 36 o 12,5.')
+    const escrita = usaLaPeticion ? {} : { cantidad: nCantidad }
     if (!esNueva) {
       if (!partida.trim()) return setError('Escribe el ítem del contrato, por ejemplo 3.12.2.2.')
-      return onGuardar({ decision: 'pendiente', partida: partida.trim(), cantidad: nCantidad })
+      return onGuardar({ decision: 'pendiente', partida: partida.trim(), ...escrita })
     }
     if (nPrecio === null || !Number.isInteger(nPrecio)) {
       return setError('Escribe el precio en pesos enteros, por ejemplo 14.000.')
     }
-    onGuardar({ decision: 'pendiente', partida: null, cantidad: nCantidad, precio_unitario: nPrecio })
+    onGuardar({ decision: 'pendiente', partida: null, ...escrita, precio_unitario: nPrecio })
   }
 
   return (
@@ -51,10 +57,16 @@ export function Correccion({ trabajo: t, guardando, onGuardar, onCancelar }: Pro
           <input
             id={`${id}-cantidad`}
             inputMode="decimal"
-            autoFocus={cant === ''}
+            autoFocus={cant === '' && deLaPeticion === null}
+            aria-describedby={deLaPeticion !== null ? `${id}-ayuda` : undefined}
             value={cant}
             onChange={(e) => setCant(e.target.value)}
           />
+          {deLaPeticion !== null && (
+            <p id={`${id}-ayuda`} className="nota">
+              Si la dejas vacía, se calcula con la cantidad de la petición: {cantidad(deLaPeticion)}.
+            </p>
+          )}
         </div>
         {esNueva ? (
           <div>
@@ -62,7 +74,7 @@ export function Correccion({ trabajo: t, guardando, onGuardar, onCancelar }: Pro
             <input
               id={`${id}-precio`}
               inputMode="numeric"
-              autoFocus={cant !== ''}
+              autoFocus={cant !== '' || deLaPeticion !== null}
               value={precio}
               onChange={(e) => setPrecio(e.target.value)}
             />
@@ -70,7 +82,12 @@ export function Correccion({ trabajo: t, guardando, onGuardar, onCancelar }: Pro
         ) : (
           <div>
             <label htmlFor={`${id}-partida`}>Ítem del contrato</label>
-            <input id={`${id}-partida`} value={partida} onChange={(e) => setPartida(e.target.value)} />
+            <input
+              id={`${id}-partida`}
+              autoFocus={deLaPeticion !== null}
+              value={partida}
+              onChange={(e) => setPartida(e.target.value)}
+            />
           </div>
         )}
         <div className="cierre ancho">

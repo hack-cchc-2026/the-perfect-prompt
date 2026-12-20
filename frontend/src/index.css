@@ -167,6 +167,13 @@ thead th { padding: .5rem .75rem; font-size: .875rem; color: var(--suave); borde
 .formulario label { display: block; margin-bottom: .25rem; font-size: .875rem; font-weight: 600; }
 .cierre { display: flex; flex-wrap: wrap; align-items: center; gap: .625rem; }
 .cierre output { margin-left: auto; font-weight: 700; }
+.busqueda-precios { display: grid; gap: .375rem; }
+.busqueda-precios-control { display: flex; flex-wrap: wrap; gap: .5rem; }
+.busqueda-precios-control input { flex: 1 1 18rem; }
+.resultados-precios { display: grid; gap: .75rem; margin: .25rem 0 0; padding: 0; list-style: none; }
+.resultados-precios li { display: grid; justify-items: start; gap: .25rem; padding: .75rem; border: 1px solid var(--linea); border-radius: var(--radio); }
+.resultados-precios a { color: var(--accion); font-weight: 600; overflow-wrap: anywhere; }
+.resultados-precios .texto { min-height: 2rem; }
 
 tfoot :is(th, td) { padding: .375rem .75rem; vertical-align: baseline; }
 tfoot tr:first-child :is(th, td) { padding-top: 1rem; border-top: 2px solid var(--tinta); }

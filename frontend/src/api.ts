@@ -1,5 +1,12 @@
 import * as ejemplo from './ejemplo'
-import type { Analisis, CambioAnexo, CambioPlazo, CambioTrabajo, Documentos } from './tipos'
+import type {
+  Analisis,
+  CambioAnexo,
+  CambioPlazo,
+  CambioTrabajo,
+  Documentos,
+  ResultadoPrecioWeb,
+} from './tipos'
 
 const BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
 
@@ -92,6 +99,16 @@ export function cambiarPlazo(id: string, cambio: CambioPlazo): Promise<Analisis>
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(cambio),
   })
+}
+
+export async function buscarPrecios(query: string): Promise<ResultadoPrecioWeb[]> {
+  if (modoEjemplo) throw new Error('La búsqueda web requiere conectar el servidor.')
+  const respuesta = await pedir<{ resultados: ResultadoPrecioWeb[] }>('/precios/buscar', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query }),
+  })
+  return respuesta.resultados
 }
 
 /** Se baja con `fetch` para mostrar un error en la pantalla en vez de salir de ella. */

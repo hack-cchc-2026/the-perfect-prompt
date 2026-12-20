@@ -20,10 +20,11 @@ AnexOS es un agente de inteligencia artificial que transforma las solicitudes de
 2. Carga de la petición del mandante y las especificaciones técnicas.
 3. Extracción y desglose de los trabajos mediante Gemini.
 4. Identificación de partidas y precios contractuales.
-5. Clasificación de trabajos y detección de información faltante.
-6. Revisión, corrección y aprobación humana.
-7. Cálculo del impacto económico.
-8. Generación del presupuesto del anexo en Excel.
+5. Búsqueda opcional de referencias de precios en internet mediante Tavily.
+6. Clasificación de trabajos y detección de información faltante.
+7. Revisión, corrección y aprobación humana.
+8. Cálculo del impacto económico.
+9. Generación del presupuesto del anexo en Excel.
 
 El alcance completo del producto se encuentra definido en la [especificación técnica](.scratch/adicionales/spec.md).
 
@@ -96,6 +97,12 @@ GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
 No publicar ni compartir la API key.
+
+### Búsqueda opcional de precios con Tavily
+
+Agregar `TAVILY_API_KEY` al archivo `.env` de la raíz. El backend carga la clave al iniciar y nunca la expone al navegador.
+La búsqueda prioriza resultados en Chile; los montos detectados son referencias web, no cotizaciones. Antes de usarlos,
+revisar la fuente, moneda, unidad, IVA, despacho y vigencia. No poner esta clave en `frontend/.env`.
 
 ## Ejecución
 

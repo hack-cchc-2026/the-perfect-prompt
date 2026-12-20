@@ -62,6 +62,15 @@ export interface Analisis {
   trabajos: Trabajo[]
 }
 
+export interface ResultadoPrecioWeb {
+  titulo: string
+  url: string
+  fragmento: string
+  precio_mencionado: string | null
+  monto_detectado: number | null
+  moneda_detectada: string | null
+}
+
 export interface Plazo {
   dias_agregados: number | null
   holgura: number | null

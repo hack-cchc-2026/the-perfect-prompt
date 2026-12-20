@@ -1,6 +1,6 @@
 ﻿from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from domain.modelos import Modelo
 from domain.reglas import Trabajo
@@ -44,3 +44,25 @@ class AnalisisRespuesta(Modelo):
     trabajos: list[Trabajo] = Field(
         default_factory=list
     )
+
+
+class BuscarPreciosSolicitud(Modelo):
+    query: str = Field(min_length=2, max_length=200)
+
+    @field_validator("query", mode="before")
+    @classmethod
+    def quitar_espacios_exteriores(cls, valor):
+        return valor.strip() if isinstance(valor, str) else valor
+
+
+class ResultadoPrecioWeb(Modelo):
+    titulo: str
+    url: str
+    fragmento: str
+    precio_mencionado: str | None
+    monto_detectado: int | None
+    moneda_detectada: str | None
+
+
+class BuscarPreciosRespuesta(Modelo):
+    resultados: list[ResultadoPrecioWeb]

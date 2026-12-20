@@ -11,6 +11,7 @@ from app.rutas_anexo import router as router_anexo
 from app.rutas_seguimiento import router as router_seguimiento
 from app.rutas_trabajos import router as router_trabajos
 from app.rutas_plazo import router as router_plazo
+from app.rutas_precios import router as router_precios
 
 
 load_dotenv()
@@ -47,6 +48,7 @@ app.include_router(router_trabajos)
 app.include_router(router_anexo)
 app.include_router(router_seguimiento)
 app.include_router(router_plazo)
+app.include_router(router_precios)
 
 app.add_exception_handler(RequestValidationError, datos_invalidos)
 

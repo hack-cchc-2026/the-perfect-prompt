@@ -12,7 +12,7 @@ Requiere Python 3.12, [uv](https://docs.astral.sh/uv/) y Node.js. Desde la raíz
 
 ```bash
 uv venv --python 3.12
-uv pip install -r requirements.txt
+uv pip install --python .venv -r requirements.txt
 cp .env.example .env            # completa GEMINI_API_KEY
 cd frontend && npm ci
 ```
